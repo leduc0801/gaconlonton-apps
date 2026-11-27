@@ -1,0 +1,56 @@
+﻿build-test	Build (Simulator, không ký)	﻿2026-11-27T00:58:37.9847640Z ##[group]Run set -o pipefail
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:37.9848010Z ^[[36;1mset -o pipefail^[[0m
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:37.9848440Z ^[[36;1mxcodebuild build -project BirdUp.xcodeproj -scheme BirdUp \^[[0m
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:37.9848960Z ^[[36;1m  -destination 'generic/platform=iOS Simulator' \^[[0m
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:37.9849590Z ^[[36;1m  CODE_SIGNING_ALLOWED=NO | tee build.log | xcbeautify || (grep -E "error:" build.log | sort -u; exit 1)^[[0m
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:37.9874380Z shell: /bin/bash -e {0}
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:37.9874690Z ##[endgroup]
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7541210Z ** BUILD FAILED **
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7566460Z 
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7566810Z 
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7567320Z The following build commands failed:
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7568020Z 	SwiftEmitModule normal x86_64 Emitting\ module\ for\ BirdUp (in target 'BirdUp' from project 'BirdUp')
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7568730Z 	EmitSwiftModule normal x86_64 (in target 'BirdUp' from project 'BirdUp')
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7569210Z 	Building project BirdUp with scheme BirdUp
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7569630Z (3 failures)
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7640440Z 
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7645120Z ----- xcbeautify -----
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7648370Z Version: 3.2.1
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7650730Z ----------------------
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7651410Z 
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7651860Z ^[[36;1mnote: ^[[0mBuilding targets in dependency order
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7652320Z ^[[36;1mnote: ^[[0mTarget dependency graph (1 target)
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7652810Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m empty-BirdUp.plist
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7653290Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp_const_extract_protocols.json
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7653760Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.SwiftFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7654230Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.SwiftConstValuesFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7654720Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.LinkFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7655200Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-OutputFileMap.json
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7655800Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp_const_extract_protocols.json
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7656320Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.SwiftFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7656790Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.SwiftConstValuesFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7657310Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.LinkFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7657710Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-OutputFileMap.json
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7658200Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.hmap
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7658720Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.DependencyStaticMetadataFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7659890Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp.DependencyMetadataFileList
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7660380Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-project-headers.hmap
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7660810Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-own-target-headers.hmap
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7661300Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-generated-files.hmap
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7661720Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-all-target-headers.hmap
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7662210Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-all-non-framework-target-headers.hmap
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7662740Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-DebugDylibPath-normal-x86_64.txt
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7663330Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-DebugDylibPath-normal-arm64.txt
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7663850Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-DebugDylibInstallName-normal-x86_64.txt
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7664360Z [^[[36mBirdUp^[[0m] ^[[1mWrite Auxiliary File^[[0m BirdUp-DebugDylibInstallName-normal-arm64.txt
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7665070Z [^[[36mBirdUp^[[0m] ^[[1mLinking^[[0m __preview.dylib
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7665370Z [^[[36mBirdUp^[[0m] ^[[1mLinking^[[0m __preview.dylib
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7665710Z [^[[36mBirdUp^[[0m] ^[[1mGenerate Asset Symbols^[[0m Assets.xcassets
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7666560Z [^[[36mBirdUp^[[0m] ^[[1mCreate Universal Binary^[[0m __preview.dylib
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7685090Z ##[error]cannot override with a stored property 'speed'
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7689530Z     var scrollX: CGFloat = 0, speed: CGFloat = 0
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7689800Z                               ^
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7690090Z [^[[36mBirdUp^[[0m] ^[[1mCompiling^[[0m AppDelegate.swift
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7690420Z [^[[36mBirdUp^[[0m] ^[[1mCompiling^[[0m GameViewController.swift
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7711560Z /Users/runner/work/bird-up-ios/bird-up-ios/BirdUp/GameScene.swift:49:31: error: cannot override with a stored property 'speed'
+build-test	Build (Simulator, không ký)	2026-11-27T00:58:49.7717740Z ##[error]Process completed with exit code 1.

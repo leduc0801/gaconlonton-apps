@@ -46,7 +46,7 @@ final class GameScene: SKScene {
     var tw: CGFloat = 0
 
     // world
-    var scrollX: CGFloat = 0, speed: CGFloat = 0
+    var scrollX: CGFloat = 0, scrollSpeed: CGFloat = 0
     var bx: CGFloat = 0, by: CGFloat = 0, vy: CGFloat = 0, rot: CGFloat = 0, birdR: CGFloat = 0
     var frameT: CGFloat = 0
     var frameIdx = 0
@@ -206,7 +206,7 @@ final class GameScene: SKScene {
         coins.removeAll()
         score = 0; runCoins = 0; flaps = 0; newBest = false
         by = H * 0.42; vy = 0; rot = 0
-        speed = 230 * s
+        scrollSpeed = 230 * s
         nextPipeX = W + 160 * s
         for i in 0..<GameScene.MAXP { plife[i] = 0 }
     }
@@ -385,7 +385,7 @@ final class GameScene: SKScene {
         }
 
         let scrolling = state == .home || state == .ready || state == .play
-        if scrolling { scrollX += (state == .play ? speed : 120 * s) * dt }
+        if scrolling { scrollX += (state == .play ? scrollSpeed : 120 * s) * dt }
 
         switch state {
         case .ready:
@@ -424,8 +424,8 @@ final class GameScene: SKScene {
     }
 
     private func world(_ dt: CGFloat) {
-        speed = (230 + CGFloat(min(score, 50)) * 1.6) * s
-        let dx = speed * dt
+        scrollSpeed = (230 + CGFloat(min(score, 50)) * 1.6) * s
+        let dx = scrollSpeed * dt
         nextPipeX -= dx
         while nextPipeX < W + 260 * s {
             spawnPipe(nextPipeX)
@@ -542,7 +542,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func speedOrIdle() -> CGFloat { state == .play ? speed : 120 * s }
+    private func speedOrIdle() -> CGFloat { state == .play ? scrollSpeed : 120 * s }
 
     private func rf() -> CGFloat { CGFloat.random(in: 0..<1) }
 
