@@ -37,9 +37,8 @@ shoot() { # $1 udid, $2 prefix
     xcrun simctl terminate "$U" "$BID" 2>/dev/null || true
     xcrun simctl launch "$U" "$BID" -SNAP "$mode" >/dev/null
     sleep "$wait"
-    mkdir -p "$OUT/vi" "$OUT/en-US"
+    mkdir -p "$OUT/vi"
     xcrun simctl io "$U" screenshot "$OUT/vi/${P}_0${i}_${mode}.png" >/dev/null
-    cp "$OUT/vi/${P}_0${i}_${mode}.png" "$OUT/en-US/"
     i=$((i+1))
   done
   xcrun simctl shutdown "$U" || true

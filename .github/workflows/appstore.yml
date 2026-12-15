@@ -56,9 +56,18 @@ jobs:
     if: needs.plan.outputs.action == 'prepare'
     runs-on: macos-26
     timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: ci/screenshots.sh
+      - name: Lưu ảnh lên nhánh store/screenshots (để xem nhanh trên GitHub)
+        run: |
+          rm -rf /tmp/shots && mkdir -p /tmp/shots && cp -R fastlane/screenshots/. /tmp/shots/
+          cd /tmp/shots && git init -q -b store/screenshots
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "App Store screenshots ${GITHUB_SHA::7}" --allow-empty
+          git add -A && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "App Store screenshots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store/screenshots
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
@@ -102,7 +111,7 @@ jobs:
           FASTLANE_SKIP_UPDATE_CHECK: "1"
           FASTLANE_HIDE_CHANGELOG: "1"
         run: |
-          common=(--api_key_path ~/asc_key.json --app_identifier "$APP_ID" --platform ios
+          common=(--api_key_path ~/asc_key.json --app_identifier "$APP_ID" --platform ios --languages vi
                   --app_version "$APP_VERSION" --skip_binary_upload true --force true
                   --metadata_path fastlane/metadata --app_rating_config_path fastlane/age_rating.json
                   --run_precheck_before_submit false --precheck_include_in_app_purchases false)
