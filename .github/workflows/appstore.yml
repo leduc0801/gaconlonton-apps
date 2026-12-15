@@ -2,6 +2,7 @@
 # Dùng chung 4 secret với ios.yml: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
 #   action=status  : chỉ đọc, in tình trạng app/version/build trên App Store Connect
 #   action=prepare : chụp ảnh màn hình trên Simulator + đẩy mô tả, từ khoá, ảnh, phân loại tuổi (chưa gửi duyệt)
+#   action=upload  : như prepare nhưng dùng lại ảnh đã chụp ở nhánh store/screenshots (không chụp lại)
 #   action=submit  : gắn build mới nhất và GỬI APPLE DUYỆT
 # Chạy: Actions > App Store > Run workflow, hoặc push lên nhánh store/status, store/prepare, store/submit.
 name: App Store
@@ -10,12 +11,12 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "status | prepare | submit"
+        description: "status | prepare | upload | submit"
         type: choice
-        options: [status, prepare, submit]
+        options: [status, prepare, upload, submit]
         default: status
   push:
-    branches: ["store/status", "store/prepare", "store/submit"]
+    branches: ["store/status", "store/prepare", "store/upload", "store/submit"]
 
 concurrency:
   group: appstore
@@ -75,15 +76,15 @@ jobs:
 
   deliver:
     needs: [plan, status, screenshots]
-    if: always() && needs.status.result == 'success' && (needs.plan.outputs.action == 'submit' || (needs.plan.outputs.action == 'prepare' && needs.screenshots.result == 'success'))
+    if: always() && needs.status.result == 'success' && (needs.plan.outputs.action == 'submit' || needs.plan.outputs.action == 'upload' || (needs.plan.outputs.action == 'prepare' && needs.screenshots.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        if: needs.plan.outputs.action == 'prepare'
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.action != 'submit'
         with:
-          name: screenshots
+          ref: store/screenshots
           path: fastlane/screenshots
       - uses: ruby/setup-ruby@v1
         with:
@@ -115,7 +116,7 @@ jobs:
                   --app_version "$APP_VERSION" --skip_binary_upload true --force true
                   --metadata_path fastlane/metadata --app_rating_config_path fastlane/age_rating.json
                   --run_precheck_before_submit false --precheck_include_in_app_purchases false)
-          if [ "$ACTION" = "prepare" ]; then
+          if [ "$ACTION" != "submit" ]; then
             fastlane deliver "${common[@]}" --screenshots_path fastlane/screenshots \
               --overwrite_screenshots true --submit_for_review false
           else
