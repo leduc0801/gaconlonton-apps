@@ -1,0 +1,10 @@
+Bird Up là game vỗ cánh đơn giản mà gây nghiện: chạm màn hình để chú chim bay lên, luồn qua những hàng xương rồng giữa sa mạc và nhặt coin trên đường bay.
+
+• Một chạm để chơi: dễ làm quen, khó đạt điểm cao
+• Càng bay xa, tốc độ càng nhanh và khe xương rồng càng hẹp
+• Nhặt coin, phá kỷ lục, lọt vào Bảng vàng top 5
+• Xem thống kê: số lượt chơi, tổng điểm, tổng coin, số lần vỗ cánh
+• Hình vẽ rực rỡ, âm thanh vui tai, có nút tắt tiếng
+• Chơi offline, không quảng cáo, không cần tài khoản, không thu thập dữ liệu
+
+Bạn bay được bao xa?

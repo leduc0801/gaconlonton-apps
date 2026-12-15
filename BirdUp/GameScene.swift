@@ -372,6 +372,9 @@ final class GameScene: SKScene {
     func step(_ dtIn: CGFloat) {
         guard isReady else { return }
         let dt = min(dtIn, 0.034)
+        #if DEBUG
+        snapTick()
+        #endif
         stateT += dt
         panelT += dt
         if flashA > 0 { flashA = max(0, flashA - dt * 3.5) }
@@ -420,7 +423,7 @@ final class GameScene: SKScene {
         if by < birdR { by = birdR; vy = 0 }
         let target: CGFloat = vy < 0 ? -22 : min(85, -22 + (vy / (820 * s)) * 110)
         rot += (target - rot) * min(1, dt * (vy < 0 ? 18 : 6))
-        if by + birdR * 0.82 >= groundTop { by = groundTop - birdR * 0.82; die() }
+        if by + birdR * 0.82 >= groundTop { by = groundTop - birdR * 0.82; if !snapGod { die() } }
     }
 
     private func world(_ dt: CGFloat) {
@@ -443,7 +446,7 @@ final class GameScene: SKScene {
                 scoreBump = 1
                 sfx.play(.point)
             }
-            if state == .play && collides(pipes[i], bx, by, hit) { die(); return }
+            if state == .play && !snapGod && collides(pipes[i], bx, by, hit) { die(); return }
             i -= 1
         }
         i = coins.count - 1
@@ -468,7 +471,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func spawnPipe(_ x: CGFloat) {
+    fileprivate func spawnPipe(_ x: CGFloat) {
         let gap = max(250, 315 - CGFloat(score) * 1.4) * s
         let minC = 120 * s + gap / 2, maxC = groundTop - 110 * s - gap / 2
         var c = minC + rf() * max(0, maxC - minC)
@@ -897,3 +900,58 @@ final class GameScene: SKScene {
         }
     }
 }
+
+
+// MARK: - App Store screenshot mode (Debug builds only)
+// Launch with `-SNAP home|play|over|top|stats` (CI: ci/screenshots.sh) to show a fixed scene.
+// Release/App Store builds compile none of this, and snapGod is always false there.
+#if DEBUG
+extension GameScene {
+    static let snapMode = UserDefaults.standard.string(forKey: "SNAP")
+    private static var snapDone = false
+
+    var snapGod: Bool { GameScene.snapMode == "play" }
+
+    func snapTick() {
+        guard let m = GameScene.snapMode else { return }
+        if !GameScene.snapDone {
+            GameScene.snapDone = true
+            let d = UserDefaults.standard
+            let seed: [String: Int] = ["best": 31, "coins": 245, "games": 57, "totalScore": 812,
+                                       "totalCoins": 245, "flaps": 4120]
+            for (k, v) in seed { d.set(v, forKey: "birdup." + k) }
+            d.set("31,12/12/2026;27,10/12/2026;24,09/12/2026;19,08/12/2026;15,07/12/2026", forKey: "birdup.top")
+            switch m {
+            case "play":
+                toReady()
+                score = 24
+                state = .play; stateT = 0
+                flap()
+            case "over":
+                toReady()
+                spawnPipe(W * 0.55)
+                spawnPipe(W * 0.55 + 380 * s)
+                score = 38; runCoins = 9; flaps = 120
+                by = groundTop - birdR * 0.8; rot = 90
+                gameOver()
+            case "top":
+                panel = .top; panelT = 0
+            case "stats":
+                panel = .stats; panelT = 0
+            default:
+                break
+            }
+        }
+        // Autopilot for the gameplay shot: aim for the gap of the next cactus.
+        if m == "play" && state == .play {
+            let ahead = pipes.filter { $0.x + cactus.cw + cactus.armExt > bx - birdR }
+            let target = ahead.min(by: { $0.x < $1.x })?.gapY ?? H * 0.42
+            if by > target + 18 * s && vy >= 0 { flap() }
+        }
+    }
+}
+#else
+extension GameScene {
+    var snapGod: Bool { false }
+}
+#endif

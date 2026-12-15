@@ -1,0 +1,1 @@
+Offline arcade game. No login, no network, no in-app purchases, no ads. Tap anywhere to flap; avoid the cacti. In-game text is Vietnamese.
