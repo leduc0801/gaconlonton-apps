@@ -3,7 +3,7 @@
 #   action=status  : chỉ đọc, in tình trạng app/version/build trên App Store Connect
 #   action=prepare : chụp ảnh màn hình trên Simulator + đẩy mô tả, từ khoá, ảnh, phân loại tuổi (chưa gửi duyệt)
 #   action=submit  : gắn build mới nhất và GỬI APPLE DUYỆT
-# Chạy: Actions > App Store > Run workflow, hoặc push tag store-status-*, store-prepare-*, store-submit-*.
+# Chạy: Actions > App Store > Run workflow, hoặc push lên nhánh store/status, store/prepare, store/submit.
 name: App Store
 
 on:
@@ -15,7 +15,7 @@ on:
         options: [status, prepare, submit]
         default: status
   push:
-    tags: ["store-status-*", "store-prepare-*", "store-submit-*"]
+    branches: ["store/status", "store/prepare", "store/submit"]
 
 concurrency:
   group: appstore
@@ -34,7 +34,7 @@ jobs:
       - id: a
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then a="${{ inputs.action }}"
-          else t="${GITHUB_REF_NAME#store-}"; a="${t%%-*}"; fi
+          else a="${GITHUB_REF_NAME#store/}"; fi
           echo "action=$a" >> "$GITHUB_OUTPUT"; echo "Action: $a"
 
   status:
