@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Little Pilot Math",
+    "slug": "little-pilot-math",
+    "version": "1.0.1",
+    "orientation": "landscape",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#38BDF8"
+    },
+    "ios": {
+      "bundleIdentifier": "com.leduc.phicongtoanhoc",
+      "buildNumber": "3",
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": [
+          "vi",
+          "en"
+        ],
+        "UIStatusBarHidden": true,
+        "UIViewControllerBasedStatusBarAppearance": false
+      }
+    },
+    "plugins": [],
+    "locales": {
+      "vi": "./locales/vi.json",
+      "en": "./locales/en.json"
+    },
+    "owner": "leduc0801",
+    "extra": {
+      "eas": {
+        "projectId": "9b2d7018-9782-412f-87c1-6ac01bfbf707"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+game_web/dist/
+game_web/www/
+ios/ios/
+ios/android/
+*.ipa
+*.p8
+.env
+.env.*
+.DS_Store
+Thumbs.db

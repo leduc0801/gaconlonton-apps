@@ -1,0 +1,21 @@
+/* ============ CÂU HỎI ============ */
+function genQ(){const ks=CT();const w=ks.map(k=>{const s=CS()[k];const acc=s&&s.t>=2?s.c/s.t:.7;return 1+3*(1-acc)});let r=Math.random()*w.reduce((a,b)=>a+b,0),k=ks[0];for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0){k=ks[i];break}}let q;try{q=GN()[k]()}catch(e){k=Object.keys(TP())[0];q=GN()[k]()}q.topic=k;q.grade=S.grade;q.lang=S.lang;return q}
+function openQ(reason){K.l=K.r=false;paused=true;if(!S.pendingQ){S.pendingQ={reason,q:genQ()};save()}showQ()}
+function showQ(){const P=S.pendingQ;if(!P)return;if((P.q.grade!==undefined&&P.q.grade!==S.grade)||(P.q.lang||'vi')!==S.lang){P.q=genQ();save()}const q=P.q;
+ let body=`<div class="qhead"><span>📘 ${GNAME()} · ${TP()[q.topic]?TNAME(q.topic):''}</span><span class="reward">⛽ ${L('Trả lời đúng để nạp +100 ⭐','Answer correctly to get +100 ⭐')}</span></div><div class="qtext">${q.text} <button class="spk" title="${L('Đọc đề','Read aloud')}" onclick="speak(S.pendingQ.q.text)">🔊</button></div>${q.visual?`<div class="qvis">${q.visual.length<8?`<span style="font-size:46px">${q.visual}</span>`:q.visual}</div>`:''}`;
+ if(q.type==='mc')body+=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" onclick="ansMC(${i},this)">${o}</button>`).join('')}</div>`;
+ else body+=`<div class="ansrow"><input id="ans" inputmode="numeric" autocomplete="off" placeholder="${L('Nhập đáp số','Your answer')}"><span class="unit">${q.unit}</span><button class="big blue" onclick="ansNum()">${L('Trả lời','Answer')} ✔</button></div>`;
+ body+=`<div class="fb" id="qfb"></div><div style="text-align:right;margin-top:8px"><button class="tbtn" onclick="closeModal()">${L('Đóng','Close')}</button></div>`;
+ showModal(body);const inp=document.getElementById('ans');if(inp){inp.focus();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ansNum()}}}}
+function ansMC(i,el){const P=S.pendingQ;if(!P)return;document.querySelectorAll('.opt').forEach(b=>b.disabled=true);const ok=i===P.q.ai;el.classList.add(ok?'ok':'bad');if(!ok)document.querySelector(`.opt[data-i="${P.q.ai}"]`).classList.add('ok');result(ok,P.q.opts[P.q.ai])}
+function ansNum(){const P=S.pendingQ;if(!P)return;const inp=document.getElementById('ans');const raw=inp.value.trim();if(!raw){inp.focus();return}const v=Number(raw.replace(/[\s.,]/g,''));inp.disabled=true;document.querySelector('.ansrow .big').disabled=true;result(v===P.q.ans,fmt(P.q.ans)+(P.q.unit?' '+P.q.unit:''))}
+function checkMathBadges(){let newly=[];for(const b of MATH_BADGES){if(!S.badges.includes(b.id)&&b.test()){S.badges.push(b.id);S.stars+=b.reward;newly.push(`${b.ic} ${TX(b,'n')} +${b.reward} ⭐`)}}if(newly.length){save();toast(L('🏅 Huy hiệu mới: ','🏅 New badge: ')+newly.join(' · '),2600)}}
+function result(ok,correctTxt){const P=S.pendingQ;const q=P.q;const st=CS()[q.topic]=CS()[q.topic]||{c:0,t:0};st.t++;const fb=document.getElementById('qfb');
+ if(ok){st.c++;S.correct++;S.streak++;S.best=Math.max(S.best,S.streak);const bonus=S.streak%3===0?50:0;S.stars+=100+bonus;S.pendingQ=null;checkMathBadges();save();sOk();
+  fb.innerHTML=`<div>${pick(L(['🎉 Chính xác!','🚀 Tuyệt vời, cơ trưởng!','🌟 Giỏi lắm!','✅ Hoàn hảo!'],['🎉 Correct!','🚀 Great job, captain!','🌟 Well done!','✅ Perfect!']))} +100 ⭐${bonus?`<br>🔥 ${L('Chuỗi','Streak of')} ${S.streak} ${L('câu đúng: thưởng thêm','correct: bonus')} +${bonus} ⭐`:''}</div><div class="ex">${q.explain}</div><button class="big green" id="goBtn" onclick="closeModal()">✈️ ${L('Tiếp tục bay','Keep flying')} (Enter)</button>`}
+ else{S.wrong++;S.streak=0;S.wrongLog.push({d:new Date().toISOString(),t:q.topic,q:q.text,a:correctTxt});if(S.wrongLog.length>60)S.wrongLog=S.wrongLog.slice(-60);S.pendingQ={reason:'earn',q:genQ()};save();sBad();
+  fb.innerHTML=`<div style="color:#ef476f">❌ ${L('Chưa đúng. Đáp án:','Not quite. Answer:')} <b>${correctTxt}</b></div><div class="ex">💡 ${q.explain}</div><button class="big blue" id="goBtn" onclick="showQ()">${L('Thử câu khác','Try another')} ▶ (Enter)</button>`}
+ const gb=document.getElementById('goBtn');if(gb)setTimeout(()=>gb.focus(),50);hud();renderSide()}
+function showModal(html){paused=true;document.getElementById('modal').innerHTML=`<div class="modal"><div class="mbox">${html}</div></div>`}
+function closeModal(){document.getElementById('modal').innerHTML='';hud();renderSide();if(started)paused=false;cv.focus()}
+

@@ -1,0 +1,6 @@
+Phi Cong Toan Hoc / Little Pilot Math - v1.0.1 (build 3) - icon moi "Phi cong nhi" - 01/12/2026
+game_web : ma nguon game. Build lai: game_web\build.bat -> dist\PhiCongToanHoc_1file.html va www\index.html
+ios      : du an Expo (EAS). Game da duoc cap nhat san vao ios\game\gameHtml.js.
+           Phat hanh: bam dup ios\build_ios.bat (dang nhap Expo/Apple ID + OTP neu duoc hoi).
+           Lan sau sua game: game_web\build.bat -> ios\update_game.bat -> tang version/buildNumber trong ios\app.json -> ios\build_ios.bat
+Ban choi offline: PhiCongToanHoc_Offline_v1.0.1.html

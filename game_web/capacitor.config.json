@@ -1,0 +1,6 @@
+{
+  "appId": "vn.phicongtoanhoc.app",
+  "appName": "Phi công Toán học",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#0b3d91", "allowsLinkPreview": false }
+}
