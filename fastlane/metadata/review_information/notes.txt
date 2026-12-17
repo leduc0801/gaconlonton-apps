@@ -1,1 +1,13 @@
-Offline arcade game. No login, no network, no in-app purchases, no ads. Tap anywhere to flap; avoid the cacti. In-game text is Vietnamese.
+1. Screen recording: attached to our reply in App Store Connect (recorded on a physical iPhone, starting from app launch).
+
+2. Purpose and audience: Bird Up is a casual one-tap arcade game for players of all ages (rated 4+). The player taps to keep a small bird flying through gaps between cacti, collects coins and tries to beat their best score. It offers quick, fun sessions that work fully offline. The in-game text is Vietnamese.
+
+3. How to use: no account, login or setup is needed. Open the app, tap "CHƠI NGAY" (Play now), then tap anywhere to flap. After a crash the Game Over screen shows the score, best score and coins, with Replay. From the home screen, "BẢNG VÀNG" shows the local top 5 scores and "THỐNG KÊ" shows play statistics. The sound and pause buttons are in the top corners. The Share button opens the standard iOS share sheet with a text about the score.
+
+4. External services: none. The app makes no network requests and uses no third-party SDKs, analytics, ads, login or AI services. Scores and stats are stored only on the device.
+
+5. Regional differences: none. The app works the same in all regions.
+
+6. Regulated industry or third-party material: not applicable. All graphics are drawn in code and all sounds are synthesized in code by the developer.
+
+7. In-App Purchase: none. Coins are in-game points only and cannot be bought or spent for money.
