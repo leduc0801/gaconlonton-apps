@@ -1,4 +1,4 @@
-1. Screen recording: attached to our reply in App Store Connect (recorded on a physical iPhone, starting from app launch).
+1. Screen recording (physical iPhone, starts from app launch, shows the full user flow): https://drive.google.com/file/d/1prTjnzDW2FkYTlO7vPsJCvAhNYSZ4fVF/view?usp=sharing
 
 2. Purpose and audience: Bird Up is a casual one-tap arcade game for players of all ages (rated 4+). The player taps to keep a small bird flying through gaps between cacti, collects coins and tries to beat their best score. It offers quick, fun sessions that work fully offline. The in-game text is Vietnamese.
 
