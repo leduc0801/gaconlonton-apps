@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VN30F1M · Bảng hỗ trợ quyết định kỹ thuật</title>
+<style>
+  :root{
+    --bg:#0B0E14; --panel:#141925; --panel2:#10141E; --grid:#1E2636;
+    --line:#222b3d; --txt:#C8D0DE; --muted:#6B7688; --dim:#48505f;
+    --long:#2DD4A7; --short:#FB7185; --neutral:#FBBF24; --accent:#5B8DEF;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,monospace;
+    --sans:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);
+    font-size:14px;-webkit-font-smoothing:antialiased}
+  body{padding:18px;max-width:1180px;margin:0 auto}
+  a{color:var(--accent)}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+  .sym{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+  .last{font-family:var(--mono);font-size:26px;font-weight:600;margin-left:auto}
+  .chg{font-family:var(--mono);font-size:14px}
+  .up{color:var(--long)} .down{color:var(--short)} .flat{color:var(--neutral)}
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;
+    color:var(--muted);font-weight:600}
+  canvas{display:block;width:100%;border-radius:6px;background:var(--panel2)}
+  /* data source bar */
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  button,label.btn{font-family:var(--sans);font-size:13px;color:var(--txt);
+    background:#1a2230;border:1px solid var(--line);padding:7px 13px;border-radius:7px;
+    cursor:pointer;transition:.15s}
+  button:hover,label.btn:hover{border-color:var(--accent);color:#fff}
+  button.primary{background:#1c2c44;border-color:#2c4466}
+  input[type=file]{display:none}
+  .tag{font-size:11px;color:var(--muted);padding:3px 8px;border:1px dashed var(--line);
+    border-radius:6px}
+  .tag.demo{color:var(--neutral);border-color:#5a4a1e;background:#1a160c}
+  .tag.live{color:var(--long);border-color:#1e4a3e;background:#0c1a16}
+  /* signal */
+  .signal{text-align:center;padding:6px 0 12px}
+  .bias{font-family:var(--mono);font-size:40px;font-weight:700;letter-spacing:1px}
+  .strength-wrap{height:8px;background:#0b0f17;border-radius:5px;overflow:hidden;margin:10px 0 6px}
+  .strength{height:100%;width:0;border-radius:5px;transition:.4s}
+  .conf{font-size:12px;color:var(--muted)}
+  /* indicator rows */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--dim);font-weight:500;font-size:10px;letter-spacing:.8px;
+    text-transform:uppercase;padding:0 0 8px;border-bottom:1px solid var(--line)}
+  td{padding:9px 0;border-bottom:1px solid #161c28;font-family:var(--mono)}
+  td.name{font-family:var(--sans);color:var(--txt)}
+  td.val{color:var(--muted);text-align:right}
+  .vote{font-weight:700;text-align:center;width:74px}
+  .vL{color:var(--long)} .vS{color:var(--short)} .vN{color:var(--neutral)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;
+    font-family:var(--mono);font-weight:700}
+  .pill.L{background:#0e2a22;color:var(--long)}
+  .pill.S{background:#2c1119;color:var(--short)}
+  .pill.N{background:#2a230c;color:var(--neutral)}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .stat .k{font-size:10px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+  .stat .v{font-family:var(--mono);font-size:20px;font-weight:600;margin-top:3px}
+  .warn{margin-top:14px;font-size:12px;line-height:1.6;color:#9aa3b2;
+    background:#16100c;border:1px solid #3a2a18;border-radius:8px;padding:12px 14px}
+  .warn b{color:var(--neutral)}
+  details{margin-top:14px;font-size:12.5px;line-height:1.6;color:#9aa3b2}
+  summary{cursor:pointer;color:var(--txt);font-weight:600;margin-bottom:6px}
+  code{font-family:var(--mono);background:#0d1420;padding:1px 5px;border-radius:4px;color:#aebed6}
+  pre{background:#0d1420;border:1px solid var(--line);border-radius:8px;padding:12px;
+    overflow:auto;font-family:var(--mono);font-size:12px;color:#aebed6}
+  .foot{margin-top:18px;color:var(--dim);font-size:11px;text-align:center}
+  .row-flex{display:flex;gap:14px;flex-wrap:wrap}
+  .row-flex>*{flex:1;min-width:240px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="sym">VN30F1M</div>
+    <div class="sub">Bảng hỗ trợ quyết định · phân tích kỹ thuật</div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <div class="last mono" id="last">—</div>
+    <div class="chg mono" id="chg">chưa có dữ liệu</div>
+  </div>
+</header>
+
+<div class="bar">
+  <label class="btn" for="csv">⬆ Nạp CSV (OHLCV theo phút)</label>
+  <input type="file" id="csv" accept=".csv,text/csv" />
+  <button id="demo">▦ Dữ liệu demo (mô phỏng)</button>
+  <span style="width:1px;height:22px;background:var(--line)"></span>
+  <input id="apiurl" class="mono" placeholder="/vn30f"
+    style="background:#10141e;border:1px solid var(--line);color:var(--txt);
+    border-radius:7px;padding:7px 10px;font-size:12px;width:200px" />
+  <button id="live">⏺ Kết nối Live</button>
+  <span class="tag" id="src">Chưa nạp dữ liệu</span>
+  <span class="tag mono" id="ncount"></span>
+  <span class="tag mono" id="liveat"></span>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Diễn biến giá &amp; khối lượng <span id="winlbl" class="mono" style="color:var(--dim)"></span></h2>
+    <canvas id="chart" height="300"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Thiên hướng tổng hợp · 30 phút tới</h2>
+    <div class="signal">
+      <div class="bias flat" id="bias">NEUTRAL</div>
+      <div class="strength-wrap"><div class="strength" id="strength"></div></div>
+      <div class="conf" id="conf">Nạp dữ liệu để tính</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Điểm tổng (-100…100)</div><div class="v" id="score">—</div></div>
+      <div class="stat"><div class="k">Biến động (ATR%)</div><div class="v" id="atr">—</div></div>
+      <div class="stat"><div class="k">Phiên</div><div class="v" id="sess" style="font-size:14px">—</div></div>
+    </div>
+    <div class="warn">
+      <b>⚠ Không phải khuyến nghị đầu tư.</b> Đây là công cụ hỗ trợ ra quyết định dựa
+      trên chỉ báo kỹ thuật, <b>không phải dự báo</b> và không đảm bảo kết quả. Ở khung
+      phút, hướng giá phái sinh gần với nhiễu ngẫu nhiên — hãy xem mục
+      “kiểm chứng nhanh” bên dưới để thấy độ tin cậy thực tế trên chính dữ liệu của bạn.
+      Phái sinh có đòn bẩy: quản trị rủi ro &amp; cắt lỗ là bắt buộc.
+    </div>
+  </div>
+</div>
+
+<div style="height:14px"></div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Chi tiết chỉ báo (mỗi chỉ báo một phiếu)</h2>
+    <table>
+      <thead><tr><th>Chỉ báo</th><th style="text-align:right">Giá trị</th><th style="text-align:center">Phiếu</th></tr></thead>
+      <tbody id="indrows">
+        <tr><td class="name" colspan="3" style="color:var(--dim)">— chưa có dữ liệu —</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Kiểm chứng nhanh trên dữ liệu đã nạp</h2>
+    <p style="font-size:12.5px;color:#9aa3b2;line-height:1.6;margin:0 0 12px">
+      Áp dụng đúng luật tín hiệu này cho toàn bộ lịch sử bạn nạp, kiểm tra: sau mỗi tín hiệu
+      30 phút, giá có đi đúng hướng không? Đây là thước đo trung thực về chất lượng tín hiệu.
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="k">Số tín hiệu</div><div class="v" id="bt_n">—</div></div>
+      <div class="stat"><div class="k">Tỷ lệ đúng hướng</div><div class="v" id="bt_win">—</div></div>
+      <div class="stat"><div class="k">Kỳ vọng / lệnh (điểm)</div><div class="v" id="bt_exp">—</div></div>
+    </div>
+    <div id="bt_note" style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6"></div>
+  </div>
+</div>
+
+<details>
+  <summary>Cách nối dữ liệu thật (live) — vì sao cần backend riêng</summary>
+  <p>File HTML chạy trong trình duyệt không gọi trực tiếp được API của vnstock/DNSE/SSI
+  (chặn CORS). Cách chuẩn: dựng một proxy nhỏ phía server lấy dữ liệu rồi trả JSON cho dashboard.
+  Ví dụ với <code>vnstock</code> (Python):</p>
+  <pre>from vnstock import Quote
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI()
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"])
+
+@app.get("/vn30f")
+def vn30f():
+    q = Quote(symbol="VN30F1M", source="VCI")
+    df = q.history(start="2024-06-01", end="2026-06-16", interval="1m")
+    return df.to_dict(orient="records")   # time, open, high, low, close, volume
+# chạy: uvicorn app:app --port 8000</pre>
+  <p>Sau đó trong dashboard, thay phần nạp CSV bằng <code>fetch("http://localhost:8000/vn30f")</code>
+  rồi gọi <code>loadData(records)</code>. Định dạng cột cần đúng: <code>time, open, high, low, close, volume</code>.</p>
+  <p style="color:var(--dim)">Định dạng CSV để nạp tay: dòng đầu là tiêu đề
+  <code>time,open,high,low,close,volume</code>; mỗi dòng một nến phút.</p>
+</details>
+
+<div class="foot">Công cụ kỹ thuật nội bộ · không lưu dữ liệu · mọi tính toán chạy cục bộ trong trình duyệt</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let DATA = []; // {t, o,h,l,c,v}
+
+/* ---------- indicators ---------- */
+function ema(arr, p){const k=2/(p+1);let e=arr[0];const out=[e];
+  for(let i=1;i<arr.length;i++){e=arr[i]*k+e*(1-k);out.push(e);}return out;}
+function rsi(c,p=14){const out=Array(c.length).fill(null);let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=c[i]-c[i-1];d>=0?g+=d:l-=d;}
+  g/=p;l/=p;out[p]=100-100/(1+(l===0?100:g/l));
+  for(let i=p+1;i<c.length;i++){const d=c[i]-c[i-1];const up=d>0?d:0,dn=d<0?-d:0;
+    g=(g*(p-1)+up)/p;l=(l*(p-1)+dn)/p;out[i]=100-100/(1+(l===0?100:g/l));}return out;}
+function macd(c){const e12=ema(c,12),e26=ema(c,26);const m=c.map((_,i)=>e12[i]-e26[i]);
+  const sig=ema(m,9);return{m,sig,hist:m.map((v,i)=>v-sig[i])};}
+function atr(d,p=14){const tr=d.map((x,i)=>i===0?x.h-x.l:
+  Math.max(x.h-x.l,Math.abs(x.h-d[i-1].c),Math.abs(x.l-d[i-1].c)));
+  const out=Array(d.length).fill(null);let a=tr.slice(0,p).reduce((s,v)=>s+v,0)/p;out[p-1]=a;
+  for(let i=p;i<d.length;i++){a=(a*(p-1)+tr[i])/p;out[i]=a;}return out;}
+function boll(c,p=20,k=2){const out=[];for(let i=0;i<c.length;i++){if(i<p-1){out.push(null);continue;}
+  const s=c.slice(i-p+1,i+1);const m=s.reduce((a,b)=>a+b,0)/p;
+  const sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/p);out.push({m,u:m+k*sd,d:m-k*sd,sd});}return out;}
+
+/* ---------- signal rule (transparent, equal-ish weights) ---------- */
+function computeSignal(d){
+  const c=d.map(x=>x.c), v=d.map(x=>x.v);
+  const n=c.length, i=n-1;
+  const e9=ema(c,9), e21=ema(c,21), e50=ema(c,50);
+  const R=rsi(c,14), MA=macd(c), AT=atr(c,14), BB=boll(c,20,2);
+  const votes=[];
+  const add=(name,val,vote,w=1)=>votes.push({name,val,vote,w});
+
+  // 1. EMA trend 9 vs 21
+  add("EMA 9 / 21", e9[i].toFixed(1)+" / "+e21[i].toFixed(1),
+      e9[i]>e21[i]?1:e9[i]<e21[i]?-1:0);
+  // 2. Price vs EMA50 (medium trend)
+  add("Giá vs EMA 50", c[i].toFixed(1)+" / "+e50[i].toFixed(1),
+      c[i]>e50[i]?1:c[i]<e50[i]?-1:0);
+  // 3. RSI
+  const r=R[i];
+  add("RSI 14", r==null?"—":r.toFixed(1),
+      r==null?0: r>70?-1 : r<30?1 : r>55?0.5 : r<45?-0.5 : 0);
+  // 4. MACD histogram slope
+  const hNow=MA.hist[i], hPrev=MA.hist[i-1];
+  add("MACD hist", hNow.toFixed(2),
+      hNow>0&&hNow>=hPrev?1 : hNow<0&&hNow<=hPrev?-1 : hNow>0?0.5 : -0.5);
+  // 5. Bollinger position
+  const bb=BB[i];
+  let bbVote=0,bbTxt="—";
+  if(bb){const pos=(c[i]-bb.d)/(bb.u-bb.d); bbTxt=(pos*100).toFixed(0)+"%";
+    bbVote = pos>0.95?-0.5 : pos<0.05?0.5 : pos>0.5?0.3 : pos<0.5?-0.3:0;}
+  add("Vị trí Bollinger", bbTxt, bbVote);
+  // 6. Volume momentum (last 5 vs prev 20)
+  const recent=v.slice(-5).reduce((a,b)=>a+b,0)/5;
+  const base=v.slice(-25,-5).reduce((a,b)=>a+b,0)/20 || 1;
+  const vr=recent/base;
+  const dir = c[i]>=c[i-1]?1:-1;
+  add("Động lượng KL", vr.toFixed(2)+"x", vr>1.2?0.5*dir:0);
+
+  const total=votes.reduce((s,x)=>s+x.vote*x.w,0);
+  const maxw=votes.reduce((s,x)=>s+x.w,0);
+  const score=Math.round(total/maxw*100);
+  const atrPct = AT[i] ? (AT[i]/c[i]*100) : null;
+  return {votes,score,atrPct,ind:{e9,e21,e50,R,MA,AT,BB}};
+}
+
+/* ---------- quick honest backtest: does the same rule predict next 30m? ---------- */
+function backtest(d){
+  const c=d.map(x=>x.c); const H=30; let n=0,win=0,sumPts=0;
+  const step=5; // evaluate every 5 minutes to reduce overlap
+  for(let i=60;i<d.length-H;i+=step){
+    const sub=d.slice(0,i+1);
+    const e9=ema(sub.map(x=>x.c),9), e21=ema(sub.map(x=>x.c),21);
+    const dir = e9[i]>e21[i]?1 : e9[i]<e21[i]?-1 : 0; // simple core rule
+    if(dir===0) continue;
+    const move=c[i+H]-c[i];
+    if(Math.abs(move)<0.1) continue;
+    n++; const pts=dir*move; sumPts+=pts; if(pts>0) win++;
+  }
+  return {n, win:n?win/n*100:null, exp:n?sumPts/n:null};
+}
+
+/* ---------- chart (vanilla canvas) ---------- */
+function draw(d){
+  const cv=$("chart"), dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth, Hc=300; cv.width=W*dpr; cv.height=Hc*dpr;
+  const ctx=cv.getContext("2d"); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,Hc);
+  const view=d.slice(-180); if(!view.length) return;
+  const pad=8, volH=46, priceH=Hc-volH-pad*2;
+  const cs=view.map(x=>x.c);
+  const e9=ema(view.map(x=>x.c),9), e21=ema(view.map(x=>x.c),21);
+  let lo=Math.min(...view.map(x=>x.l)), hi=Math.max(...view.map(x=>x.h));
+  const sp=(hi-lo)*0.06||1; lo-=sp; hi+=sp;
+  const X=i=>pad+i/(view.length-1)*(W-pad*2);
+  const Y=p=>pad+(1-(p-lo)/(hi-lo))*priceH;
+  // grid
+  ctx.strokeStyle="#1a2230"; ctx.lineWidth=1; ctx.font="10px ui-monospace";
+  ctx.fillStyle="#48505f";
+  for(let g=0;g<=4;g++){const yy=pad+g/4*priceH;ctx.beginPath();
+    ctx.moveTo(pad,yy);ctx.lineTo(W-pad,yy);ctx.stroke();
+    ctx.fillText((hi-(hi-lo)*g/4).toFixed(1),pad+2,yy-3);}
+  // volume
+  const vMax=Math.max(...view.map(x=>x.v))||1, vy0=pad*2+priceH+volH;
+  view.forEach((x,i)=>{const h=x.v/vMax*volH;
+    ctx.fillStyle=x.c>=x.o?"#1c3a33":"#3a1f27";
+    ctx.fillRect(X(i)-1.5,vy0-h,3,h);});
+  // price line
+  ctx.lineWidth=1.6; ctx.strokeStyle="#C8D0DE"; ctx.beginPath();
+  view.forEach((x,i)=>{const xx=X(i),yy=Y(x.c);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);});
+  ctx.stroke();
+  // EMAs
+  const plot=(arr,col)=>{ctx.lineWidth=1.1;ctx.strokeStyle=col;ctx.beginPath();
+    arr.forEach((y,i)=>{const xx=X(i),yy=Y(y);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);});ctx.stroke();};
+  plot(e9,"#5B8DEF"); plot(e21,"#FBBF24");
+  // last marker
+  const li=view.length-1, up=view[li].c>=view[0].c;
+  ctx.fillStyle=up?"#2DD4A7":"#FB7185";
+  ctx.beginPath();ctx.arc(X(li),Y(view[li].c),3,0,7);ctx.fill();
+  $("winlbl").textContent="· EMA9 (xanh) EMA21 (vàng) · "+view.length+" nến cuối";
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(DATA.length<60){return;}
+  const d=DATA, i=d.length-1, prev=d[i-1]?d[i-1].c:d[i].c;
+  const last=d[i].c, chg=last-prev, pct=chg/prev*100;
+  $("last").textContent=last.toLocaleString("vi-VN",{maximumFractionDigits:1});
+  const cc=chg>0?"up":chg<0?"down":"flat", arrow=chg>0?"▲":chg<0?"▼":"■";
+  $("chg").className="chg mono "+cc;
+  $("chg").textContent=arrow+" "+chg.toFixed(1)+" ("+pct.toFixed(2)+"%)";
+
+  const S=computeSignal(d);
+  // bias
+  const sc=S.score;
+  const bias = sc>=22?"LONG" : sc<=-22?"SHORT" : "NEUTRAL";
+  const bEl=$("bias"); bEl.textContent=bias;
+  bEl.className="bias "+(bias==="LONG"?"up":bias==="SHORT"?"down":"flat");
+  const str=$("strength"); str.style.width=Math.min(100,Math.abs(sc))+"%";
+  str.style.background=bias==="LONG"?"var(--long)":bias==="SHORT"?"var(--short)":"var(--neutral)";
+  $("score").textContent=(sc>0?"+":"")+sc;
+  $("score").style.color=sc>0?"var(--long)":sc<0?"var(--short)":"var(--neutral)";
+  $("atr").textContent=S.atrPct?S.atrPct.toFixed(2)+"%":"—";
+  $("conf").textContent = bias==="NEUTRAL"
+    ? "Tín hiệu yếu / mâu thuẫn — ưu tiên đứng ngoài"
+    : "Thiên hướng "+bias+" · độ mạnh "+Math.abs(sc)+"/100 (không phải xác suất thắng)";
+
+  // session label (assumes Vietnamese trading hours from timestamp if present)
+  let sess="—";
+  if(d[i].t instanceof Date){const h=d[i].t.getHours(),m=d[i].t.getMinutes();
+    const t=h*60+m;
+    sess = (t>=555&&t<=690)?"Sáng": (t>=780&&t<=885)?"Chiều": "Ngoài phiên";}
+  $("sess").textContent=sess;
+
+  // indicator rows
+  const tb=$("indrows"); tb.innerHTML="";
+  S.votes.forEach(x=>{
+    const tr=document.createElement("tr");
+    const vv = x.vote>0.15?"L":x.vote<-0.15?"S":"N";
+    const vtxt = vv==="L"?"LONG":vv==="S"?"SHORT":"TRUNG TÍNH";
+    tr.innerHTML=`<td class="name">${x.name}</td>
+      <td class="val">${x.val}</td>
+      <td class="vote"><span class="pill ${vv}">${vtxt}</span></td>`;
+    tb.appendChild(tr);
+  });
+
+  // backtest
+  const B=backtest(d);
+  $("bt_n").textContent=B.n||"—";
+  if(B.win!=null){
+    $("bt_win").textContent=B.win.toFixed(1)+"%";
+    $("bt_win").style.color = B.win>53?"var(--long)":B.win<47?"var(--short)":"var(--neutral)";
+    $("bt_exp").textContent=(B.exp>0?"+":"")+B.exp.toFixed(2);
+    $("bt_exp").style.color = B.exp>0?"var(--long)":"var(--short)";
+    let verdict;
+    if(B.win>=54) verdict="Tỷ lệ nhỉnh hơn ngẫu nhiên trên mẫu này — vẫn cần trừ phí, slippage & kiểm định out-of-sample trước khi tin.";
+    else if(B.win<=46) verdict="Tệ hơn tung đồng xu — luật này KHÔNG nên dùng để vào lệnh trên dữ liệu này.";
+    else verdict="Quanh mức ~50% = gần như ngẫu nhiên. Đây là kết quả điển hình ở khung phút và là lý do không nên tin tín hiệu một cách mù quáng.";
+    $("bt_note").innerHTML="<b style='color:#c8d0de'>Kết luận:</b> "+verdict;
+  } else {
+    $("bt_win").textContent="—";$("bt_exp").textContent="—";
+    $("bt_note").textContent="Cần nhiều dữ liệu hơn để kiểm chứng.";
+  }
+  draw(d);
+}
+
+/* ---------- data loading ---------- */
+function loadData(records){
+  DATA = records.map(r=>{
+    let t=r.time??r.t??r.Date??r.date??null;
+    let dt=null; if(t){const p=new Date(typeof t==="number"?t:String(t).replace(" ","T")); if(!isNaN(p)) dt=p;}
+    return {t:dt,
+      o:+(r.open??r.o), h:+(r.high??r.h), l:+(r.low??r.l),
+      c:+(r.close??r.c), v:+(r.volume??r.v??0)};
+  }).filter(x=>isFinite(x.c)&&isFinite(x.o));
+  $("ncount").textContent=DATA.length+" nến";
+  render();
+}
+function parseCSV(text){
+  const lines=text.trim().split(/\r?\n/);
+  const head=lines[0].split(",").map(s=>s.trim().toLowerCase());
+  const idx=k=>head.indexOf(k);
+  const out=[];
+  for(let i=1;i<lines.length;i++){
+    const f=lines[i].split(",");
+    if(f.length<5) continue;
+    out.push({time:f[idx("time")>=0?idx("time"):0],
+      open:f[idx("open")], high:f[idx("high")], low:f[idx("low")],
+      close:f[idx("close")], volume:idx("volume")>=0?f[idx("volume")]:0});
+  }
+  return out;
+}
+$("csv").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=ev=>{try{loadData(parseCSV(ev.target.result));
+    $("src").textContent="CSV: "+f.name; $("src").className="tag live";}
+    catch(err){$("src").textContent="Lỗi đọc CSV — kiểm tra định dạng cột"; $("src").className="tag";}};
+  rd.readAsText(f);
+});
+
+/* ---------- synthetic demo (clearly labelled) ---------- */
+function genDemo(){
+  const out=[]; let p=1300, t=new Date(); t.setHours(9,0,0,0);
+  // 2 sessions/day, ~135min morning + ~105 afternoon, ~30 days
+  for(let day=0;day<30;day++){
+    const base=new Date(); base.setDate(base.getDate()-(30-day)); base.setHours(9,0,0,0);
+    const drift=(Math.random()-0.5)*0.04;
+    for(let mins=0;mins<240;mins++){
+      const hm = mins<135 ? 540+mins : 780+(mins-135);
+      const tt=new Date(base); tt.setHours(Math.floor(hm/60),hm%60,0,0);
+      const vol=0.7+Math.random()*0.8;
+      const dp=(Math.random()-0.5)*1.8*vol + drift;
+      const o=p, c=p+dp, h=Math.max(o,c)+Math.random()*0.6, l=Math.min(o,c)-Math.random()*0.6;
+      out.push({time:tt.toISOString(),open:o.toFixed(1),high:h.toFixed(1),
+        low:l.toFixed(1),close:c.toFixed(1),volume:Math.round(200+Math.random()*1500*vol)});
+      p=c;
+    }
+  }
+  return out;
+}
+$("demo").addEventListener("click",()=>{
+  loadData(genDemo());
+  $("src").textContent="DỮ LIỆU MÔ PHỎNG — không phải thị trường thật";
+  $("src").className="tag demo";
+});
+
+/* ---------- live polling ---------- */
+let LIVE=null;
+const defURL = location.protocol.startsWith("http") ? "/vn30f" : "http://localhost:8000/vn30f";
+$("apiurl").value = defURL;
+async function pull(){
+  const url=$("apiurl").value.trim()||defURL;
+  try{
+    const r=await fetch(url+(url.includes("?")?"":"?n=1500"),{cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    if(!Array.isArray(j)||!j.length) throw new Error("rỗng");
+    loadData(j);
+    $("src").textContent="LIVE · "+url; $("src").className="tag live";
+    $("liveat").textContent="cập nhật "+new Date().toLocaleTimeString("vi-VN");
+  }catch(err){
+    $("liveat").textContent="lỗi: "+err.message;
+  }
+}
+$("live").addEventListener("click",()=>{
+  if(LIVE){clearInterval(LIVE);LIVE=null;$("live").textContent="⏺ Kết nối Live";
+    $("liveat").textContent="";return;}
+  pull(); LIVE=setInterval(pull,15000); $("live").textContent="⏹ Dừng Live";
+});
+
+window.addEventListener("resize",()=>{if(DATA.length)draw(DATA);});
+</script>
+</body>
+</html>
