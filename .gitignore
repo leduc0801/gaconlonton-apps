@@ -21,3 +21,8 @@ dist/
 web-build/
 ios/build/
 android/build/
+# Xcode (project sinh bằng XcodeGen trên CI)
+*.xcodeproj/
+build/
+DerivedData/
+xcuserdata/
