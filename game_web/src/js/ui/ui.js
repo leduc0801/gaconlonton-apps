@@ -25,7 +25,7 @@ function applyStatic(){document.documentElement.lang=S.lang;document.title='✈�
 function setPz(){const pz=document.getElementById('pz');if(!pz)return;const k=paused?'p':'r';if(pz.dataset.k===k+S.lang)return;pz.dataset.k=k+S.lang;bt('pz',paused?'ui_play':'ui_pause',paused?L('Bay','Fly'):L('Dừng','Pause'))}
 /* ============ VỪA 1 MÀN HÌNH: co giãn khung chơi theo cửa sổ ============ */
 function isPhone(){return Math.min(innerWidth,innerHeight)<=520}
-function fitCanvas(){const st=document.getElementById('stage');if(!st)return;document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('portrait',innerHeight>innerWidth);const r=st.getBoundingClientRect();if(r.width<10||r.height<10)return;const pad=document.body.classList.contains('phone')?0:8;const W=r.width-pad,H=r.height-pad;const want=Math.max(960,Math.min(1280,Math.round(540*W/H)));if(want!==CW){CW=want;cv.width=CW}const k=Math.max(.2,Math.min(W/CW,H/540));cv.style.width=Math.floor(CW*k)+'px';cv.style.height=Math.floor(540*k)+'px'}
+function fitCanvas(){const st=document.getElementById('stage');if(!st)return;document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('portrait',innerHeight>innerWidth);const r=st.getBoundingClientRect();if(r.width<10||r.height<10)return;const pad=document.body.classList.contains('phone')?0:8;const W=r.width-pad,H=r.height-pad;const want=Math.max(760,Math.min(1280,Math.round(540*W/H)));if(want!==CW){CW=want;cv.width=CW}const k=Math.max(.2,Math.min(W/CW,H/540));cv.style.width=Math.floor(CW*k)+'px';cv.style.height=Math.floor(540*k)+'px'}
 window.addEventListener('resize',fitCanvas);window.addEventListener('orientationchange',()=>{setTimeout(fitCanvas,200);setTimeout(fitCanvas,600)});if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(document.getElementById('stage'));
 function toggleFS(){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen()}catch(e){}setTimeout(fitCanvas,300)}
 /* ============ CỬA SỔ KẾT QUẢ & HỘ CHIẾU ============ */
@@ -98,4 +98,4 @@ function openMissions(){
 }
 
 /* iOS/iPhone không hỗ trợ toàn màn hình qua web: ẩn nút */
-if(!document.documentElement.requestFullscreen){const _fs=document.getElementById("b_fs");if(_fs)_fs.style.display="none"}
+/* Trong app iOS: đã toàn màn hình sẵn, ẩn nút toàn màn hình và dòng phím tắt bàn phím */const IN_APP=!!window.ReactNativeWebView;if(IN_APP)document.body.classList.add("inapp");if(IN_APP||!document.documentElement.requestFullscreen){const _fs=document.getElementById("b_fs");if(_fs)_fs.style.display="none"}if(IN_APP){const _k=document.getElementById("keys");if(_k)_k.style.display="none";setTimeout(fitCanvas,50)}

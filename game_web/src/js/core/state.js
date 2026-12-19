@@ -5,7 +5,7 @@
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(typeof r==='number'?r:(r&&r[0])||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this}}
 const IS_APP=!!(window.ReactNativeWebView||(window.Capacitor&&(window.Capacitor.isNativePlatform?window.Capacitor.isNativePlatform():true)));
 const KEY='phicong_toanhoc_v1';
-const APP_VERSION='1.0.1';
+const APP_VERSION='1.0.2';
 function def(){return{v:1,name:'Phi công nhí',grade:4,plane:'airliner',diff:'vua',chosen:false,lang:'vi',stars:500,fuel:0,level:1,cp:0,got:[],
  tp:{},st:{},correct:0,wrong:0,streak:0,best:0,trophies:[],visited:[],sound:true,wrongLog:[],pendingQ:null,hits:0,skins:['classic'],skin:'classic',badges:[],mission:null,flightHits:0}}
 let STORE_OK=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){STORE_OK=false}
