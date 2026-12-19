@@ -14,7 +14,19 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function mcD(text,visual,c,ds,explain,u){const k=x=>rd(x,6);const seen=new Set([k(c)]),out=[];for(const d of ds){if(d===undefined||!isFinite(d)||d<0)continue;if(!seen.has(k(d))){seen.add(k(d));out.push(d)}if(out.length>=3)break}let x=1;while(out.length<3){const d=c+x*(c>=10?1:0.1)*(x%2?1:-1);if(d>=0&&!seen.has(k(d))){seen.add(k(d));out.push(d)}x++}const f=v=>fmtD(v)+(u?' '+u:'');return mc(text,visual,f(c),out.map(f),explain)}
 function mc(text,visual,correct,distractors,explain){const set=[correct];for(const d of distractors){if(d!==undefined&&!set.includes(d))set.push(d);if(set.length>=4)break}const opts=shuffle(set);return{type:'mc',text,visual:visual||'',opts,ai:opts.indexOf(correct),explain:explain||''}}
 function mcF(text,visual,c,ds,explain){/* phân số: c=[n,d], ds=[[n,d],...]; loại trùng theo giá trị */const k=p=>{const r=red(p[0],p[1]);return r[0]+'/'+r[1]};const seen=new Set([k(c)]);const out=[];for(const p of ds){if(!p||p[1]<=0||p[0]<0)continue;const kk=k(p);if(!seen.has(kk)){seen.add(kk);out.push(fr(p[0],p[1]))}if(out.length>=3)break}let x=1;while(out.length<3){const p=[c[0]+x,c[1]];const kk=k(p);if(!seen.has(kk)){seen.add(kk);out.push(fr(p[0],p[1]))}x++}return mc(text,visual,fr(c[0],c[1]),out,explain)}
-function num(text,visual,ans,explain,unit){return{type:'num',text,visual:visual||'',ans,explain:explain||'',unit:unit||''}}
+/* Câu hỏi đáp số: từ v1.0.2 luôn hiện dạng trắc nghiệm 4 lựa chọn (bé chỉ cần chạm chọn, không phải gõ số).
+   Phương án nhiễu được sinh gần đáp án thật: lệch ±1/±2, nhầm hàng chục/trăm, đảo chữ số, nhầm ×10/÷10 (đổi đơn vị). */
+function numDistractors(a){const isInt=Number.isInteger(a),A=Math.abs(a);const ok=v=>isFinite(v)&&v!==a&&(a<0||v>=0)&&(!isInt||Number.isInteger(v));
+ /* bước lệch theo số 0 tận cùng: 4.000 đồng -> lệch 1.000; 60 mm -> lệch 10 (tránh phương án vô lý như 4.001 đồng) */
+ let st=1;if(isInt&&A>0)while(A%(st*10)===0&&st*10<A)st*=10;
+ const near=shuffle(isInt?[a+st,a-st,a+2*st,a-2*st]:[rd(a+0.1),rd(a-0.1),rd(a+1),rd(a-1)]).filter(ok);
+ let place=[];if(isInt){if(A>=20*st)place.push(a+10*st,a-10*st);if(A>=200*st)place.push(a+100*st,a-100*st);if(st===1&&A>=10)place=place.concat(swapVariants(A,2).map(v=>a<0?-v:v));if(A>=10&&a%10===0)place.push(a/10,a*10);else if(A>=3*st)place.push(a+R(3,5)*st*(Math.random()<.5?1:-1))}else place.push(rd(a*10),rd(a/10));
+ place=shuffle(place.filter(ok));
+ /* 1 phương án sát (±1/±2) + 2 phương án "nhầm hàng/đổi đơn vị"; nếu thiếu thì lấy thêm từ nhóm còn lại */
+ const out=[];const add=v=>{if(v!==undefined&&ok(v)&&!out.includes(v))out.push(v)};add(near[0]);for(const v of place){if(out.length>=3)break;add(v)}for(const v of near){if(out.length>=3)break;add(v)}
+ let x=3;while(out.length<3&&x<60){add(a+x);add(a-x);x++}return out.slice(0,3)}
+function numToMC(q){if(!q||q.type!=='num')return q;const m=mcD(q.text,q.visual,q.ans,numDistractors(q.ans),q.explain,q.unit);m.ans=q.ans;m.unit=q.unit;if(q.topic!==undefined)m.topic=q.topic;if(q.grade!==undefined)m.grade=q.grade;if(q.lang!==undefined)m.lang=q.lang;return m}
+function num(text,visual,ans,explain,unit){return numToMC({type:'num',text,visual:visual||'',ans,explain:explain||'',unit:unit||''})}
 const DG=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
 function read3(n,full){const h=Math.floor(n/100),t=Math.floor(n/10)%10,u=n%10,s=[];if(full||h>0)s.push(DG[h]+' trăm');if(t===0){if(u>0){if(full||h>0)s.push('linh');s.push(DG[u])}}else if(t===1){s.push('mười');if(u===5)s.push('lăm');else if(u>0)s.push(DG[u])}else{s.push(DG[t]+' mươi');if(u===1)s.push('mốt');else if(u===5)s.push('lăm');else if(u===4)s.push('tư');else if(u>0)s.push(DG[u])}return s.join(' ')}
 function readVN(n){if(n===0)return'không';const g=[];while(n>0){g.push(n%1000);n=Math.floor(n/1000)}const U=['','nghìn','triệu'],p=[];for(let k=g.length-1;k>=0;k--){if(g[k]===0)continue;p.push(read3(g[k],k!==g.length-1)+(U[k]?' '+U[k]:''))}return p.join(' ')}

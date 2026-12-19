@@ -1,7 +1,7 @@
 /* ============ CÂU HỎI ============ */
 function genQ(){const ks=CT();const w=ks.map(k=>{const s=CS()[k];const acc=s&&s.t>=2?s.c/s.t:.7;return 1+3*(1-acc)});let r=Math.random()*w.reduce((a,b)=>a+b,0),k=ks[0];for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0){k=ks[i];break}}let q;try{q=GN()[k]()}catch(e){k=Object.keys(TP())[0];q=GN()[k]()}q.topic=k;q.grade=S.grade;q.lang=S.lang;return q}
 function openQ(reason){K.l=K.r=false;paused=true;if(!S.pendingQ){S.pendingQ={reason,q:genQ()};save()}showQ()}
-function showQ(){const P=S.pendingQ;if(!P)return;if((P.q.grade!==undefined&&P.q.grade!==S.grade)||(P.q.lang||'vi')!==S.lang){P.q=genQ();save()}const q=P.q;
+function showQ(){const P=S.pendingQ;if(!P)return;if((P.q.grade!==undefined&&P.q.grade!==S.grade)||(P.q.lang||'vi')!==S.lang){P.q=genQ();save()}if(P.q.type==='num'){P.q=numToMC(P.q);save()}const q=P.q;
  let body=`<div class="qhead"><span>📘 ${GNAME()} · ${TP()[q.topic]?TNAME(q.topic):''}</span><span class="reward">⛽ ${L('Trả lời đúng để nạp +100 ⭐','Answer correctly to get +100 ⭐')}</span></div><div class="qtext">${q.text} <button class="spk" title="${L('Đọc đề','Read aloud')}" onclick="speak(S.pendingQ.q.text)">🔊</button></div>${q.visual?`<div class="qvis">${q.visual.length<8?`<span style="font-size:46px">${q.visual}</span>`:q.visual}</div>`:''}`;
  if(q.type==='mc')body+=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" onclick="ansMC(${i},this)">${o}</button>`).join('')}</div>`;
  else body+=`<div class="ansrow"><input id="ans" inputmode="numeric" autocomplete="off" placeholder="${L('Nhập đáp số','Your answer')}"><span class="unit">${q.unit}</span><button class="big blue" onclick="ansNum()">${L('Trả lời','Answer')} ✔</button></div>`;
