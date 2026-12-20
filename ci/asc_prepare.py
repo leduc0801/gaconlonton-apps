@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Chuẩn bị app trên App Store Connect (không gửi duyệt):
 1. Bật tất cả vùng lãnh thổ trừ Trung Quốc đại lục (nếu chưa chọn).
-2. Giá: Free (nếu chưa có lịch giá).
-3. Nhóm TestFlight nội bộ có quyền mọi build, thêm tất cả user của tài khoản.
-4. Số điện thoại liên hệ duyệt app lấy từ app khác của chính tài khoản (không in ra log, không commit).
+2. Nhóm TestFlight nội bộ có quyền mọi build, thêm tất cả user của tài khoản.
+3. Số điện thoại liên hệ duyệt app lấy từ app khác của chính tài khoản (không in ra log, không commit).
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID, PHONE_FROM."""
 import os, time, json, urllib.request, urllib.error
 import jwt
@@ -51,25 +50,6 @@ else:
                          for i, t in zip(ids, terr)]}
     st, j = call("POST", "/v2/appAvailabilities", body)
     print(f"Availability: {len(terr)} vùng (trừ CHN) -> HTTP {st}", "" if st in (200, 201) else j)
-
-# 2. Price: Free
-st, j = call("GET", f"/v1/apps/{aid}/appPriceSchedule")
-if st == 200 and isinstance(j, dict) and j.get("data"):
-    print("Giá: đã có lịch giá, giữ nguyên.")
-else:
-    st, pts = call("GET", f"/v1/apps/{aid}/appPricePoints?filter[territory]=USA&limit=200")
-    free = next((p["id"] for p in pts.get("data", []) if float(p["attributes"].get("customerPrice") or 0) == 0), None) if isinstance(pts, dict) else None
-    if free:
-        body = {"data": {"type": "appPriceSchedules",
-                         "relationships": {"app": {"data": {"type": "apps", "id": aid}},
-                                           "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
-                                           "manualPrices": {"data": [{"type": "appPrices", "id": "${price1}"}]}}},
-                "included": [{"type": "appPrices", "id": "${price1}", "attributes": {"startDate": None},
-                              "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free}}}}]}
-        st, j = call("POST", "/v1/appPriceSchedules", body)
-        print(f"Giá Free -> HTTP {st}", "" if st in (200, 201) else j)
-    else:
-        print("Giá: không tìm thấy mức 0 USD", pts if not isinstance(pts, dict) else "")
 
 # 3. Internal TestFlight group
 st, j = call("GET", f"/v1/apps/{aid}/betaGroups")
