@@ -1,0 +1,9 @@
+1. Purpose: VN30F is a technical-analysis dashboard for the Vietnamese VN30 index futures contract (VN30F1M), 1-minute timeframe. It downloads recent 1-minute candles, computes EMA, RSI, MACD, Bollinger Bands, ATR and a volume-momentum indicator on the device, combines them into a transparent score and shows a simple honest backtest of the rule on the loaded data. The UI is in Vietnamese.
+
+2. How to use: no account or login. Open the app, tap "Bắt đầu" (Start) on the first screen that explains the app is not investment advice. The dashboard loads the latest candles automatically (refreshes every 15 seconds during Vietnamese derivatives trading hours, 9:00-11:30 and 13:00-14:45 ICT, Mon-Fri; outside those hours it shows the last session). Pull down to refresh. The slider icon (top right) opens Settings: data source (live, simulated demo data, or import your own CSV), number of candles, auto refresh.
+
+3. External services: the app requests public 1-minute chart data (OHLCV) for the symbol VN30F1M from the public chart endpoint of Vietcap Securities (trading.vietcap.com.vn). No user data, identifiers or credentials are sent. No other network services, SDKs, analytics, ads or AI services are used.
+
+4. Not a trading app: the app does not place orders, does not connect to any brokerage account, does not handle money and does not give personalised advice. A clear disclaimer ("not investment advice, not a forecast") is shown on first launch, on the dashboard and in Settings.
+
+5. In-App Purchase: none. The app is free.

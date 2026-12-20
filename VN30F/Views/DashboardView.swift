@@ -4,9 +4,12 @@ struct DashboardView: View {
     @EnvironmentObject var store: MarketStore
     @State private var showSettings = false
     @AppStorage("disclaimerAccepted") private var disclaimerAccepted = false
+    /// Chế độ chụp ảnh App Store: launch arg "-SNAP home|signal|indicators|backtest|settings".
+    private let snap = UserDefaults.standard.string(forKey: "SNAP")
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 14) {
                     header
@@ -15,9 +18,9 @@ struct DashboardView: View {
                         Card(title: "Diễn biến giá & khối lượng", trailing: "\(a.chart.count) nến cuối") {
                             PriceChart(points: a.chart)
                         }
-                        signalCard(a)
-                        indicatorCard(a)
-                        backtestCard(a)
+                        signalCard(a).id("signal")
+                        indicatorCard(a).id("indicators")
+                        backtestCard(a).id("backtest")
                     } else {
                         placeholder
                     }
@@ -31,6 +34,13 @@ struct DashboardView: View {
                 .padding(.top, 4)
             }
             .refreshable { await store.refresh() }
+            .onChange(of: store.analysis != nil) { _, ready in
+                guard ready, let snap, ["signal", "indicators", "backtest"].contains(snap) else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    proxy.scrollTo(snap, anchor: .top)
+                }
+            }
+            }
             .background(Theme.bg.ignoresSafeArea())
             .toolbarBackground(Theme.bg, for: .navigationBar)
             .toolbar {
@@ -47,6 +57,7 @@ struct DashboardView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { SettingsView().environmentObject(store) }
+            .onAppear { if snap == "settings" { showSettings = true } }
             .fullScreenCover(isPresented: Binding(get: { !disclaimerAccepted && !isSnapshot },
                                                   set: { _ in })) {
                 FirstRunView { disclaimerAccepted = true }
@@ -55,7 +66,7 @@ struct DashboardView: View {
         .tint(Theme.accent)
     }
 
-    private var isSnapshot: Bool { ProcessInfo.processInfo.arguments.contains("-DEMO") }
+    private var isSnapshot: Bool { ProcessInfo.processInfo.arguments.contains("-DEMO") || snap != nil }
 
     // MARK: - Sections
 

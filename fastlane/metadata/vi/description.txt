@@ -1,0 +1,14 @@
+VN30F là bảng phân tích kỹ thuật gọn nhẹ cho hợp đồng tương lai chỉ số VN30 (VN30F1M), khung 1 phút.
+
+Ứng dụng tải nến 1 phút mới nhất, tự cập nhật 15 giây một lần trong giờ giao dịch và tính ngay trên máy:
+• Biểu đồ giá, khối lượng, đường EMA 9 và EMA 21
+• 6 chỉ báo, mỗi chỉ báo một phiếu: EMA 9/21, giá so với EMA 50, RSI 14, độ dốc MACD, vị trí trong dải Bollinger, động lượng khối lượng
+• Điểm tổng từ -100 đến 100 và thiên hướng 30 phút tới: LONG, SHORT hoặc TRUNG TÍNH
+• Biến động ATR% và phiên giao dịch hiện tại
+• Kiểm chứng nhanh: áp dụng luật EMA 9/21 lên toàn bộ dữ liệu đã tải để xem tỷ lệ đi đúng hướng thực tế
+
+Không cần tài khoản, không quảng cáo, không thu thập dữ liệu cá nhân. Có thể nạp file CSV của riêng bạn hoặc xem thử bằng dữ liệu mô phỏng.
+
+Lưu ý quan trọng: đây là công cụ hỗ trợ tham khảo dựa trên chỉ báo kỹ thuật, không phải khuyến nghị đầu tư, không phải dự báo và không đảm bảo kết quả. Ứng dụng không đặt lệnh và không liên kết với công ty chứng khoán nào. Dữ liệu giá lấy từ nguồn công khai trên Internet và có thể trễ hoặc gián đoạn. Phái sinh có đòn bẩy: hãy quản trị rủi ro và đặt cắt lỗ.
+
+Phát triển bởi gaconlonton.

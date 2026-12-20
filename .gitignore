@@ -26,3 +26,5 @@ android/build/
 build/
 DerivedData/
 xcuserdata/
+phone_number.txt
+fastlane/screenshots/
