@@ -1,6 +1,7 @@
 name: BeVuiHocToan
 options:
   bundleIdPrefix: com.leduc
+  developmentLanguage: vi
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
