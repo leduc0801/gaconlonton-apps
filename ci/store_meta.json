@@ -1,0 +1,27 @@
+{
+  "copyright": "2026 gaconlonton",
+  "supportUrl": "https://docs.google.com/document/d/1GWtBgkCUnXNHsxH8m1pADv43VysOmOfqdmMxQ3UWp_o/view",
+  "privacyPolicyUrl": "https://docs.google.com/document/d/1GWtBgkCUnXNHsxH8m1pADv43VysOmOfqdmMxQ3UWp_o/view",
+  "primaryCategory": "EDUCATION",
+  "screenshots": [
+    "1_chon_nhan_vat.png",
+    "3_ban_do.png",
+    "4_cau_hoi.png",
+    "6_phi_cong.png",
+    "8_ket_thuc.png"
+  ],
+  "locales": {
+    "vi": {
+      "subtitle": "Toán Lớp 1–5 vui như chơi",
+      "promotionalText": "Bé học Toán Lớp 1–5 cùng Thỏ, Mèo và Phi công. Không quảng cáo, học không cần mạng. By gaconlonton.",
+      "keywords": "toán,lớp 1,lớp 2,lớp 3,lớp 4,lớp 5,học toán,trẻ em,tiểu học,cửu chương",
+      "description": "Bé vui học Toán giúp bé ôn Toán tiểu học từ Lớp 1 đến Lớp 5 qua những buổi học ngắn, vui và nhiều màu sắc.\n\n• Hai nhân vật để chọn: Thỏ & Mèo, hoặc Phi công bay vòng quanh thế giới.\n• Nội dung bám chương trình Lớp 1–5: đếm, so sánh, cộng trừ nhân chia, phân số, số thập phân, hình học, đo lường, đồng hồ, tiền, vận tốc.\n• Mỗi buổi 10 câu, tất cả đều chọn đáp án, không cần gõ bàn phím.\n• Nút loa đọc đề cho bé chưa đọc thạo.\n• Linh vật cổ vũ, sao, huy hiệu và nhãn dán giúp bé hào hứng học mỗi ngày.\n• Bố mẹ xem nhật ký học, mở khoá buổi bất kỳ hoặc cho bé làm lại từ đầu.\n• Học không cần mạng, không quảng cáo, không mua trong ứng dụng, không thu thập dữ liệu.\n\nPhát triển bởi gaconlonton."
+    },
+    "en-US": {
+      "subtitle": "Fun math for grades 1-5",
+      "promotionalText": "Primary math for grades 1–5 with Bunny, Kitty and the Pilot. No ads, works offline. By gaconlonton.",
+      "keywords": "math,kids,grade 1,grade 2,grade 3,grade 4,grade 5,addition,subtraction,times tables,fractions",
+      "description": "Bunny Math helps children practise primary-school maths from Grade 1 to Grade 5 through short, colourful and fun lessons. The app's lessons and questions are in Vietnamese.\n\n• Two characters to choose from: Bunny & Kitty, or a Pilot flying around the world.\n• Grade 1–5 topics: counting, comparing, the four operations, fractions, decimals, geometry, measurement, clocks, money and speed.\n• 10 questions per lesson, all multiple choice, no typing needed.\n• A speaker button reads each question aloud.\n• A cheering mascot, stars, badges and stickers keep children motivated every day.\n• Parents can see the learning log, unlock any lesson or start a grade again.\n• Works offline, no ads, no in-app purchases, no data collection.\n\nMade by gaconlonton."
+    }
+  }
+}

@@ -1,13 +1,14 @@
 # Bé vui học Toán → TestFlight. Chạy trong repo bird-up-ios để dùng chung 4 secret App Store Connect
 # (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
 #  • push nhánh bevui/sim        : chỉ build thử cho Simulator
+#  • push nhánh bevui/store      : chụp ảnh Simulator rồi điền hồ sơ App Store (không gửi duyệt)
 #  • push nhánh bevui/check      : đăng ký Bundle ID, kiểm tra app record, build thử cho Simulator (không ký)
 #  • push nhánh bevui/testflight : như trên rồi archive, ký và upload lên TestFlight
 name: BeVui TestFlight
 
 on:
   push:
-    branches: ["bevui/sim", "bevui/check", "bevui/testflight"]
+    branches: ["bevui/sim", "bevui/check", "bevui/testflight", "bevui/store"]
   workflow_dispatch:
 
 concurrency:
@@ -20,7 +21,7 @@ env:
 
 jobs:
   asc:
-    if: github.ref != 'refs/heads/bevui/sim'
+    if: github.ref != 'refs/heads/bevui/sim' && github.ref != 'refs/heads/bevui/store'
     runs-on: ubuntu-latest
     continue-on-error: ${{ github.ref != 'refs/heads/bevui/testflight' }}
     steps:
@@ -57,6 +58,15 @@ jobs:
         with:
           name: bevui-screenshots
           path: shots/*.png
+      - name: Điền hồ sơ App Store (không gửi duyệt)
+        if: github.ref == 'refs/heads/bevui/store'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_store.py shots
       - name: Đẩy ảnh màn hình lên nhánh bevui/shots
         run: |
           cd shots
