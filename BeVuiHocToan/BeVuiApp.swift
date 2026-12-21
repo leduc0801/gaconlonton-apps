@@ -38,6 +38,11 @@ struct GameView: UIViewRepresentable {
             let js = "try{localStorage.setItem('\(Self.storeKey)',\(lit))}catch(e){}"
             ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        // Chỉ dùng khi chụp màn hình tự động trên Simulator (biến môi trường BEVUI_DEMO); bản phát hành không đặt biến này.
+        if let demo = ProcessInfo.processInfo.environment["BEVUI_DEMO"], !demo.isEmpty {
+            ucc.addUserScript(WKUserScript(source: "setTimeout(function(){try{\(demo)}catch(e){}},400)",
+                                           injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         cfg.userContentController = ucc
 
         let wv = WKWebView(frame: .zero, configuration: cfg)
