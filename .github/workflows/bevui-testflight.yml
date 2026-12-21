@@ -37,6 +37,8 @@ jobs:
   sim-build:
     if: github.ref != 'refs/heads/bevui/testflight'
     runs-on: macos-26
+    permissions:
+      contents: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +57,13 @@ jobs:
         with:
           name: bevui-screenshots
           path: shots/*.png
+      - name: Đẩy ảnh màn hình lên nhánh bevui/shots
+        run: |
+          cd shots
+          git init -q -b bevui/shots
+          git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "Ảnh màn hình ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bevui/shots
       - name: Lưu log khi lỗi
         if: failure()
         uses: actions/upload-artifact@v4
