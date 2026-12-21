@@ -1,0 +1,100 @@
+# Bé vui học Toán → TestFlight. Chạy trong repo bird-up-ios để dùng chung 4 secret App Store Connect
+# (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
+#  • push nhánh bevui/sim        : chỉ build thử cho Simulator
+#  • push nhánh bevui/check      : đăng ký Bundle ID, kiểm tra app record, build thử cho Simulator (không ký)
+#  • push nhánh bevui/testflight : như trên rồi archive, ký và upload lên TestFlight
+name: BeVui TestFlight
+
+on:
+  push:
+    branches: ["bevui/sim", "bevui/check", "bevui/testflight"]
+  workflow_dispatch:
+
+concurrency:
+  group: bevui-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: com.leduc.bevuihoctoan
+  APP_NAME: Be vui hoc Toan
+
+jobs:
+  asc:
+    if: github.ref != 'refs/heads/bevui/sim'
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.ref != 'refs/heads/bevui/testflight' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  sim-build:
+    if: github.ref != 'refs/heads/bevui/testflight'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build cho Simulator (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild build -project BeVuiHocToan.xcodeproj -scheme BeVuiHocToan \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bevui-sim-log
+          path: "*.log"
+
+  testflight:
+    needs: asc
+    if: github.ref == 'refs/heads/bevui/testflight'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (Cloud Signing)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project BeVuiHocToan.xcodeproj -scheme BeVuiHocToan \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/BeVuiHocToan.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Export + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/BeVuiHocToan.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bevui-testflight-log
+          path: "*.log"
