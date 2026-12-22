@@ -256,7 +256,7 @@ function settings(){const seg=(k,arr)=>`<div class="grid3">${arr.map(([v,l])=>`<
  app().querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S[b.dataset.k]=+b.dataset.v;save();settings()})}
 
 function badgesScr(){app().innerHTML=`<div class="scr"><div class="row"><button class="back" id="bB">‹</button><h2>Huy hiệu</h2><div class="sp"></div><span class="pill">${Object.keys(S.badges).length}/${BADGES.length}</span></div>
- <div class="card" style="margin:12px 0;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:13px"><div><b style="font-size:22px">${S.st.best} m</b>Cao nhất</div><div><b style="font-size:22px">${S.st.correct}</b>Câu đúng</div><div><b style="font-size:22px">🔥${S.st.bestStreak}</b>Chuỗi dài nhất</div></div>
+ <div class="card" style="margin:12px 0;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:13px"><div><b style="font-size:22px;display:block">${S.st.best} m</b>Cao nhất</div><div><b style="font-size:22px;display:block">${S.st.correct}</b>Câu đúng</div><div><b style="font-size:22px;display:block">🔥${S.st.bestStreak}</b>Chuỗi dài nhất</div></div>
  <div class="badges">${BADGES.map(b=>{const on=S.badges[b[0]];return`<div class="bd${on?'':' off'}"><span class="e">${b[1]}</span><b>${b[2]}</b><span class="muted" style="font-size:12px">${b[3]}</span><div style="font-size:12px;margin-top:3px">${on?'✅ Đã có':'+'+b[4]+' ⭐'}</div></div>`}).join('')}</div></div>`;
  $('#bB').onclick=home}
 

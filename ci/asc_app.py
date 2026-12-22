@@ -31,8 +31,19 @@ else:
     if st >= 300:
         sys.exit(1)
 
-st, r = call("GET", f"/v1/apps?filter[bundleId]={BID}")
-apps = r.get("data", [])
+# WAIT_APP_MIN > 0: chờ đến khi có app record (tạo trên web App Store Connect) rồi mới cho build tiếp.
+wait_until = time.time() + 60 * int(os.environ.get("WAIT_APP_MIN", "0") or 0)
+while True:
+    if time.time() > now + 900:  # token hết hạn sau ~18 phút: làm token mới
+        now = int(time.time())
+        TOK = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"},
+                         os.environ["ASC_KEY_P8"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+    st, r = call("GET", f"/v1/apps?filter[bundleId]={BID}")
+    apps = r.get("data", [])
+    if apps or time.time() > wait_until:
+        break
+    print(time.strftime("%H:%M:%S"), "chưa có app record, chờ 2 phút…", flush=True)
+    time.sleep(120)
 if apps:
     a = apps[0]["attributes"]
     print(f"App record: {a.get('name')} | id {apps[0]['id']} | locale {a.get('primaryLocale')} | sku {a.get('sku')}")
