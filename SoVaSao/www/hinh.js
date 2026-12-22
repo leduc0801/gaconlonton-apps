@@ -8,13 +8,15 @@ function face(mood) {
   const eyes = mood === "ngu" ? ln("M-44 0Q-34 8-24 0") + ln("M24 0Q34 8 44 0")
     : `<g class="eyes">${[-34, 34].map(x => `<ellipse cx="${x}" rx="10" ry="13.5" fill="${e}"/><circle cx="${x + 3.5}" cy="-5" r="4" fill="#fff"/>`).join("")}</g>`;
   const mouth = mood === "vui" ? `<path d="M-15 14Q0 34 15 14Z" fill="${e}" stroke="${e}" stroke-width="5" stroke-linejoin="round"/>` : ln(mood === "ngu" ? "M-6 20Q0 24 6 20" : "M-12 16Q0 27 12 16");
-  return `<g class="face">${eyes}${mouth}<g fill="#ff8a5c" opacity=".5"><ellipse cx="-55" cy="19" rx="11" ry="7"/><ellipse cx="55" cy="19" rx="11" ry="7"/></g></g>`;
+  return `<g class="face">${eyes}${mouth}<g fill="#ff8f6b" opacity=".85"><ellipse cx="-55" cy="19" rx="11" ry="7"/><ellipse cx="55" cy="19" rx="11" ry="7"/></g></g>`;
 }
+// Kính phi công trên trán, cùng bộ với icon app
+const GOGGLES = `<g class="kinh"><path d="M-86-50Q0-66 86-50" fill="none" stroke="#3a254f" stroke-width="17"/><path d="M-86-50Q0-66 86-50" fill="none" stroke="#8b5a33" stroke-width="10"/>${[-27, 27].map(x => `<circle cx="${x}" cy="-54" r="23" fill="#ffc233" stroke="#3a254f" stroke-width="5"/><circle cx="${x}" cy="-54" r="16" fill="#93dbff" stroke="#3a254f" stroke-width="3"/><circle cx="${x - 6}" cy="-61" r="4.5" fill="#fff"/>`).join("")}</g>`;
 // f = phần sáng từ 0 tới 1; west = sáng bên trái (trăng cuối tháng)
 function moon(f, cls = "", size = 0, mood = "", west = false, label = "") {
   const rx = Math.abs(1 - 2 * f) * 100, id = "k" + Math.random().toString(36).slice(2, 7);
   const lit = f <= 0 ? "M0 0" : f >= 1 ? "M0-100A100 100 0 1 1 0 100A100 100 0 1 1 0-100" : `M0-100A100 100 0 0 1 0 100A${rx} 100 0 0 ${f < .5 ? 0 : 1} 0-100`;
-  return `<svg class="art ${cls}" viewBox="-104 -104 208 208" ${size ? `width="${size}" height="${size}"` : ""} role="img" aria-label="${label || `Mặt Trăng sáng ${Math.round(f * 5)} phần 5`}"><defs>${GOLD}<clipPath id="${id}"><path d="${lit}"/></clipPath></defs><circle r="100" fill="#6a56bd"/><g ${west ? 'transform="scale(-1 1)"' : ""}><path d="${lit}" fill="url(#g)"/><g clip-path="url(#${id})" fill="#f5a93a" opacity=".5"><circle cx="-52" cy="-52" r="14"/><circle cx="66" cy="-40" r="9"/><circle cx="-4" cy="-76" r="7"/><circle cx="-70" cy="50" r="8"/><circle cx="44" cy="62" r="13"/></g></g>${mood ? face(mood) : ""}</svg>`;
+  return `<svg class="art ${cls}" viewBox="-106 -106 212 212" ${size ? `width="${size}" height="${size}"` : ""} role="img" aria-label="${label || `Mặt Trăng sáng ${Math.round(f * 5)} phần 5`}"><defs>${GOLD}<clipPath id="${id}"><path d="${lit}"/></clipPath></defs><circle r="100" fill="#6a56bd"/><g ${west ? 'transform="scale(-1 1)"' : ""}><path d="${lit}" fill="url(#g)"/><g clip-path="url(#${id})" fill="#f5a93a" opacity=".5"><circle cx="-52" cy="-52" r="14"/><circle cx="66" cy="-40" r="9"/><circle cx="-4" cy="78" r="6"/><circle cx="-70" cy="50" r="8"/><circle cx="44" cy="62" r="13"/></g></g><circle r="100" fill="none" stroke="#3a254f" stroke-width="6"/>${mood && (size > 100 || cls === "big") ? GOGGLES : ""}${mood ? face(mood) : ""}</svg>`;
 }
 const HINH = (() => {
   const W = "#fff", G = "url(#g)", D = "#24104f";
