@@ -54,13 +54,16 @@ function moon(f, cls, size) {
 
 // ---- Màn hình ----
 let set, i, res, day, again;
+const ids = s => s.map(q => q.id).join();
+// Lượt chơi dở chỉ còn giá trị khi bộ câu trong ngày chưa đổi (bản cập nhật có thể thêm câu).
+const unfinished = (k, s) => P.run?.day === k && P.run.ids === ids(s) ? P.run.res : [];
 const right = () => res.filter(Boolean).length;
 function paint(cls, html) { app.className = cls; app.innerHTML = html; scrollTo(0, 0); }
 
 function home() {
   const t = key(new Date()), s = P.scores[t], alive = P.last === t || P.last === before(t);
   const chain = alive && P.streak > 1 ? `Chuỗi ${P.streak} ngày. ` : "";
-  const mid = P.run?.day === t && P.run.res.length;
+  const mid = unfinished(t, pick(t)).length;
   const [h, sub, btn, f] = s !== undefined
     ? ["Hẹn trăng<br>ngày mai", `${chain}Hôm nay bạn đúng ${s}/${N} câu.`, "Chơi lại", s / N]
     : ["Năm câu,<br>một vầng trăng", chain ? chain + "Chơi tiếp để giữ chuỗi." : "Đúng càng nhiều, trăng càng tròn.", mid ? `Chơi tiếp câu ${Math.min(mid + 1, N)}` : "Chơi luôn", 1];
@@ -69,7 +72,7 @@ function home() {
 }
 function start() {
   day = key(new Date()); set = pick(day); again = P.scores[day] !== undefined;
-  res = !again && P.run?.day === day ? [...P.run.res] : []; i = res.length;
+  res = again ? [] : [...unfinished(day, set)]; i = res.length;
   i < N ? ask() : end();
 }
 function ask() {
@@ -84,7 +87,7 @@ function ask() {
 function answer(k) {
   const q = set[i], ok = k === q.dap_an;
   res.push(ok);
-  if (!again) { P.run = { day, res: [...res] }; P.queue = [...P.queue, { cau: q.id, dung: ok }].slice(-200); save(); flush(); }
+  if (!again) { P.run = { day, ids: ids(set), res: [...res] }; P.queue = [...P.queue, { cau: q.id, dung: ok }].slice(-200); save(); flush(); }
   native("haptic")?.postMessage(ok ? "success" : "error");
   [...$("#opts").children].forEach((b, j) => { b.disabled = true; b.className = j === q.dap_an ? "ok" : j === k ? "no" : "hide"; });
   $(".top .art").outerHTML = moon(right() / N, "sm", 60); $(".sm").style.margin = 0;
