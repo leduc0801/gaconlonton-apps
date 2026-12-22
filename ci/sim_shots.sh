@@ -19,4 +19,5 @@ shot 4_ket_qua "flush=function(){};P.run=null;P.queue=[];start();while(i<5){answ
 shot 5_da_choi "home()"
 shot 6_tim_hieu "P.read=['mat-trang','kim-tinh','tho-tinh'];tab='hoc';learn();P.read=[];save()"
 shot 7_bai_doc "read(HOC[3])"
+shot 8_dua_hang "P.acc=null;tab='hang';rank()"
 ls -la shots

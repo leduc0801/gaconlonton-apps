@@ -110,9 +110,6 @@ h2{font-weight:700;font-size:28px;line-height:1.22;text-wrap:balance}
 .nav{display:flex;gap:12px}.back{flex:none;padding:0 18px;min-height:60px}.back:disabled{opacity:.35}
 .read #opts{margin-bottom:20px}.lit{text-align:center;margin:6px 0 22px}.lit svg{animation:sang .7s}
 @keyframes sang{from{opacity:0;transform:scale(.2) rotate(-90deg)}60%{transform:scale(1.2)}}
-/* Xếp hạng */
-.pod{flex:1;display:flex;align-items:end;justify-content:center;gap:10px;min-height:240px}
-.pod i{width:88px;border-radius:20px 20px 0 0;background:#ffffff38;height:110px}.pod i:nth-child(2){height:180px;background:var(--moon)}.pod i:nth-child(3){height:76px}
 @keyframes in{from{opacity:0}}
 @media(max-height:700px){.pic svg{width:min(60vw,30vh)}.key{font-size:34px;margin-top:8px}h1{font-size:34px}.tap{margin:14px 0 14px;width:min(60vw,30vh)}.say{min-height:84px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#sky b{display:none}}

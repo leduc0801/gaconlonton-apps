@@ -13,7 +13,7 @@ struct SoVaSaoApp: App {
 }
 
 /// Toàn bộ giao diện là trang HTML đóng gói sẵn trong app, chơi được khi không có mạng.
-/// Mạng chỉ dùng để gửi mã câu và đúng/sai, không kèm thông tin người chơi hay máy.
+/// Mạng dùng để đếm đúng/sai ẩn danh. Ai đăng ký đua hạng thì gửi thêm email, tên và câu trả lời (dua.js).
 struct GameView: UIViewRepresentable {
     static let storeKey = "sosao-dovui"
 

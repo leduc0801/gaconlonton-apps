@@ -1,0 +1,53 @@
+/* Đua hạng và hội nhóm */
+.dua h2{font-size:16px;margin:18px 6px 8px;min-height:1px}
+.dua .sub{text-wrap:balance}
+.dua-seg{display:flex;gap:4px;background:#160a4073;border-radius:26px;padding:4px;margin-bottom:18px}
+.dua-seg button{flex:1;min-height:44px;border-radius:22px;font-weight:700;font-size:15px}
+.dua-seg [aria-pressed=true]{background:#fff;color:var(--dark)}
+.dua-hanh{display:grid;place-items:center;margin:-14px 0 -8px}.dua-hanh svg{width:min(46vw,24vh,200px);animation:nhip 5s ease-in-out infinite}
+.dua-hanh~h1,.dua-hanh~.sub{text-align:center}
+.dua-hanh.nhom svg{width:min(64vw,34vh,270px)}.dua-hanh.nhom{flex:1}.dua-hanh.to svg{width:min(88vw,46vh,380px)}
+.dua-nut{display:flex;justify-content:center;gap:22px;margin-top:4px}
+.dua-nut button{min-height:44px;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.dua-bac{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:8px 0 14px}
+.dua-bac p{display:grid;justify-items:center;font-size:13px;font-weight:700;white-space:nowrap}.dua-bac p:not(.day) svg{opacity:.5}
+.dua ul{list-style:none;margin:0;padding:0}
+.dua-ds{display:grid;gap:6px}
+.dua-ds li{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 18px 0 12px;border-radius:28px;background:#160a4073;font-weight:700}
+.dua-ds .toi{background:var(--moon);color:var(--dark)}
+.dua-ds .thu{width:26px;text-align:center;flex:none}.dua-ds svg{flex:none}
+.dua-ds div{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.cao li{min-height:66px;border-radius:33px;padding-right:4px}.cao small{display:flex;gap:4px;margin-top:4px}
+.cao i{width:9px;height:9px;border-radius:9px;border:1.5px solid currentColor}.cao .on{background:currentColor}
+.d-them{width:44px;height:44px;display:grid;place-items:center;flex:none;margin-left:-8px}
+.dua-the{background:#fff;color:var(--dark);border-radius:28px;padding:20px 20px 18px}.dua-the h1{font-size:32px}.dua-the>p{font-size:16px;margin-top:4px}
+.dua-the div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}.dua-the b{font-size:26px;letter-spacing:.06em}
+.d-moi{background:var(--dark);color:#fff;border-radius:24px;min-height:48px;padding:0 22px;font-weight:700;flex:none}
+.dua-the.giua{text-align:center;padding:34px 16px;margin-bottom:22px}
+.dua-doi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.dua-phu{width:100%;min-height:54px;border-radius:27px;background:#160a4099;font-weight:700;font-size:17px;padding:0 14px}
+.dua-nho{font-size:15px;margin-top:12px;text-align:center;text-wrap:balance}
+.dua-cot{margin-top:18px!important}.dua-cot li{margin-bottom:12px}.dua-cot p{display:flex;gap:10px;font-weight:700}.dua-cot p span{width:22px}.dua-cot p b{flex:1}
+.dua-cot i{display:block;height:18px;border-radius:9px;background:#160a4073;margin-top:5px}.dua-cot i b{display:block;height:18px;border-radius:9px;background:#fff}
+.dua-cot .toi i b{background:var(--moon)}
+.dua-chip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.dua-chip button{min-height:46px;padding:0 16px;border-radius:23px;background:#160a4073;font-weight:700;font-size:16px}.dua-chip [aria-pressed=true]{background:var(--moon);color:var(--dark)}
+.form form{display:grid;margin-top:20px}.form label{font-weight:700;margin:0 4px 8px}
+.form input{font:inherit;font-weight:700;font-size:19px;width:100%;min-height:58px;border-radius:29px;border:2px solid #ffffffb3;background:#160a4073;color:#fff;padding:0 20px;-webkit-user-select:text;user-select:text;outline-offset:2px}
+.form input::placeholder{color:#e3d9ff;opacity:.75}
+.form .ma{font-size:30px;letter-spacing:.2em;text-align:center;text-transform:uppercase}
+.dua-loi{font-size:15px;margin:8px 4px 16px;min-height:23px}.dua-loi.sai{font-weight:700;color:#ffe48a}
+.cta:disabled,.dua-phu:disabled{opacity:.6}
+.an{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.dua-gio{display:flex;align-items:center;gap:12px;margin:-4px 0 16px}.dua-gio i{flex:1;height:12px;border-radius:6px;background:#160a4073;overflow:hidden}
+.dua-gio b{display:block;height:12px;border-radius:6px;background:var(--moon)}.dua-gio span{width:86px;text-align:right;font-size:15px;font-weight:700}
+.dua-so{font-weight:700;font-size:104px;line-height:1;color:var(--moon)}
+.dua-cong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px}.dua-cong p{background:#160a4073;border-radius:22px;padding:14px 4px;font-size:14px}.dua-cong b{display:block;font-size:26px;line-height:1.2}
+.het h1{margin-top:24px}
+.dua dl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:20px 14px;align-items:center;margin:8px 0 26px}.dua dt{font-weight:700;font-size:40px;line-height:1;color:var(--moon)}.dua dd{margin:0}
+.doan{font-size:17px;margin-bottom:12px}
+.dua-ho{display:flex;align-items:center;gap:12px;background:#160a4073;border-radius:24px;padding:14px 8px 14px 20px;margin-bottom:10px}.dua-ho p{flex:1;font-size:15px}.dua-ho b{display:block;font-size:20px;overflow-wrap:anywhere}
+.dua-ho button{min-width:64px;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}.dua-ho+.doan{margin-top:8px}
+#dua-hop{position:fixed;inset:0;z-index:9;background:#0d0530b3;display:flex;align-items:end;justify-content:center;animation:in .2s}
+#dua-hop>div{width:100%;max-width:480px;background:#3b2299;border-radius:30px 30px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom) + 14px);display:grid;gap:10px}#dua-hop .link{margin:0}
+#dua-noi{position:fixed;z-index:10;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);max-width:448px;margin:auto;background:#fff;color:var(--dark);border-radius:24px;padding:14px 20px;font-weight:700;font-size:16px;line-height:1.35;animation:pop .3s}

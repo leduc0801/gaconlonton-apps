@@ -11,8 +11,8 @@ const before = k => { const [y, m, d] = k.split("-").map(Number); return key(new
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; };
 // Vị trí đáp án xáo cố định theo ngày: ai cũng thấy cùng thứ tự.
 const mix = (q, k) => {
-  const o = q.lua_chon.map((t, n) => ({ t, ok: n === q.dap_an, h: hash(k + q.id + "|" + n) })).sort((a, b) => a.h - b.h);
-  return { ...q, lua_chon: o.map(x => x.t), dap_an: o.findIndex(x => x.ok) };
+  const o = q.lua_chon.map((t, n) => ({ t, n, ok: n === q.dap_an, h: hash(k + q.id + "|" + n) })).sort((a, b) => a.h - b.h);
+  return { ...q, lua_chon: o.map(x => x.t), goc: o.map(x => x.n), dap_an: o.findIndex(x => x.ok) };
 };
 function pick(k) {
   const out = QS.filter(q => q.ngay === k), pool = QS.filter(q => !q.ngay).sort((a, b) => hash(a.id) - hash(b.id));
@@ -43,7 +43,7 @@ async function flush() {
   } catch (e) {}
   sending = false;
 }
-addEventListener("online", flush);
+addEventListener("online", () => { flush(); DUA.gui().catch(() => {}); });
 
 // ---- Trăng thật tối nay: tính giờ trăng mới theo thuật toán âm lịch của Hồ Ngọc Đức, giờ Việt Nam ----
 function newMoon(k) {
@@ -98,7 +98,7 @@ function home() {
   const tell = () => { const e = $(".say"); e.innerHTML = `<b>Bạn có biết?</b><span>${esc(LA[n % LA.length])}</span>`; e.style.animation = "none"; e.offsetWidth; e.style.animation = ""; };
   tell();
   $(".say").onclick = $(".tap").onclick = () => { n++; tell(); native("haptic")?.postMessage("light"); };
-  $(".cta").onclick = start;
+  $(".cta").onclick = () => start();
 }
 
 // ---- Tìm hiểu ----
@@ -144,13 +144,19 @@ ${quiz ? "" : `<div class="pic">${tranh(h.hinh)}</div>`}<h2 class="${quiz ? "" :
   show();
 }
 
-// ---- Đua hạng: phần này do luồng "Thêm hội nhóm và đua hạng" thiết kế, sẽ ghép vào đây ----
-function rank() {
-  paint("rank", `<h1>Đua hạng</h1><p class="sub">Lập hội với bạn bè, cùng chơi 5 câu mỗi ngày và đua lên hạng. Phần này đang được dựng.</p><div class="pod"><i></i><i></i><i></i></div>`, "xanh", true);
-}
-function start() {
+// ---- Đua hạng: màn hình và máy chủ nằm trong dua.js ----
+function rank() { DUA.man(); }
+let starting = false;
+// vui = true: chơi không tính hạng
+async function start(vui) {
+  if (starting) return;
   day = key(new Date()); set = pick(day); again = P.scores[day] !== undefined;
   res = again ? [] : [...unfinished(day, set)]; i = res.length;
+  DUA.R = null;
+  if (vui !== true && P.acc?.vao && !again && i < N) {
+    starting = true;
+    try { await DUA.vaoLuot(); } catch (e) { return DUA.hong(e); } finally { starting = false; }
+  }
   i < N ? ask() : end();
 }
 function ask() {
@@ -161,10 +167,11 @@ function ask() {
     const b = document.createElement("button"), s = document.createElement("span");
     s.textContent = t; b.append(s); b.onclick = () => answer(k); $("#opts").append(b);
   });
+  DUA.hoi();
 }
 function answer(k) {
   const q = set[i], ok = k === q.dap_an;
-  res.push(ok);
+  res.push(ok); DUA.tra(k, ok);
   if (!again) { P.run = { day, ids: ids(set), res: [...res] }; P.queue = [...P.queue, { cau: q.id, dung: ok }].slice(-200); save(); flush(); }
   native("haptic")?.postMessage(ok ? "success" : "error");
   [...$("#opts").children].forEach((b, j) => { b.disabled = true; b.className = j === q.dap_an ? "ok" : j === k ? "no" : "hide"; });
@@ -176,15 +183,17 @@ function answer(k) {
 function end() {
   const r = right();
   if (!again) { P.streak = P.last === before(day) ? P.streak + 1 : 1; P.last = day; P.scores[day] = r; P.run = null; save(); }
+  if (DUA.R) return DUA.ketQua();
   const h = ["Trăng còn ngủ", "Trăng lưỡi liềm", "Trăng đang lên", "Trăng sáng rồi", "Gần tròn rồi", "Trăng tròn!"][r];
   const sub = again ? `Chơi lại không tính điểm. Điểm hôm nay của bạn là ${P.scores[day]}/${N}.` : `Bạn đúng ${r}/${N} câu.${P.streak > 1 ? ` Chuỗi ${P.streak} ngày.` : ""} Mai có bộ mới.`;
   paint("end", `<div class="grow"></div>${moon(r / N, "", 230, r < 2 ? "ngu" : r < 4 ? "cuoi" : "vui")}<h1 style="margin-top:26px">${h}</h1><p class="sub">${sub}</p><div class="grow"></div><button class="cta">Rủ bạn chơi</button><p id="msg" role="status"></p><button class="link">Về trang chính</button>`, r > 3 ? "hong" : "tim");
   $(".link").onclick = home;
-  $(".cta").onclick = async () => {
-    const t = `Số & Sao đố vui ${day.split("-").reverse().join("/")}: mình đúng ${r}/${N} ${res.map(x => x ? "🟩" : "🟥").join("")}. Bạn thử không?${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`;
-    if (native("share")) return native("share").postMessage(t);
-    try { await navigator.clipboard.writeText(t); $("#msg").textContent = "Đã chép, dán vào tin nhắn để gửi bạn."; } catch (e) { $("#msg").textContent = t; }
-  };
+  $(".cta").onclick = () => chiaSe(ketQuaChu());
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); if (app.classList.contains("home")) home(); else if (app.classList.contains("learn")) learn(); } });
-home(); flush();
+const ketQuaChu = () => `Số & Sao đố vui ${day.split("-").reverse().join("/")}: mình đúng ${right()}/${N} ${res.map(x => x ? "🟩" : "🟥").join("")}. Bạn thử không?${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`;
+async function chiaSe(t) {
+  if (native("share")) return native("share").postMessage(t);
+  try { await navigator.clipboard.writeText(t); $("#msg").textContent = "Đã chép, dán vào tin nhắn để gửi bạn."; } catch (e) { $("#msg").textContent = t; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); if (app.classList.contains("home")) home(); else if (app.classList.contains("learn")) learn(); DUA.gui().catch(() => {}); } });
+home(); flush(); DUA.gui().catch(() => {});
