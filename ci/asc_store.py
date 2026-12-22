@@ -67,6 +67,12 @@ if ACT == "gui":
     rd = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail")[1]["data"]["attributes"]
     if not rd.get("demoAccountRequired") or not rd.get("demoAccountName"): FAIL.append("chưa có tài khoản cho người duyệt")
     if not META["policyUrl"]: FAIL.append("chưa có link quyền riêng tư")
+    ok("cách phát hành", call("PATCH", f"/v1/appStoreVersions/{vid}", res("appStoreVersions", vid, {"releaseType": META["releaseType"]})))
+    info = [i for i in call("GET", f"/v1/apps/{aid}/appInfos")[1]["data"] if i["attributes"].get("appStoreState") != "READY_FOR_SALE"][0]["id"]
+    for x in call("GET", f"/v1/appInfos/{info}/appInfoLocalizations")[1]["data"]:
+        ok("link quyền riêng tư", call("PATCH", f"/v1/appInfoLocalizations/{x['id']}", res("appInfoLocalizations", x["id"], {"privacyPolicyUrl": META["policyUrl"]})))
+    for x in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")[1]["data"]:
+        ok("link hỗ trợ", call("PATCH", f"/v1/appStoreVersionLocalizations/{x['id']}", res("appStoreVersionLocalizations", x["id"], {"supportUrl": META["policyUrl"]})))
     if FAIL: finish()
     subs = call("GET", f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")[1].get("data", [])
     if not subs:
