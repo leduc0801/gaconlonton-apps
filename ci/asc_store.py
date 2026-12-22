@@ -63,7 +63,23 @@ if ma: attrs.update(demoAccountRequired=True, demoAccountName="apple.review@sova
 ok("thông tin duyệt", call("PATCH", f"/v1/appStoreReviewDetails/{rd['id']}", res("appStoreReviewDetails", rd["id"], attrs)) if rd
    else call("POST", "/v1/appStoreReviewDetails", res("appStoreReviewDetails", None, attrs, appStoreVersion=("appStoreVersions", vid))))
 
+def mo_ban():
+    """Miễn phí, và không bán ở Trung Quốc đại lục (nơi đó đòi số ICP cùng tờ khai riêng)."""
+    st, r = call("GET", f"/v1/appPriceSchedules/{aid}/manualPrices?limit=1")
+    if st == 200 and r.get("data"): print("Giá: đã có")
+    else:
+        free = [p for p in call("GET", f"/v1/apps/{aid}/appPricePoints?filter[territory]=USA&limit=200")[1]["data"] if float(p["attributes"]["customerPrice"]) == 0][0]["id"]
+        ok("giá miễn phí", call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": aid}}, "baseTerritory": {"data": {"type": "territories", "id": "USA"}}, "manualPrices": {"data": [{"type": "appPrices", "id": "${gia}"}]}}},
+            "included": [{"type": "appPrices", "id": "${gia}", "attributes": {"startDate": None}, "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free}}}}]}))
+    st, r = call("GET", f"/v2/appAvailabilities/{aid}/territoryAvailabilities?include=territory&limit=200")
+    for t in r.get("data", []):
+        if t["relationships"]["territory"]["data"]["id"] == "CHN" and t["attributes"]["available"]:
+            ok("bỏ Trung Quốc đại lục", call("PATCH", f"/v1/territoryAvailabilities/{t['id']}", res("territoryAvailabilities", t["id"], {"available": False})))
+    print("Số nơi bán:", sum(bool(t["attributes"]["available"]) for t in r.get("data", [])), "(trước khi bỏ Trung Quốc)")
+
 if ACT == "gui":
+    mo_ban()
     rd = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail")[1]["data"]["attributes"]
     if not rd.get("demoAccountRequired") or not rd.get("demoAccountName"): FAIL.append("chưa có tài khoản cho người duyệt")
     if not META["policyUrl"]: FAIL.append("chưa có link quyền riêng tư")
