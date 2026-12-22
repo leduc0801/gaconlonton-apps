@@ -42,7 +42,25 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          WAIT_APP_MIN: ${{ github.ref == 'refs/heads/nhaymay/testflight' && '330' || '0' }}
+          WAIT_APP_MIN: ${{ github.ref == 'refs/heads/nhaymay/testflight' && '340' || '0' }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  # Chưa có hồ sơ app sau ~5,5 giờ: chờ thêm một lượt nữa (tới khoảng trưa hôm sau).
+  asc-late:
+    needs: asc
+    if: always() && github.ref == 'refs/heads/nhaymay/testflight' && needs.asc.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WAIT_APP_MIN: '340'
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/asc_app.py
@@ -82,8 +100,8 @@ jobs:
 
   # Máy Mac của GitHub đôi khi quá tải và hủy job trước khi chạy: thử tối đa 3 lần.
   testflight:
-    needs: asc
-    if: github.ref == 'refs/heads/nhaymay/testflight'
+    needs: [asc, asc-late]
+    if: always() && github.ref == 'refs/heads/nhaymay/testflight' && (needs.asc.result == 'success' || needs.asc-late.result == 'success')
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -131,8 +149,8 @@ jobs:
 
 
   testflight-2:
-    needs: [asc, testflight]
-    if: always() && github.ref == 'refs/heads/nhaymay/testflight' && needs.asc.result == 'success' && needs.testflight.result == 'cancelled'
+    needs: [asc, asc-late, testflight]
+    if: always() && github.ref == 'refs/heads/nhaymay/testflight' && (needs.asc.result == 'success' || needs.asc-late.result == 'success') && needs.testflight.result == 'cancelled'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -180,8 +198,8 @@ jobs:
 
 
   testflight-3:
-    needs: [asc, testflight-2]
-    if: always() && github.ref == 'refs/heads/nhaymay/testflight' && needs.asc.result == 'success' && needs.testflight-2.result == 'cancelled'
+    needs: [asc, asc-late, testflight-2]
+    if: always() && github.ref == 'refs/heads/nhaymay/testflight' && (needs.asc.result == 'success' || needs.asc-late.result == 'success') && needs.testflight-2.result == 'cancelled'
     runs-on: macos-26
     timeout-minutes: 45
     env:
