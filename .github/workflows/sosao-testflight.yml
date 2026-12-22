@@ -119,16 +119,13 @@ jobs:
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
-      - name: Archive (Cloud Signing)
+      - name: Archive (chưa ký, ký ở bước export để không tạo thêm chứng chỉ phát triển)
         run: |
           set -o pipefail
           xcodebuild archive -project SoVaSao.xcodeproj -scheme SoVaSao \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath build/SoVaSao.xcarchive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
       - name: Export + upload lên App Store Connect
         run: |
