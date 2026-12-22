@@ -45,30 +45,108 @@ async function flush() {
 }
 addEventListener("online", flush);
 
-// ---- Hình trăng, f = phần sáng từ 0 tới 1 ----
-function moon(f, cls, size) {
-  const rx = Math.abs(1 - 2 * f) * 100;
-  const lit = f <= 0 ? "M0 0" : f >= 1 ? "M0-100A100 100 0 1 1 0 100A100 100 0 1 1 0-100" : `M0-100A100 100 0 0 1 0 100A${rx} 100 0 0 ${f < .5 ? 0 : 1} 0-100`;
-  return `<svg class="art ${cls}" viewBox="-104 -104 208 208" ${size ? `width="${size}" height="${size}"` : ""} role="img" aria-label="Mặt Trăng sáng ${Math.round(f * N)} phần 5"><defs><clipPath id="k"><path d="${lit}"/></clipPath></defs><circle r="100" fill="#2a2560"/><path d="${lit}" fill="#ffe08a"/><g clip-path="url(#k)" fill="#f3c65c"><circle cx="-42" cy="-46" r="17"/><circle cx="38" cy="-58" r="10"/><circle cx="58" cy="-14" r="21"/><circle cx="-8" cy="-14" r="8"/><circle cx="-60" cy="14" r="12"/><circle cx="18" cy="52" r="15"/></g></svg>`;
+// ---- Trăng thật tối nay: tính giờ trăng mới theo thuật toán âm lịch của Hồ Ngọc Đức, giờ Việt Nam ----
+function newMoon(k) {
+  const T = k / 1236.85, R = Math.PI / 180, S = x => Math.sin(x * R);
+  const M = 359.2242 + 29.10535608 * k - 333e-7 * T * T, L = 306.0253 + 385.81691806 * k + .0107306 * T * T, F = 21.2964 + 390.67050646 * k - .0016528 * T * T;
+  return 2415020.75933 + 29.53058868 * k + 1178e-7 * T * T + 33e-5 * S(166.56 + 132.87 * T)
+    + (.1734 - 393e-6 * T) * S(M) + .0021 * S(2 * M) - .4068 * S(L) + .0161 * S(2 * L) - .0004 * S(3 * L) + .0104 * S(2 * F) - .0051 * S(M + L) - .0074 * S(M - L)
+    + .0004 * S(2 * F + M) - .0004 * S(2 * F - M) - .0006 * S(2 * F + L) + .001 * S(2 * F - L) + .0005 * S(2 * L + M) + 278e-6 - 265e-6 * T - 262e-6 * T * T;
+}
+function moonDay(k) {
+  const jd = dayN(k) + 2440588, local = n => Math.floor(newMoon(n) + .5 + 7 / 24);
+  let n = Math.floor((jd - 2415021) / 29.530588853) + 1;
+  while (local(n) > jd) n--;
+  const am = jd - local(n) + 1, tuoi = jd + 1 / 24 - newMoon(n); // 20 giờ tối
+  const vong = newMoon(n + 1) - newMoon(n), f = (1 - Math.cos(2 * Math.PI * tuoi / vong)) / 2;
+  return { am, f: Math.min(1, Math.max(0, f)), west: tuoi > vong / 2 };
 }
 
 // ---- Màn hình ----
 let set, i, res, day, again;
+// Mỗi chủ đề một màu trời
+const SKY = { "vu-tru": "tim", "tiet-khi": "la", lich: "hong", "con-so": "cam", "dia-ly": "xanh", "khoa-hoc": "bien" };
+const CHU_DE = { "vu-tru": "Vũ trụ", "tiet-khi": "Tiết khí", lich: "Lịch", "con-so": "Con số", "dia-ly": "Địa lý", "khoa-hoc": "Khoa học" };
 const ids = s => s.map(q => q.id).join();
 // Lượt chơi dở chỉ còn giá trị khi bộ câu trong ngày chưa đổi (bản cập nhật có thể thêm câu).
 const unfinished = (k, s) => P.run?.day === k && P.run.ids === ids(s) ? P.run.res : [];
 const right = () => res.filter(Boolean).length;
-function paint(cls, html) { app.className = cls; app.innerHTML = html; scrollTo(0, 0); }
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+const shuffled = (a, s) => a.map((t, n) => ({ t, n, h: hash(s + n) })).sort((x, y) => x.h - y.h);
+let tab = "choi";
+const TABS = { choi: ["Chơi", () => home()], hoc: ["Tìm hiểu", () => learn()], hang: ["Đua hạng", () => rank()] };
+function paint(cls, html, sky = "tim", bar = false) {
+  document.body.className = "sky-" + sky + (bar ? " bar" : "");
+  app.className = cls; app.innerHTML = html; $("#bar").hidden = !bar; scrollTo(0, 0);
+  document.querySelectorAll("#bar button").forEach(b => b.setAttribute("aria-current", b.dataset.t === tab ? "page" : "false"));
+}
+$("#bar").innerHTML = Object.keys(TABS).map(t => `<button data-t="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>${TABS[t][0]}</button>`).join("");
+document.querySelectorAll("#bar button").forEach(b => b.onclick = () => { tab = b.dataset.t; TABS[tab][1](); });
+$("#sky").innerHTML = [...Array(26)].map((_, n) => { const h = hash("sao" + n), z = 2 + h % 3; return `<i style="left:${h % 97}%;top:${(h >>> 8) % 72}%;width:${z}px;height:${z}px;animation-delay:-${(h >>> 16) % 50 / 10}s"></i>`; }).join("") + "<b></b>";
 
 function home() {
   const t = key(new Date()), s = P.scores[t], alive = P.last === t || P.last === before(t);
   const chain = alive && P.streak > 1 ? `Chuỗi ${P.streak} ngày. ` : "";
   const mid = unfinished(t, pick(t)).length;
+  tab = "choi";
   const [h, sub, btn, f] = s !== undefined
     ? ["Hẹn trăng<br>ngày mai", `${chain}Hôm nay bạn đúng ${s}/${N} câu.`, "Chơi lại", s / N]
     : ["Năm câu,<br>một vầng trăng", chain ? chain + "Chơi tiếp để giữ chuỗi." : "Đúng càng nhiều, trăng càng tròn.", mid ? `Chơi tiếp câu ${Math.min(mid + 1, N)}` : "Chơi luôn", 1];
-  paint("home" + (f > .5 ? " full" : ""), `<h1>${h}</h1><p class="sub">${sub}</p>${moon(f, "big")}<div class="grow"></div><button class="cta">${btn}</button>`);
+  const f2 = s === undefined ? 1 : f;
+  paint("home", `<h1>${h}</h1><p class="sub">${sub}</p><div class="grow"></div><button class="say" aria-live="polite"></button><button class="tap" aria-label="Nghe chuyện lạ khác">${moon(f2, "big", 0, f2 <= .2 ? "ngu" : f2 < .8 ? "cuoi" : "vui")}</button><button class="cta">${btn}</button>`, "tim", true);
+  let n = dayN(t);
+  const tell = () => { const e = $(".say"); e.innerHTML = `<b>Bạn có biết?</b><span>${esc(LA[n % LA.length])}</span>`; e.style.animation = "none"; e.offsetWidth; e.style.animation = ""; };
+  tell();
+  $(".say").onclick = $(".tap").onclick = () => { n++; tell(); native("haptic")?.postMessage("light"); };
   $(".cta").onclick = start;
+}
+
+// ---- Tìm hiểu ----
+if (!Array.isArray(P.read)) P.read = [];
+const seen = id => P.read.includes(id);
+// Mỗi bài đọc xong thắp một ngôi sao trong chòm sao riêng của người chơi.
+const CHOM = [[16, 60], [38, 34], [62, 52], [84, 24], [108, 44], [128, 72], [152, 58], [172, 30], [196, 46], [214, 76], [238, 62], [256, 32], [278, 50], [298, 78], [314, 48], [330, 22]];
+function sky() {
+  const pt = HOC.map((h, n) => ({ x: CHOM[n % 16][0], y: CHOM[n % 16][1], on: seen(h.id) }));
+  return `<svg viewBox="0 0 346 96" role="img" aria-label="Đã thắp ${P.read.length} trên ${HOC.length} sao">${pt.slice(1).map((q, n) => `<path d="M${pt[n].x} ${pt[n].y}L${q.x} ${q.y}" stroke="#fff" stroke-width="1.5" opacity="${q.on && pt[n].on ? .8 : .18}"/>`).join("")}${pt.map(q => q.on ? `<path transform="translate(${q.x} ${q.y})" d="${star5(8)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="4" stroke-linejoin="round"/>` : `<circle cx="${q.x}" cy="${q.y}" r="4" fill="#fff" opacity=".45"/>`).join("")}</svg>`;
+}
+const card = (h, big) => `<button class="card c-${h.troi}${big ? " wide" : ""}" data-id="${h.id}">${tranh(h.hinh)}<span>${big ? "<small>Bài hôm nay</small>" : ""}${esc(h.ten)}</span>${seen(h.id) ? `<em>Đã thắp</em>` : ""}</button>`;
+function learn() {
+  const t = key(new Date()), m = moonDay(t), today = HOC[dayN(t) % HOC.length], groups = [...new Set(HOC.map(h => h.nhom))];
+  const pct = Math.round(m.f * 100), n = P.read.filter(id => HOC.some(h => h.id === id)).length;
+  paint("learn", `<h1>Tìm hiểu</h1>
+<section class="chom"><p>${n ? `Bạn đã thắp ${n}/${HOC.length} ngôi sao` : "Đọc xong một bài, thắp một ngôi sao"}</p>${sky()}</section>
+${card(today, true)}
+<section class="tonight">${moon(m.f, "", 64, "", m.west, "Hình trăng tối nay")}<p><b>Trăng tối nay</b>Ngày ${m.am} âm lịch, sáng ${pct}%</p></section>
+${groups.map(g => `<h2>${g}</h2><div class="grid">${HOC.filter(h => h.nhom === g && h !== today).map(h => card(h)).join("")}</div>`).join("")}`, "dem", true);
+  document.querySelectorAll(".card").forEach(b => b.onclick = () => read(HOC.find(h => h.id === b.dataset.id)));
+}
+function read(h) {
+  const n = h.the.length + 1; let at = 0;
+  const show = () => {
+    const quiz = at === n - 1, [a, b] = quiz ? [h.do[0], ""] : h.the[at];
+    paint("read", `<div class="bars" role="img" aria-label="Trang ${at + 1} trên ${n}">${[...Array(n)].map((_, j) => `<i class="${j <= at ? "on" : ""}"></i>`).join("")}</div><div class="top"><button class="x" aria-label="Đóng">×</button><p>${esc(h.ten)}</p></div>
+${quiz ? "" : `<div class="pic">${tranh(h.hinh)}</div>`}<h2 class="${quiz ? "" : "key"}">${esc(a)}</h2>${quiz ? `<div id="opts"></div><div id="aft"></div>` : `<p class="txt">${esc(b)}</p><div class="grow"></div><div class="nav"><button class="back" ${at ? "" : "disabled"}>Trước</button><button class="cta">${at === n - 2 ? "Đố nhanh" : "Tiếp"}</button></div>`}`, h.troi);
+    $(".x").onclick = learn;
+    if (!quiz) { $(".back").onclick = () => { at--; show(); }; $(".cta").onclick = () => { at++; show(); }; return; }
+    shuffled(h.do.slice(1), h.id).forEach(o => {
+      const e = document.createElement("button"), s = document.createElement("span");
+      s.textContent = o.t; e.append(s); e.dataset.n = o.n; $("#opts").append(e);
+      e.onclick = () => {
+        const ok = o.n === 0; native("haptic")?.postMessage(ok ? "success" : "error");
+        document.querySelectorAll("#opts button").forEach(x => { x.disabled = true; x.className = x.dataset.n === "0" ? "ok" : x === e ? "no" : "hide"; });
+        const first = !seen(h.id); if (first) { P.read = [...P.read, h.id]; save(); }
+        $("#aft").innerHTML = `<div class="lit"><svg viewBox="-40 -40 80 80" width="120" height="120" aria-hidden="true"><path d="${star5(26)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="12" stroke-linejoin="round"/></svg><p>${first ? "Bạn vừa thắp một ngôi sao mới." : "Ngôi sao này bạn đã thắp rồi."}</p></div><button class="cta">Xem bầu trời của bạn</button>`;
+        $("#aft .cta").onclick = learn;
+      };
+    });
+  };
+  show();
+}
+
+// ---- Đua hạng: phần này do luồng "Thêm hội nhóm và đua hạng" thiết kế, sẽ ghép vào đây ----
+function rank() {
+  paint("rank", `<h1>Đua hạng</h1><p class="sub">Lập hội với bạn bè, cùng chơi 5 câu mỗi ngày và đua lên hạng. Phần này đang được dựng.</p><div class="pod"><i></i><i></i><i></i></div>`, "xanh", true);
 }
 function start() {
   day = key(new Date()); set = pick(day); again = P.scores[day] !== undefined;
@@ -76,7 +154,7 @@ function start() {
   i < N ? ask() : end();
 }
 function ask() {
-  paint("run", `<div class="top"><button class="x" aria-label="Thoát">×</button>${moon(right() / N, "sm", 60)}</div><h2></h2><div id="opts"></div><div id="aft"></div>`);
+  paint("run", `<div class="top"><button class="x" aria-label="Thoát">×</button><p>Câu ${i + 1}/${N}, ${CHU_DE[set[i].chu_de] || ""}</p>${moon(right() / N, "sm", 60, "cuoi")}</div><h2></h2><div id="opts"></div><div id="aft"></div>`, SKY[set[i].chu_de]);
   $(".sm").style.margin = 0;
   $("h2").textContent = set[i].cau; $(".x").onclick = home;
   set[i].lua_chon.forEach((t, k) => {
@@ -90,7 +168,7 @@ function answer(k) {
   if (!again) { P.run = { day, ids: ids(set), res: [...res] }; P.queue = [...P.queue, { cau: q.id, dung: ok }].slice(-200); save(); flush(); }
   native("haptic")?.postMessage(ok ? "success" : "error");
   [...$("#opts").children].forEach((b, j) => { b.disabled = true; b.className = j === q.dap_an ? "ok" : j === k ? "no" : "hide"; });
-  $(".top .art").outerHTML = moon(right() / N, "sm", 60); $(".sm").style.margin = 0;
+  $(".top .art").outerHTML = moon(right() / N, "sm", 60, ok ? "vui" : "ngu"); $(".sm").style.margin = 0;
   $("#aft").innerHTML = `<p class="why" role="status"></p><button class="cta">${i + 1 < N ? "Câu tiếp" : "Xem kết quả"}</button>`;
   $(".why").textContent = q.giai_thich;
   $("#aft .cta").onclick = () => { ++i < N ? ask() : end(); };
@@ -100,7 +178,7 @@ function end() {
   if (!again) { P.streak = P.last === before(day) ? P.streak + 1 : 1; P.last = day; P.scores[day] = r; P.run = null; save(); }
   const h = ["Trăng còn ngủ", "Trăng lưỡi liềm", "Trăng đang lên", "Trăng sáng rồi", "Gần tròn rồi", "Trăng tròn!"][r];
   const sub = again ? `Chơi lại không tính điểm. Điểm hôm nay của bạn là ${P.scores[day]}/${N}.` : `Bạn đúng ${r}/${N} câu.${P.streak > 1 ? ` Chuỗi ${P.streak} ngày.` : ""} Mai có bộ mới.`;
-  paint("end", `<div class="grow"></div>${moon(r / N, "", 230)}<h1 style="margin-top:26px">${h}</h1><p class="sub">${sub}</p><div class="grow"></div><button class="cta">Rủ bạn chơi</button><p id="msg" role="status"></p><button class="link">Về trang chính</button>`);
+  paint("end", `<div class="grow"></div>${moon(r / N, "", 230, r < 2 ? "ngu" : r < 4 ? "cuoi" : "vui")}<h1 style="margin-top:26px">${h}</h1><p class="sub">${sub}</p><div class="grow"></div><button class="cta">Rủ bạn chơi</button><p id="msg" role="status"></p><button class="link">Về trang chính</button>`, r > 3 ? "hong" : "tim");
   $(".link").onclick = home;
   $(".cta").onclick = async () => {
     const t = `Số & Sao đố vui ${day.split("-").reverse().join("/")}: mình đúng ${r}/${N} ${res.map(x => x ? "🟩" : "🟥").join("")}. Bạn thử không?${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`;
@@ -108,5 +186,5 @@ function end() {
     try { await navigator.clipboard.writeText(t); $("#msg").textContent = "Đã chép, dán vào tin nhắn để gửi bạn."; } catch (e) { $("#msg").textContent = t; }
   };
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); if (app.classList.contains("home")) home(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); if (app.classList.contains("home")) home(); else if (app.classList.contains("learn")) learn(); } });
 home(); flush();
