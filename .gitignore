@@ -1,0 +1,28 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+# Data cache (market data, not committed)
+*.parquet
+*.csv
+*.log
+# Secrets
+.env
+.env.*
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+ios/build/
+android/build/
+# Xcode (project sinh bằng XcodeGen trên CI)
+*.xcodeproj/
+build/
+DerivedData/
+xcuserdata/

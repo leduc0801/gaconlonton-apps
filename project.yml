@@ -1,0 +1,40 @@
+name: SoVaSao
+options:
+  bundleIdPrefix: com.leduc
+  developmentLanguage: vi
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  SoVaSao:
+    type: application
+    platform: iOS
+    sources:
+      - path: SoVaSao
+        excludes: ["Info.plist", "www", "www/**"]
+      - path: SoVaSao/www
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.sovasao
+        PRODUCT_NAME: SoVaSao
+        INFOPLIST_FILE: SoVaSao/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  SoVaSao:
+    build:
+      targets:
+        SoVaSao: all
+    archive:
+      config: Release
