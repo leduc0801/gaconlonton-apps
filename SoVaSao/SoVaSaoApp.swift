@@ -63,6 +63,7 @@ struct GameView: UIViewRepresentable {
             guard let s = message.body as? String else { return }
             switch message.name {
             case "store": UserDefaults.standard.set(s, forKey: GameView.storeKey)
+            case "haptic" where s == "light": UIImpactFeedbackGenerator(style: .light).impactOccurred()
             case "haptic": UINotificationFeedbackGenerator().notificationOccurred(s == "success" ? .success : .error)
             case "share": share(s)
             default: break

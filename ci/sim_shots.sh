@@ -17,4 +17,6 @@ shot 2_cau_hoi "flush=function(){};start()"
 shot 3_tra_loi "flush=function(){};start();answer(set[0].dap_an);P.queue=[];save()"
 shot 4_ket_qua "flush=function(){};P.run=null;P.queue=[];start();while(i<5){answer(i==1?(set[i].dap_an+1)%4:set[i].dap_an);P.queue=[];save();if(++i<5)ask()}end()"
 shot 5_da_choi "home()"
+shot 6_tim_hieu "P.read=['mat-trang','kim-tinh','tho-tinh'];tab='hoc';learn();P.read=[];save()"
+shot 7_bai_doc "read(HOC[3])"
 ls -la shots
