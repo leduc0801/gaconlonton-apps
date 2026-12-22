@@ -12,8 +12,9 @@ shot(){ # tên, js
   SIMCTL_CHILD_SOSAO_DEMO="$2" xcrun simctl launch "$DEV" com.leduc.sovasao >/dev/null
   sleep "${3:-6}"; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
 shot 1_trang_chinh ""
-shot 2_cau_hoi "start()"
-shot 3_tra_loi "start();answer(set[0].dap_an)" 
-shot 4_ket_qua "start();for(let n=0;n<5;n++){answer(n==1?(set[n].dap_an+1)%4:set[n].dap_an);i++};end()"
+# flush bị tắt để ảnh chụp thử không làm sai số đếm
+shot 2_cau_hoi "flush=function(){};start()"
+shot 3_tra_loi "flush=function(){};start();answer(set[0].dap_an);P.queue=[];save()"
+shot 4_ket_qua "flush=function(){};P.run=null;P.queue=[];start();while(i<5){answer(i==1?(set[i].dap_an+1)%4:set[i].dap_an);P.queue=[];save();if(++i<5)ask()}end()"
 shot 5_da_choi "home()"
 ls -la shots
