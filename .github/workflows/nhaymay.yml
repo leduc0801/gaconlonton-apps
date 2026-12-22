@@ -1,0 +1,127 @@
+# Bé Nhảy Mây → TestFlight. Chạy trong repo bird-up-ios để dùng chung 4 secret App Store Connect
+# (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
+#  • push nhánh nhaymay/sim        : build thử cho Simulator, chụp màn hình (đẩy lên nhánh nhaymay/shots), thử phòng online
+#  • push nhánh nhaymay/check      : như trên, kèm đăng ký Bundle ID và kiểm tra app record
+#  • push nhánh nhaymay/testflight : archive (không ký), ký lúc export, upload TestFlight, nhóm thử nội bộ. KHÔNG gửi Apple duyệt.
+name: NhayMay TestFlight
+
+on:
+  push:
+    branches: ["nhaymay/sim", "nhaymay/check", "nhaymay/testflight"]
+  workflow_dispatch:
+
+concurrency:
+  group: nhaymay-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: com.leduc.nhaymay
+  APP_NAME: Be Nhay May
+
+jobs:
+  realtime:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Thử phòng online (Supabase Realtime)
+        run: node ci/rt_test.cjs
+
+  asc:
+    if: github.ref == 'refs/heads/nhaymay/check' || github.ref == 'refs/heads/nhaymay/testflight'
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.ref != 'refs/heads/nhaymay/testflight' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  sim-build:
+    if: github.ref != 'refs/heads/nhaymay/testflight'
+    runs-on: macos-26
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build cho Simulator (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild build -project NhayMay.xcodeproj -scheme NhayMay \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Chụp màn hình trên Simulator
+        run: ci/sim_shots.sh
+      - name: Đẩy ảnh màn hình lên nhánh nhaymay/shots
+        if: success() || failure()
+        run: |
+          cd shots
+          git init -q -b nhaymay/shots
+          git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "Ảnh màn hình ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" nhaymay/shots
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nhaymay-sim-log
+          path: "*.log"
+
+  testflight:
+    needs: asc
+    if: github.ref == 'refs/heads/nhaymay/testflight'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký, ký ở bước export để không tạo thêm chứng chỉ phát triển)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project NhayMay.xcodeproj -scheme NhayMay \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/NhayMay.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Export + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/NhayMay.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          sleep 240
+          python3 ci/asc_beta.py
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nhaymay-testflight-log
+          path: "*.log"
