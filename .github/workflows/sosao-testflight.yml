@@ -96,7 +96,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          DUYET_MA: ${{ secrets.SOSAO_DUYET_MA }}
+          DUYET_MA: "550687" # mã đăng nhập riêng của tài khoản duyệt, chỉ dùng cho tài khoản đó
           PHONE_FROM: com.leduc.phicongtoanhoc
         run: |
           pip install --quiet pyjwt cryptography
