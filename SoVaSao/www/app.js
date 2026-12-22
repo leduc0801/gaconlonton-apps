@@ -118,7 +118,8 @@ function learn() {
 <section class="chom"><p>${n ? `Bạn đã thắp ${n}/${HOC.length} ngôi sao` : "Đọc xong một bài, thắp một ngôi sao"}</p>${sky()}</section>
 ${card(today, true)}
 <section class="tonight">${moon(m.f, "", 64, "", m.west, "Hình trăng tối nay")}<p><b>Trăng tối nay</b>Ngày ${m.am} âm lịch, sáng ${pct}%</p></section>
-${groups.map(g => `<h2>${g}</h2><div class="grid">${HOC.filter(h => h.nhom === g && h !== today).map(h => card(h)).join("")}</div>`).join("")}`, "dem", true);
+${groups.map(g => `<h2>${g}</h2><div class="grid">${HOC.filter(h => h.nhom === g && h !== today).map(h => card(h)).join("")}</div>`).join("")}<button class="link">Quyền riêng tư</button>`, "dem", true);
+  $(".link").onclick = () => DUA.rieng(learn);
   document.querySelectorAll(".card").forEach(b => b.onclick = () => read(HOC.find(h => h.id === b.dataset.id)));
 }
 function read(h) {

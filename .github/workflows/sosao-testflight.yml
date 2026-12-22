@@ -3,11 +3,13 @@
 #  • push nhánh sosao/sim        : chỉ build thử cho Simulator
 #  • push nhánh sosao/check      : đăng ký Bundle ID, kiểm tra app record, build thử cho Simulator (không ký)
 #  • push nhánh sosao/testflight : như trên rồi archive, ký và upload lên TestFlight
+#  • push nhánh sosao/store      : chụp ảnh Simulator rồi điền hồ sơ App Store (không gửi duyệt)
+#  • push nhánh sosao/submit     : gắn build mới nhất rồi GỬI APPLE DUYỆT
 name: SoSao TestFlight
 
 on:
   push:
-    branches: ["sosao/sim", "sosao/check", "sosao/testflight"]
+    branches: ["sosao/sim", "sosao/check", "sosao/testflight", "sosao/store", "sosao/submit"]
   workflow_dispatch:
 
 concurrency:
@@ -20,7 +22,7 @@ env:
 
 jobs:
   asc:
-    if: github.ref != 'refs/heads/sosao/sim'
+    if: github.ref == 'refs/heads/sosao/check' || github.ref == 'refs/heads/sosao/testflight'
     runs-on: ubuntu-latest
     continue-on-error: ${{ github.ref != 'refs/heads/sosao/testflight' }}
     steps:
@@ -35,7 +37,7 @@ jobs:
           python3 ci/asc_app.py
 
   sim-build:
-    if: github.ref != 'refs/heads/sosao/testflight'
+    if: github.ref != 'refs/heads/sosao/testflight' && github.ref != 'refs/heads/sosao/submit'
     runs-on: macos-26
     permissions:
       contents: write
@@ -57,7 +59,20 @@ jobs:
         with:
           name: sosao-screenshots
           path: shots/*.png
+      - name: Điền hồ sơ App Store (không gửi duyệt)
+        if: github.ref == 'refs/heads/sosao/store'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          PHONE_FROM: com.leduc.phicongtoanhoc
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          mkdir -p jpg
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 92 "$f" --out "jpg/$(basename "$f" .png).jpg" >/dev/null; done
+          python3 ci/asc_store.py dien jpg
       - name: Đẩy ảnh màn hình lên nhánh sosao/shots
+        if: success() || failure()
         run: |
           cd shots
           git init -q -b sosao/shots
@@ -70,6 +85,22 @@ jobs:
         with:
           name: sosao-sim-log
           path: "*.log"
+
+  submit:
+    if: github.ref == 'refs/heads/sosao/submit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gửi Apple duyệt
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DUYET_MA: ${{ secrets.SOSAO_DUYET_MA }}
+          PHONE_FROM: com.leduc.phicongtoanhoc
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_store.py gui
 
   testflight:
     needs: asc

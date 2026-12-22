@@ -43,6 +43,10 @@ const DUA = {
     if (r.status >= 500) throw new Error("mang");
     const e = new Error(r.status === 429 ? "nhieu" : d?.message || d?.msg || d?.error_code || "loi"); e.status = r.status; throw e;
   },
+  // Tài khoản dành cho người duyệt của Apple (không nhận được thư): không gửi mã, máy chủ kiểm tra mã cố định của riêng tài khoản đó.
+  duyet() { return !!window.CONFIG?.duyet && this.email === CONFIG.duyet; },
+  async guiMa() { if (!this.duyet()) await this.goi("/auth/v1/otp", { email: this.email, create_user: true }); },
+  xetMa(ma) { return this.duyet() ? this.goi("/auth/v1/token?grant_type=password", { email: this.email, password: ma }) : this.goi("/auth/v1/verify", { type: "email", email: this.email, token: ma }); },
   luuPhien(s) { P.acc = { ...P.acc, at: s.access_token, rt: s.refresh_token, het: Date.now() + s.expires_in * 1000, email: s.user?.email || P.acc?.email }; save(); },
   thoat() { P.acc = null; P.cho = []; this.x = this.R = null; save(); },
   doi: null,
@@ -132,22 +136,22 @@ const DUA = {
   dangKy() {
     this.form(`<div class="dua-hanh">${hanh(2, 0)}</div><h1>Vào đua hạng</h1><p class="sub">Lập nhóm với bạn bè, leo hạng mỗi tuần.</p>
 <form novalidate><label for="dua-email">Email của bạn</label><input id="dua-email" type="email" autocomplete="email" autocapitalize="none" placeholder="ten@email.com" value="${esc(this.email || "")}"><p class="dua-loi" role="status">Không cần mật khẩu. Người chơi khác không thấy email.</p><button class="cta">Gửi mã đăng nhập</button></form>
-<div class="grow"></div><button class="dua-phu">Chơi ẩn danh cho vui</button><p class="dua-nho">Chỉ trả lời câu hỏi, không tính hạng và không vào nhóm.</p>`, "hong", async f => {
+<div class="grow"></div><button class="dua-phu">Chơi ẩn danh cho vui</button><p class="dua-nho">Chỉ trả lời câu hỏi, không tính hạng và không vào nhóm.</p><button class="link d-rieng">Quyền riêng tư</button>`, "hong", async f => {
       this.email = f.querySelector("input").value.trim().toLowerCase();
       if (!/^\S+@\S+\.\S+$/.test(this.email)) { f.querySelector(".dua-loi").textContent = "Email chưa đúng, bạn kiểm tra lại nhé."; return; }
-      await this.goi("/auth/v1/otp", { email: this.email, create_user: true }); this.nhapMa();
+      await this.guiMa(); this.nhapMa();
     });
-    $(".dua-phu").onclick = () => { tab = "choi"; start(); };
+    $(".dua-phu").onclick = () => { tab = "choi"; start(); }; $(".d-rieng").onclick = () => this.rieng(() => this.dangKy());
   },
   nhapMa() {
     this.form(`<h1>Nhập mã trong email</h1><p class="sub">Mã 6 số đã gửi tới ${esc(this.email)}. Nếu chưa thấy, bạn xem cả hộp thư rác.</p><form novalidate><label for="dua-ma" class="an">Mã 6 số</label><input id="dua-ma" class="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><p class="dua-loi" role="status"></p><button class="cta">Tiếp tục</button></form><button class="link">Gửi lại mã</button>`, "hong", async f => {
       const token = f.querySelector("input").value.replace(/\D/g, "");
       if (token.length !== 6) throw new Error("ma");
-      let s; try { s = await this.goi("/auth/v1/verify", { type: "email", email: this.email, token }); } catch (e) { throw e.status && e.message !== "nhieu" ? new Error("ma") : e; }
+      let s; try { s = await this.xetMa(token); } catch (e) { throw e.status && e.message !== "nhieu" ? new Error("ma") : e; }
       this.luuPhien(s); const x = await this.tai(); x.moi ? this.datTen() : rank();
     }, () => this.dangKy());
     $("#dua-ma").focus();
-    $(".link").onclick = async () => { const l = $(".dua-loi"); try { await this.goi("/auth/v1/otp", { email: this.email, create_user: true }); l.textContent = "Đã gửi mã mới."; } catch (e) { l.textContent = loi(e); } };
+    $(".link").onclick = async () => { const l = $(".dua-loi"); try { await this.guiMa(); l.textContent = "Đã gửi mã mới."; } catch (e) { l.textContent = loi(e); } };
   },
   datTen() {
     const cu = P.acc?.vao;
@@ -220,13 +224,24 @@ ${n ? (k ? (len ? `<h2>${len} người đầu lên ${HANG[x.hang].ten}</h2>` + d
 <p class="doan">Chỉ lượt chơi đầu tiên trong ngày được tính. Chơi không có mạng vẫn được, nhưng không cộng điểm hạng.</p><p class="doan">Tuần đua từ thứ Hai đến hết Chủ nhật, mỗi bảng tối đa 20 người. Hết tuần, nhóm đầu bảng lên hạng và nhóm cuối bảng xuống hạng, nhiều nhất 5 người mỗi phía.</p><p class="doan">Bảng ít hơn 10 người thì không ai xuống hạng, ai đạt 250 điểm được lên hạng.</p>`, "dem");
     $(".x").onclick = () => this.ve();
   },
+  // Nội dung phải khớp với trang chính sách công khai và khai báo trên App Store Connect.
+  rieng(ve) {
+    this.dem++;
+    paint("dua", `<div class="top"><button class="x" aria-label="Quay lại">×</button><p>Quyền riêng tư</p></div>
+<h2>Chơi không đăng nhập</h2><p class="doan">App chỉ đếm mỗi câu có bao nhiêu lượt đúng và sai, không kèm tên, email hay mã máy. Tiến độ của bạn nằm trên máy và mất khi xóa app.</p>
+<h2>Khi đăng ký đua hạng</h2><p class="doan">App lưu email, tên bạn nhập, nhóm, câu trả lời và điểm để đăng nhập và xếp hạng. Email chỉ mình bạn thấy, tên chỉ người cùng nhóm thấy. Bảng hạng chung dùng biệt danh.</p>
+<h2>Nơi lưu và chia sẻ</h2><p class="doan">Dữ liệu nằm trên máy chủ thuê của Supabase, thư chứa mã gửi qua Gmail. App không bán dữ liệu, không quảng cáo, không theo dõi bạn trên app khác.</p>
+<h2>Xóa dữ liệu</h2><p class="doan">Vào Đua hạng, Tài khoản, Xóa tài khoản. Email, tên và điểm bị xóa ngay. Nếu bạn còn nhỏ, hãy hỏi cha mẹ trước khi đăng ký.</p>
+<h2>Liên hệ</h2><p class="doan">Kênh TikTok @gaconlonton0801.</p>`, "dem");
+    $(".x").onclick = ve;
+  },
   taiKhoan() {
     this.dem++;
     const x = this.x;
     paint("dua", `<div class="top"><button class="x" aria-label="Quay lại">×</button><p>Tài khoản</p></div>
 <section class="dua-ho"><p>Bảng hạng chung thấy bạn là<b>${esc(x.biet)}</b></p><button class="d-biet">Đổi</button></section><section class="dua-ho"><p>Bạn cùng nhóm thấy bạn là<b>${esc(x.ten)}</b></p><button class="d-ten">Đổi</button></section><section class="dua-ho"><p>Email, chỉ mình bạn thấy<b>${esc(P.acc.email || "")}</b></p></section>
-<p class="doan">App lưu email, tên, nhóm và điểm của bạn trên máy chủ để xếp hạng. Cần hỗ trợ hoặc báo người chơi xấu, bạn nhắn kênh TikTok @gaconlonton0801.</p><p id="msg" role="status"></p><div class="grow"></div><button class="dua-phu d-ra">Đăng xuất</button><button class="link d-xoa">Xóa tài khoản</button>`, "dem");
-    $(".x").onclick = () => this.ve(); $(".d-ten").onclick = () => this.datTen();
+<p class="doan">App lưu email, tên, nhóm và điểm của bạn trên máy chủ để xếp hạng. Cần hỗ trợ hoặc báo người chơi xấu, bạn nhắn kênh TikTok @gaconlonton0801.</p><p id="msg" role="status"></p><div class="grow"></div><button class="link d-rieng">Quyền riêng tư</button><button class="dua-phu d-ra">Đăng xuất</button><button class="link d-xoa">Xóa tài khoản</button>`, "dem");
+    $(".x").onclick = () => this.ve(); $(".d-rieng").onclick = () => this.rieng(() => this.taiKhoan()); $(".d-ten").onclick = () => this.datTen();
     $(".d-biet").onclick = async () => { try { x.biet = await this.rpc("dua_doi_biet"); this.taiKhoan(); } catch (e) { $("#msg").textContent = loi(e); } };
     $(".d-ra").onclick = async () => { const t = P.acc?.at; this.thoat(); this.dangKy(); if (t) this.goi("/auth/v1/logout?scope=local", {}, t).catch(() => {}); };
     $(".d-xoa").onclick = () => this.hop("Xóa tài khoản?", "Email, tên, nhóm và điểm sẽ bị xóa hẳn, không lấy lại được.", [["Xóa hết", async () => { await this.rpc("dua_xoa"); this.thoat(); this.dangKy(); this.noi("Đã xóa tài khoản."); }]]);
