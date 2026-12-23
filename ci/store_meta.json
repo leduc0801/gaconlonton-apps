@@ -1,0 +1,22 @@
+{
+  "copyright": "2026 gaconlonton",
+  "supportUrl": "https://docs.google.com/document/d/1iyHdQC_3J10G8a-E17STsS8dRlR57VLnPL5zqgBmyIU/view",
+  "privacyPolicyUrl": "https://docs.google.com/document/d/1iyHdQC_3J10G8a-E17STsS8dRlR57VLnPL5zqgBmyIU/view",
+  "primaryCategory": "EDUCATION",
+  "screenshots": ["1_trang_chinh.png", "2_leo_may.png", "3_cao_hon.png", "4_ket_qua.png", "5_thanh_tich.png", "6_cua_hang.png", "7_choi_cung_ban.png", "10_phong_cho.png"],
+  "reviewNotes": "No account or sign-in is needed. Single-player: tap \"Leo luôn\" on the home screen and answer maths questions; each correct answer makes the cloud character jump higher. Two players on one device: \"Chơi cùng bạn\" > \"2 bạn 1 máy\". Online room (optional, needs internet): \"Chơi cùng bạn\" > \"Tạo phòng\" shows a 4-digit code; a second device joins with \"Vào phòng\" and that code. Rooms only share the nickname (picked from a fixed list), character and height in real time; nothing is stored and there is no free chat, only preset emoji reactions. The app's text is in Vietnamese.",
+  "locales": {
+    "vi": {
+      "subtitle": "Toán Lớp 1-5 đua cùng bạn",
+      "promotionalText": "Trả lời đúng là nhảy lên mây! Luyện Toán Lớp 1–5, săn huy hiệu và đua cùng bạn bè. Không quảng cáo. By gaconlonton.",
+      "keywords": "toán,lớp 1,lớp 2,lớp 3,lớp 4,lớp 5,tiểu học,trò chơi,học toán,trẻ em,đua,cửu chương",
+      "description": "Đua Lên Mây là trò chơi luyện Toán Lớp 1–5: mỗi câu trả lời đúng giúp Mây Bông nhảy lên một đám mây cao hơn. Càng đúng liên tiếp, càng nhảy xa!\n\n• Leo qua 10 vùng trời: vườn hoa, biển mây, cầu vồng, khinh khí cầu, hoàng hôn, bầu trời sao, mặt trăng, dải ngân hà.\n• Câu hỏi bám chương trình Lớp 1–5: đếm, so sánh, cộng trừ nhân chia, phân số, số thập phân, hình học, đo lường, đồng hồ, tiền.\n• Tất cả đều chọn đáp án, không cần gõ bàn phím. Có nút loa đọc đề.\n• 26 huy hiệu, nhiệm vụ mỗi ngày, sao thưởng để mua màu, mũ và vệt sáng cho Mây Bông.\n• Vật phẩm hỗ trợ: lò xo, thêm giờ, khiên, bỏ bớt đáp án.\n• Chơi cùng bạn: 2 bạn 1 máy ngồi đối diện, hoặc tạo phòng mã 4 số để cả nhóm cùng leo trên máy của mỗi người.\n• Biệt danh chọn từ danh sách có sẵn, không có trò chuyện tự do, không tài khoản, không quảng cáo, không mua trong ứng dụng.\n\nPhát triển bởi gaconlonton."
+    },
+    "en-US": {
+      "subtitle": "Climb the clouds with math",
+      "promotionalText": "Answer right, jump higher! Practise grade 1–5 maths, collect badges and race your friends. No ads. By gaconlonton.",
+      "keywords": "math,kids,grade 1,grade 2,grade 3,grade 4,grade 5,game,race,multiplication,fractions",
+      "description": "Cloud Race Math is a maths game for grades 1–5: every correct answer makes Mây Bông the cloud jump onto a higher cloud. Keep a streak going to jump even further! The questions and menus are in Vietnamese.\n\n• Climb through 10 sky zones: flower garden, sea of clouds, rainbow, hot-air balloons, sunset, starry sky, the moon and the Milky Way.\n• Grade 1–5 topics: counting, comparing, the four operations, fractions, decimals, geometry, measurement, clocks and money.\n• All multiple choice, no typing. A speaker button reads each question aloud.\n• 26 badges, daily missions, and stars to unlock colours, hats and trails for Mây Bông.\n• Power-ups: spring, extra time, shield and 50/50.\n• Play with friends: two players on one device, or create a room with a 4-digit code so everyone climbs on their own device.\n• Nicknames come from a fixed list, no free chat, no accounts, no ads, no in-app purchases.\n\nMade by gaconlonton."
+    }
+  }
+}
