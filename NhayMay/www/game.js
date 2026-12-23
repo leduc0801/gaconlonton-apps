@@ -133,13 +133,14 @@ class Climber{
   const m=cam*STEP_M;let zi=0;for(let k=0;k<ZONES.length;k++)if(m>=ZONES[k].m)zi=k;const z=ZONES[zi],nz=ZONES[Math.min(ZONES.length-1,zi+1)];
   const tt=nz===z?0:Math.max(0,Math.min(1,((m-z.m)/(nz.m-z.m)-.6)/.4));
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,rgb(mix(z.top,nz.top,tt)));g.addColorStop(1,rgb(mix(z.bot,nz.bot,tt)));c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(m<900){const sx=W*.84,syy=H*.13+cam*GAP*.12,r=Math.min(W,H)*.07;if(syy<H+r*3){c.save();c.translate(sx,syy);c.rotate(now/6000);c.fillStyle='rgba(255,214,60,.55)';for(let j=0;j<10;j++){c.rotate(Math.PI/5);c.beginPath();c.moveTo(r*1.15,-r*.18);c.lineTo(r*1.7,0);c.lineTo(r*1.15,r*.18);c.fill()}c.restore();const sg=c.createRadialGradient(sx-r*.3,syy-r*.3,r*.1,sx,syy,r);sg.addColorStop(0,'#fff6b0');sg.addColorStop(1,'#ffc928');c.fillStyle=sg;c.beginPath();c.arc(sx,syy,r,0,7);c.fill()}}
   if(zi>=5){c.fillStyle='#fff';for(let k=0;k<50;k++){const x=hsh(k,3)*W,y=frac(hsh(k,5)+cam*.003)*H;c.globalAlpha=(zi>=6?.85:.35)*(.5+.5*Math.sin(now/500+k));c.beginPath();c.arc(x,y,hsh(k,9)*1.4+.6,0,7);c.fill()}c.globalAlpha=1}
   const top=cam+base/GAP+1,bot=cam-(H-base)/GAP-1;
   // cảnh xa theo từng vùng
   for(let k=Math.floor(bot/1.6)-1;k<=Math.ceil(top/1.6)+1;k++){if(k<1)continue;const wi=k*1.6+.8,y=base-(wi-cam)*GAP;const zz=ZONES.indexOf(zoneAt(wi*STEP_M));const side=hsh(k,13)<.5;const x=(side?.04+hsh(k,17)*.18:.78+hsh(k,17)*.18)*W;
-   if(zz<=2){puff(c,x,y,W*.16,'rgba(255,255,255,.35)')}
+   if(zz<=2){if(k%3===0){const col=RAIN[k%6];c.globalAlpha=.85;c.fillStyle=col;c.beginPath();c.ellipse(x,y,11,14,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(x-4,y-5,3,5,-.4,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.2;c.beginPath();c.moveTo(x,y+14);c.quadraticCurveTo(x+4,y+24,x,y+34);c.stroke();c.globalAlpha=1}else puff(c,x,y,W*.16,'rgba(255,255,255,.45)')}
    else if(zz===3){c.globalAlpha=.35;RAIN.forEach((col,j)=>{c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(x,y+22,26-j*4,Math.PI,0);c.stroke()});c.globalAlpha=1}
-   else if(zz===4||zz===5){const col=RAIN[k%6];c.globalAlpha=.6;c.fillStyle=col;c.beginPath();c.ellipse(x,y,10,13,0,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.2;c.beginPath();c.moveTo(x,y+13);c.lineTo(x,y+30);c.stroke();c.globalAlpha=1}
+   else if(zz===4||zz===5){const col=RAIN[k%6];c.globalAlpha=.85;c.fillStyle=col;c.beginPath();c.ellipse(x,y,10,13,0,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.2;c.beginPath();c.moveTo(x,y+13);c.lineTo(x,y+30);c.stroke();c.globalAlpha=1}
    else if(zz>=7&&k%3===0){c.globalAlpha=.55;c.fillStyle=RAIN[(k*2)%6];c.beginPath();c.arc(x,y,9,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.5;c.beginPath();c.ellipse(x,y,16,4,-.3,0,7);c.stroke();c.globalAlpha=1}}
   // mặt đất
   const gy=sy(0)+GAP*.3;if(gy<H+60){c.fillStyle='#62d26f';c.beginPath();c.ellipse(W/2,gy+50,W*.95,70,0,0,7);c.fill();c.fillStyle='#7fe08a';c.beginPath();c.ellipse(W/2,gy+46,W*.8,56,0,0,7);c.fill();
