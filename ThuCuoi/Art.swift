@@ -11,9 +11,9 @@ enum Art {
 
   struct Theme { let skyTop, skyMid, skyBot, grass1, grass2, road, roadLine, curbA, curbB, hill, fog: UInt32 }
   static let themes: [String: Theme] = [
-    "keo": Theme(skyTop: 0x2F8CFF, skyMid: 0x7CC4FF, skyBot: 0xE4F6FF, grass1: 0x6FD96A, grass2: 0x5CC95A, road: 0x8C86B8, roadLine: 0xFFFFFF, curbA: 0xFF3D7F, curbB: 0xFFFFFF, hill: 0x58C86E, fog: 0xD8F0FF),
-    "bien": Theme(skyTop: 0x1E9BFF, skyMid: 0x6CD0FF, skyBot: 0xF0FBFF, grass1: 0xFFE39A, grass2: 0xF7D47E, road: 0x7C8BC0, roadLine: 0xFFFFFF, curbA: 0x1E90FF, curbB: 0xFFFFFF, hill: 0x3CC8D2, fog: 0xE6F8FF),
-    "nam": Theme(skyTop: 0x6A5CFF, skyMid: 0xA79BFF, skyBot: 0xFFE6F4, grass1: 0x55BE6E, grass2: 0x46AE60, road: 0x9C8478, roadLine: 0xFFF4D6, curbA: 0xFF3C50, curbB: 0xFFF4D6, hill: 0x3E9E62, fog: 0xF0E2FF),
+    "keo": Theme(skyTop: 0x2F8CFF, skyMid: 0x7CC4FF, skyBot: 0xE4F6FF, grass1: 0x6FD96A, grass2: 0x5CC95A, road: 0xA293E0, roadLine: 0xFFFFFF, curbA: 0xFF3D7F, curbB: 0xFFFFFF, hill: 0x58C86E, fog: 0xD8F0FF),
+    "bien": Theme(skyTop: 0x1E9BFF, skyMid: 0x6CD0FF, skyBot: 0xF0FBFF, grass1: 0xFFE39A, grass2: 0xF7D47E, road: 0x8AA2E8, roadLine: 0xFFFFFF, curbA: 0x1E90FF, curbB: 0xFFFFFF, hill: 0x3CC8D2, fog: 0xE6F8FF),
+    "nam": Theme(skyTop: 0x6A5CFF, skyMid: 0xA79BFF, skyBot: 0xFFE6F4, grass1: 0x55BE6E, grass2: 0x46AE60, road: 0xB8927C, roadLine: 0xFFF4D6, curbA: 0xFF3C50, curbB: 0xFFF4D6, hill: 0x3E9E62, fog: 0xF0E2FF),
   ]
 
   /// Bầu trời dạng equirectangular: dải màu + quầng mặt trời
@@ -124,7 +124,7 @@ enum FX {
   }
   static func smoke(_ color: UIColor = UIColor(white: 1, alpha: 0.75)) -> SCNParticleSystem {
     let p = base(Art.smoke, color, additive: false)
-    p.birthRate = 0; p.particleLifeSpan = 0.9; p.particleLifeSpanVariation = 0.3
+    p.birthRate = 0; p.particleLifeSpan = 0.7; p.particleLifeSpanVariation = 0.3
     p.particleVelocity = 1.6; p.particleVelocityVariation = 1; p.spreadingAngle = 60; p.emittingDirection = SCNVector3(0, 1, 0.6)
     p.particleSize = 0.45; p.particleAngleVariation = 180; p.particleAngularVelocityVariation = 90
     fade(p, [0.6, 1.6, 2.6], [0.8, 0.5, 0])

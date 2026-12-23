@@ -74,15 +74,15 @@ final class GameWorld: NSObject {
   override init() {
     super.init()
     cam.zNear = 0.3; cam.zFar = 1200; cam.fieldOfView = 68
-    cam.wantsHDR = true; cam.wantsExposureAdaptation = false; cam.exposureOffset = 0.15
-    cam.bloomIntensity = 0.9; cam.bloomThreshold = 0.82; cam.bloomBlurRadius = 10
+    cam.wantsHDR = true; cam.wantsExposureAdaptation = false; cam.exposureOffset = -0.05
+    cam.bloomIntensity = 0.6; cam.bloomThreshold = 1.0; cam.bloomBlurRadius = 12
     cam.vignettingIntensity = 0.45; cam.vignettingPower = 0.7
     cam.saturation = 1.22; cam.contrast = 0.1
     cam.screenSpaceAmbientOcclusionIntensity = OFF.contains("ao") ? 0 : 0.7; cam.screenSpaceAmbientOcclusionRadius = 0.6
     cam.motionBlurIntensity = 0
     eye.camera = cam; camNode.addChildNode(eye); scene.rootNode.addChildNode(camNode)
     speedNode.position = SCNVector3(0, 0, -16); speedNode.eulerAngles.x = 0; speedNode.addParticleSystem(speedLines); eye.addChildNode(speedNode)
-    let sl = SCNLight(); sl.type = .directional; sl.intensity = 1900; sl.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
+    let sl = SCNLight(); sl.type = .directional; sl.intensity = 1700; sl.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
     sl.castsShadow = true; sl.shadowMode = .forward; sl.shadowMapSize = CGSize(width: 2048, height: 2048); sl.shadowSampleCount = 8; sl.shadowRadius = 2.5
     sl.shadowColor = UIColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 0.45); sl.orthographicScale = 34; sl.automaticallyAdjustsShadowProjection = false
     sl.zNear = 1; sl.zFar = 200; sl.shadowBias = 1.2
@@ -93,7 +93,7 @@ final class GameWorld: NSObject {
   func setQuality(_ q: Int) {
     quality = q
     cam.screenSpaceAmbientOcclusionIntensity = q >= 2 ? 0.7 : 0
-    cam.bloomIntensity = q >= 1 ? 0.9 : 0
+    cam.bloomIntensity = q >= 1 ? 0.6 : 0
     sun.light?.shadowMapSize = q >= 2 ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
     sun.light?.shadowSampleCount = q >= 2 ? 8 : 2
     sun.light?.castsShadow = q >= 1
@@ -103,7 +103,7 @@ final class GameWorld: NSObject {
     theme = Art.themes[key] ?? Art.themes["keo"]!
     let sky = Art.sky(theme)
     scene.background.contents = sky
-    scene.lightingEnvironment.contents = sky; scene.lightingEnvironment.intensity = 1.6
+    scene.lightingEnvironment.contents = sky; scene.lightingEnvironment.intensity = 1.25
     scene.fogColor = Art.c(theme.fog); scene.fogStartDistance = 150; scene.fogEndDistance = 520; scene.fogDensityExponent = 1.4
   }
   private func reset() {
@@ -147,11 +147,11 @@ final class GameWorld: NSObject {
     showroom(racer: "cat", kart: "tim"); showRig?.root.removeFromParentNode(); showRig = nil
     lineupCritters = []
     for (i, r) in RACERS.enumerated() {
-      let c = Critter(r.model); let row = i / 5, col = i % 5
-      c.root.position = SCNVector3(Float(col - 2) * 1.5, 0.45, Float(row) * 1.6 - 0.8); c.root.eulerAngles.y = .pi
+      let c = Critter(r.model); let row = i / 3, col = i % 3
+      c.root.position = SCNVector3(Float(col - 1) * 1.55, 0.45 + Float(row) * 1.45, Float(row) * 0.9); c.root.eulerAngles.y = 0
       c.root.scale = SCNVector3(1.2, 1.2, 1.2); level.addChildNode(c.root); lineupCritters.append(c)
     }
-    camNode.position = SCNVector3(0, 3.2, -8.5); camNode.look(at: SCNVector3(0, 1.0, 0.3)); cam.fieldOfView = 48
+    camNode.position = SCNVector3(0, 4.2, 12); camNode.look(at: SCNVector3(0, 3.6, 1.8)); cam.fieldOfView = 52
   }
 
   // ---------- đường đua ----------
@@ -336,8 +336,8 @@ final class GameWorld: NSObject {
     case "rainCast": break
     case "achoo": burstAt(kp(k, y: 3), FX.burst(Art.dot, UIColor(white: 1, alpha: 1), count: 18, speed: 5, life: 0.6, size: 0.6, additive: false))
     case "spring":
-      shockwave(kp(k, y: 0.15), color: .white, size: 10)
-      burstAt(kp(k, y: 0.3), FX.burst(Art.smoke, UIColor(white: 1, alpha: 0.9), count: 18, speed: 7, life: 0.7, size: 1, additive: false))
+      shockwave(kp(k, y: 0.15), color: Art.c(0x9FD8FF), size: 7)
+      burstAt(kp(k, y: 0.3), FX.burst(Art.smoke, UIColor(white: 1, alpha: 0.6), count: 12, speed: 6, life: 0.6, size: 0.7, additive: false))
     case "magnet": burstAt(kp(k, y: 3.6), FX.burst(Art.spark, Art.c(0xFF5050), count: 24, speed: 10, life: 0.4, size: 0.2, stretch: 0.05))
     case "giant":
       shockwave(kp(k, y: 0.3), color: Art.c(0xFFD21E), size: 16, dur: 0.6)
@@ -394,7 +394,7 @@ final class GameWorld: NSObject {
       let lvlCol: [UIColor] = [.white, Art.c(0x4FB4FF), Art.c(0xFF9A2E), Art.c(0xC46BFF)]
       for s in r.sparks { s.birthRate = k.drift != 0 && !OFF.contains("fx") ? CGFloat(30 + k.level * 70) : 0; s.particleColor = lvlCol[k.level] }
       r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) && !OFF.contains("fx") ? 26 : 0
-      r.smoke.particleColor = off ? Art.c(0xC8B48C, 0.8) : UIColor(white: 1, alpha: 0.7)
+      r.smoke.particleColor = off ? Art.c(0xC8B48C, 0.7) : UIColor(white: 1, alpha: 0.45)
       r.shield.isHidden = !k.shield; if k.shield { r.shield.eulerAngles.y = t; let pz = 1 + sin(t * 6) * 0.03; r.shield.scale = SCNVector3(pz, pz, pz) }
       r.magnet.isHidden = k.magT <= 0; if k.magT > 0 { r.magnet.eulerAngles.y = sin(t * 8) * 0.4 }
       r.rainCloud.isHidden = k.rainT <= 0
@@ -469,7 +469,7 @@ final class GameWorld: NSObject {
     let sp = max(0, min(1, (P.v - 26) / 14))
     cam.motionBlurIntensity = quality >= 2 && !OFF.contains("mb") ? CGFloat(fast ? 0.55 : sp * 0.2) : 0
     if !OFF.contains("cf") { cam.colorFringeStrength = fast ? 1.2 : 0; cam.colorFringeIntensity = fast ? 0.8 : 0 }
-    cam.bloomIntensity = quality >= 1 ? (fast ? 1.4 : 0.9) : 0
+    cam.bloomIntensity = quality >= 1 ? (fast ? 1.0 : 0.6) : 0
     speedLines.birthRate = OFF.contains("sl") ? 0 : CGFloat(sp * 60 + (fast ? 140 : 0))
     // bóng đổ đi theo người chơi
     let pw = tr.worldPos(P.s, P.x)
