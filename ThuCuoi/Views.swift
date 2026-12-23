@@ -161,6 +161,8 @@ struct RaceHUD: View {
             Button { g.paused = true } label: { Image(systemName: "pause.fill").font(.system(size: 18, weight: .heavy)).foregroundStyle(Color(hex: 0x1C285A)).frame(width: 46, height: 46).background(.white, in: Circle()) }.buttonStyle(.plain)
             HStack(alignment: .firstTextBaseline, spacing: 0) { Text("\(g.hud.place)").big(40, g.hud.place == 1 ? Color(hex: 0xFFD21E) : .white); Text("/\(g.hud.count)").big(18) }
             Spacer()
+            MiniMap(path: g.mapPath, dots: g.hud.dots).frame(width: 104, height: 104)
+            Spacer()
             VStack(alignment: .trailing, spacing: 0) { Text("VÒNG \(g.hud.lap)/\(g.hud.laps)").big(18); Text(fmt(g.hud.time)).big(16, Color(hex: 0xBFE6FF)) }
           }.padding(.horizontal, 14).padding(.top, 6)
           if !g.banner.isEmpty { Text(g.banner).big(26, Color(hex: 0xFFE14B)).padding(.top, 8).transition(.scale.combined(with: .opacity)) }
@@ -170,6 +172,13 @@ struct RaceHUD: View {
           HStack(alignment: .bottom, spacing: 12) {
             HoldPad(icon: "arrowtriangle.left.fill") { g.steerL = $0 }
             HoldPad(icon: "arrowtriangle.right.fill") { g.steerR = $0 }
+            Spacer()
+            Button { g.toggleTilt() } label: {
+              VStack(spacing: 2) { Image(systemName: "iphone.gen1").font(.system(size: 20, weight: .heavy)).rotationEffect(.degrees(g.save.tilt ? -18 : 0))
+                Text(g.save.tilt ? "Nghiêng: bật" : "Nghiêng: tắt").font(.system(size: 10, weight: .heavy, design: .rounded)) }
+                .foregroundStyle(g.save.tilt ? Color(hex: 0x6A5CFF) : .white).frame(width: 74, height: 58)
+                .background(RoundedRectangle(cornerRadius: 16).fill(.white.opacity(g.save.tilt ? 0.95 : 0.3)))
+            }.buttonStyle(.plain)
             Spacer()
             Button { g.itemTap = true; g.startTap = true } label: {
               ZStack { Circle().fill(.white.opacity(g.hud.item == nil ? 0.35 : 0.95)).frame(width: 92, height: 92).overlay(Circle().stroke(Color(hex: 0xFFD21E), lineWidth: g.hud.item == nil ? 0 : 5))
@@ -189,6 +198,24 @@ struct RaceHUD: View {
 struct PopText: View { let p: Pop; @State private var on = false
   var body: some View { Text(p.text).big(p.big ? 40 : 26, p.color).rotationEffect(.degrees(on ? -6 : 8)).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
     .offset(y: on ? -36 : 0).position(p.pos).onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.45)) { on = true } } } }
+
+struct MiniMap: View { let path: [CGPoint]; let dots: [MapDot]
+  var body: some View {
+    Canvas { c, sz in
+      let pad: CGFloat = 12, w = sz.width - pad * 2
+      func m(_ p: CGPoint) -> CGPoint { CGPoint(x: pad + p.x * w, y: pad + p.y * w) }
+      var line = Path(); if let f = path.first { line.move(to: m(f)); for p in path.dropFirst() { line.addLine(to: m(p)) }; line.closeSubpath() }
+      c.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+      c.stroke(line, with: .color(Color(hex: 0xC6BCF2)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+      if let f = path.first { let q = m(f); c.fill(Path(ellipseIn: CGRect(x: q.x - 4, y: q.y - 4, width: 8, height: 8)), with: .color(Color(hex: 0x1C285A))) }
+      for d in dots { let q = m(d.p), r: CGFloat = d.me ? 7 : 4.5
+        let e = Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2))
+        c.fill(e, with: .color(Color(hex: d.color))); c.stroke(e, with: .color(d.me ? Color(hex: 0x1C285A) : .white), lineWidth: d.me ? 2.5 : 1.5) }
+    }
+    .background(RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.55)))
+    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white, lineWidth: 2))
+    .allowsHitTesting(false)
+  } }
 
 struct HoldPad: View { let icon: String; let change: (Bool) -> Void; @State private var down = false
   var body: some View {

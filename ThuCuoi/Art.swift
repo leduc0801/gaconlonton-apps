@@ -76,6 +76,24 @@ enum Art {
       let pt = CGPoint(x: 32 + cos(a) * r, y: 32 + sin(a) * r); i == 0 ? p.move(to: pt) : p.addLine(to: pt) }
     p.close(); UIColor.white.setFill(); p.fill()
   }
+  /// Mặt trời cười: tia nắng, mặt tròn, mắt, má hồng
+  static let sunFace: UIImage = img(256, 256) { g, _ in
+    let c = CGPoint(x: 128, y: 128)
+    UIColor(red: 1, green: 0.84, blue: 0.25, alpha: 1).setFill()
+    for i in 0..<12 { let a = CGFloat(i) * .pi / 6, p = UIBezierPath()
+      p.move(to: CGPoint(x: c.x + cos(a - 0.16) * 78, y: c.y + sin(a - 0.16) * 78)); p.addLine(to: CGPoint(x: c.x + cos(a) * 124, y: c.y + sin(a) * 124))
+      p.addLine(to: CGPoint(x: c.x + cos(a + 0.16) * 78, y: c.y + sin(a + 0.16) * 78)); p.close(); p.fill() }
+    let face = UIBezierPath(ovalIn: CGRect(x: 40, y: 40, width: 176, height: 176))
+    UIColor(red: 1, green: 0.86, blue: 0.2, alpha: 1).setFill(); face.fill()
+    UIColor(red: 0.98, green: 0.62, blue: 0.2, alpha: 1).setStroke(); face.lineWidth = 8; face.stroke()
+    UIColor(red: 0.24, green: 0.16, blue: 0.32, alpha: 1).setFill()
+    for x in [96.0, 160.0] { UIBezierPath(ovalIn: CGRect(x: x - 11, y: 104, width: 22, height: 28)).fill() }
+    UIColor.white.setFill(); for x in [92.0, 156.0] { UIBezierPath(ovalIn: CGRect(x: x, y: 108, width: 8, height: 8)).fill() }
+    UIColor(red: 1, green: 0.55, blue: 0.5, alpha: 0.8).setFill()
+    for x in [70.0, 166.0] { UIBezierPath(ovalIn: CGRect(x: x, y: 140, width: 26, height: 16)).fill() }
+    let m = UIBezierPath(); m.addArc(withCenter: CGPoint(x: 128, y: 142), radius: 22, startAngle: 0.25, endAngle: .pi - 0.25, clockwise: true)
+    UIColor(red: 0.24, green: 0.16, blue: 0.32, alpha: 1).setStroke(); m.lineWidth = 7; m.lineCapStyle = .round; m.stroke()
+  }
   static let heart: UIImage = img(64, 64) { g, _ in
     let p = UIBezierPath(); p.move(to: CGPoint(x: 32, y: 56)); p.addCurve(to: CGPoint(x: 4, y: 22), controlPoint1: CGPoint(x: 18, y: 44), controlPoint2: CGPoint(x: 4, y: 36))
     p.addArc(withCenter: CGPoint(x: 18, y: 20), radius: 14, startAngle: .pi, endAngle: 0, clockwise: true)

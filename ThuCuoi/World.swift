@@ -229,6 +229,9 @@ final class GameWorld: NSObject {
       let h = SCNNode(geometry: SCNSphere(radius: CGFloat(r))); h.geometry?.materials = [colorMat(theme.hill, rough: 0.9)]
       h.position = SCNVector3(cx.x + cos(a) * d, -r * 0.45, cx.y + sin(a) * d); h.scale = SCNVector3(1.6, 1, 1.6); h.castsShadow = false; level.addChildNode(h) }
     rainbow(at: SCNVector3(cx.x + 60, -6, cx.y - 300), R: 110, w: 3)
+    addSun(center: cx)
+    level.addChildNode(starGarlands(tr))
+    addCrowds(tr)
     addClouds(center: cx, n: 16, r: 260)
     addBalloons(center: tr.sample(0).p, radius: 18, n: 10)
     for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { addBalloons(center: tr.worldPos(q + 30, FENCE + 6), radius: 4, n: 4) }
@@ -249,6 +252,70 @@ final class GameWorld: NSObject {
     sun.light?.orthographicScale = 34
   }
 
+  /// Mặt trời cười to trên trời, luôn quay về phía camera
+  private func addSun(center: SIMD2<Float>) {
+    let pl = SCNNode(geometry: SCNPlane(width: 90, height: 90)); let m = SCNMaterial(); m.diffuse.contents = Art.sunFace; m.lightingModel = .constant
+    m.writesToDepthBuffer = false; m.isDoubleSided = true; pl.geometry?.materials = [m]; pl.constraints = [SCNBillboardConstraint()]; pl.castsShadow = false
+    pl.position = SCNVector3(center.x - 220, 150, center.y - 340); pl.renderingOrder = -5; level.addChildNode(pl)
+    let pl2 = pl.clone(); pl2.position = SCNVector3(center.x + 260, 140, center.y + 320); level.addChildNode(pl2)
+  }
+  /// Dây sao giăng ngang đường: cột hai bên, dây võng, sao màu treo
+  private func starGarlands(_ tr: Track) -> SCNNode {
+    let holder = SCNNode(); let cols: [UInt32] = [0xFFD21E, 0xFF7FB0, 0x6EC2FF, 0x7EE08A, 0xB99BFF, 0xFFA65A]
+    let starMats: [SCNMaterial] = cols.map { c in let m = SCNMaterial(); m.diffuse.contents = Art.star; m.multiply.contents = Art.c(c); m.lightingModel = .constant; m.isDoubleSided = true; m.writesToDepthBuffer = true; m.transparencyMode = .aOne; return m }
+    let rope = colorMat(0xFFFFFF); let pole = colorMat(0xFFFFFF)
+    let star = SCNPlane(width: 1.5, height: 1.5)
+    var s: Float = 38; var k = 0
+    while s < tr.L - 20 {
+      let q = tr.sample(s), ang = atan2(-q.t.x, -q.t.y), W = ROAD_W + 2.6, H: Float = 8.5
+      let g = SCNNode(); g.position = SCNVector3(q.p.x, 0, q.p.y); g.eulerAngles.y = ang
+      for sd in [Float(-1), 1] { let p = SCNNode(geometry: SCNCylinder(radius: 0.18, height: CGFloat(H))); p.geometry?.materials = [pole]; p.position = SCNVector3(sd * W, H / 2, 0); g.addChildNode(p)
+        let b = SCNNode(geometry: SCNSphere(radius: 0.45)); b.geometry?.materials = [colorMat(cols[(k + (sd > 0 ? 2 : 0)) % cols.count])]; b.position = SCNVector3(sd * W, H + 0.3, 0); g.addChildNode(b) }
+      let n = 11
+      for i in 0...n { let u = Float(i) / Float(n), x = -W + u * 2 * W, sag = 4 * u * (1 - u) * 1.6
+        if i < n { let x2 = -W + Float(i + 1) / Float(n) * 2 * W, u2 = Float(i + 1) / Float(n), sag2 = 4 * u2 * (1 - u2) * 1.6
+          let seg = SCNNode(geometry: SCNCylinder(radius: 0.04, height: CGFloat(hypot(x2 - x, sag2 - sag)))); seg.geometry?.materials = [rope]
+          seg.position = SCNVector3((x + x2) / 2, H - (sag + sag2) / 2, 0); seg.eulerAngles.z = .pi / 2 + atan2(sag - sag2, x2 - x); g.addChildNode(seg) }
+        if i > 0 && i < n { let st = SCNNode(geometry: star.copy() as? SCNGeometry); st.geometry?.materials = [starMats[(i + k) % starMats.count]]
+          st.position = SCNVector3(x, H - sag - 0.9, 0); st.eulerAngles.z = Float(i % 3 - 1) * 0.25; g.addChildNode(st) }
+      }
+      holder.addChildNode(g); k += 1; s += tr.L / 7
+    }
+    let f = holder.flattenedClone(); f.castsShadow = false; return f
+  }
+  /// Khán giả thú cổ vũ trên khán đài nhỏ hai bên đường: mỗi bạn là một khối gộp, nhún nhảy bằng action
+  private func addCrowds(_ tr: Track) {
+    let keys = RACERS.map(\.model); var k = 0
+    let spots: [Float] = [-16, tr.L * 0.36, tr.L * 0.68]
+    let lean = quality >= 1
+    for (si, s0) in spots.enumerated() {
+      for sd in [Float(-1), 1] where si == 0 || (si == 1 ? sd > 0 : sd < 0) {
+        let q = tr.sample(s0), ang = atan2(-q.t.x, -q.t.y), off = sd * (FENCE + 5.5)
+        let stand = SCNNode(); let c = tr.worldPos(s0, off); stand.position = SCNVector3(c.x, 0, c.y); stand.eulerAngles.y = ang + (sd < 0 ? .pi / 2 : -.pi / 2)
+        let steps = SCNNode()
+        for row in 0..<2 { let b = SCNNode(geometry: SCNBox(width: 15, height: CGFloat(0.9 + Float(row) * 0.9), length: 2.4, chamferRadius: 0.4))
+          b.geometry?.materials = [colorMat(row == 0 ? 0xFFFFFF : [0xFFB3CF, 0xB8E2FF, 0xFFE59A][si % 3])]
+          b.position = SCNVector3(0, (0.9 + Float(row) * 0.9) / 2, -Float(row) * 2.4); steps.addChildNode(b) }
+        let fl = steps.flattenedClone(); fl.castsShadow = lean; stand.addChildNode(fl)
+        let per = lean ? 4 : 3
+        for row in 0..<2 { for i in 0..<per {
+          let cr = Critter(keys[k % keys.count]); k += 1
+          cr.armL.eulerAngles = SCNVector3(-2.7, 0, -0.35); cr.armR.eulerAngles = SCNVector3(-2.7, 0, 0.35)
+          let one = cr.root.flattenedClone(); one.castsShadow = false
+          let fan = SCNNode(); fan.addChildNode(one); let sc: Float = 2.4
+          fan.scale = SCNVector3(sc, sc, sc)
+          fan.position = SCNVector3((Float(i) - Float(per - 1) / 2) * (13 / Float(per)), 0.9 + Float(row) * 0.9, -Float(row) * 2.4 + 0.2)
+          stand.addChildNode(fan)
+          let up = SCNAction.moveBy(x: 0, y: 0.7, z: 0, duration: 0.22); up.timingMode = .easeOut
+          let dn = up.reversed(); dn.timingMode = .easeIn
+          let wob = SCNAction.sequence([.rotateBy(x: 0, y: 0, z: 0.18, duration: 0.22), .rotateBy(x: 0, y: 0, z: -0.18, duration: 0.22)])
+          let hop = SCNAction.group([.sequence([up, dn]), wob])
+          fan.runAction(.sequence([.wait(duration: Double.random(in: 0...0.8)), .repeatForever(.sequence([hop, .wait(duration: Double.random(in: 0.15...0.7))]))]))
+        } }
+        level.addChildNode(stand)
+      }
+    }
+  }
   private func bunting(_ tr: Track) -> SCNNode {
     let holder = SCNNode(); let cols: [UInt32] = [0xFF4F8B, 0xFFD21E, 0x3CC8FF, 0x2ED673, 0x9B5CFF]
     var mats: [SCNMaterial] = cols.map { c in let m = colorMat(c, rough: 0.6); m.isDoubleSided = true; return m }

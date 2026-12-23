@@ -21,7 +21,9 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
 }
 run 0_trang_chinh home 7
 run 1_chon_thu pick 7
+run 2a_xuat_phat race:keo 3
 run 2_dua race:keo 9 12
+run 2b_rung_nam race:nam 14
 run 3_dua_sau race:keo 22
 run 4_khong_lo item:giant:keo 11 5
 run 5_phao_giay item:confetti:nam 11

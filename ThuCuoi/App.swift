@@ -3,6 +3,7 @@ import SwiftUI
 import UIKit
 import SceneKit
 import AVFoundation
+import CoreMotion
 
 @main
 struct ThuCuoiApp: App {
@@ -17,12 +18,15 @@ struct Save: Codable {
   var racer = "cat", kart = "tim", track = "keo", laps = 3
   var best: [String: Float] = [:]
   var sound = true
+  var tiltOn: Bool? = nil
+  var tilt: Bool { get { tiltOn ?? true } set { tiltOn = newValue } }
   static func load() -> Save { (UserDefaults.standard.data(forKey: "tck-save2")).flatMap { try? JSONDecoder().decode(Save.self, from: $0) } ?? Save() }
   func store() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: "tck-save2") } }
 }
 
 struct Pop: Identifiable { let id = UUID(); let text: String; let pos: CGPoint; let big: Bool; let color: Color }
-struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item: Item? = nil, driftLevel = 0, speed: Float = 0, countdown = "", boost = false }
+struct MapDot { let p: CGPoint; let color: UInt32; let me: Bool }
+struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item: Item? = nil, driftLevel = 0, speed: Float = 0, countdown = "", boost = false, dots: [MapDot] = [] }
 
 final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   enum Screen { case home, pick, tracks, race, result }
@@ -42,6 +46,10 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   weak var view: SCNView?
   private(set) var race: Race?
   var steerL = false, steerR = false, itemTap = false, startTap = false
+  @Published var mapPath: [CGPoint] = []
+  private var mapBox = (x: Float(0), y: Float(0), k: Float(1))
+  let motion = CMMotionManager()
+  private var tiltX: Float = 0
   private var last: TimeInterval = 0, slowT: Float = 0, hudT: Float = 0
   let demo = ProcessInfo.processInfo.environment["THUCUOI_DEMO"] ?? ""
   let sfx = Sfx()
@@ -50,6 +58,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
 
   override init() {
     super.init()
+    if motion.isDeviceMotionAvailable { motion.deviceMotionUpdateInterval = 1.0 / 60; motion.startDeviceMotionUpdates() }
     world.showroom(racer: save.racer, kart: save.kart, track: save.track)
     if demo.hasPrefix("race") || demo.hasPrefix("item") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.startRace(track: self.demoTrack) }
@@ -72,7 +81,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   func startRace(track: String) {
     save.track = track; save.store()
     let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : 3)
-    withWorld { race = r; world.build(r) }; hud = HUD(); hud.laps = r.laps; pops = []; banner = ""; paused = false
+    withWorld { race = r; world.build(r) }; makeMap(r.tr); hud = HUD(); hud.laps = r.laps; pops = []; banner = ""; paused = false
     screen = .race; last = 0; lastCount = 99
   }
   func startCup() { cupRound = 0; cupPoints = [:]; startRace(track: TRACKS[0].key) }
@@ -92,6 +101,12 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     if !paused && r.state != .over {
       var input = Input()
       input.steer = (steerR ? 1 : 0) - (steerL ? 1 : 0)
+      if input.steer == 0 && save.tilt, let gm = motion.deviceMotion {
+        // nghiêng máy trái/phải để lái: vùng chết nhỏ, nghiêng ~25° là bẻ hết lái
+        let gx = Float(gm.gravity.x); tiltX += (gx - tiltX) * min(1, dt * 14)
+        let a = abs(tiltX) < 0.04 ? 0 : (abs(tiltX) - 0.04) * 2.6
+        input.steer = max(-1, min(1, tiltX < 0 ? -a : a))
+      }
       input.item = itemTap; input.tap = startTap; itemTap = false; startTap = false
       if !demo.isEmpty { autopilot(r, &input) }
       let n = max(1, Int(ceil(dt / (1.0 / 60) - 0.0001))), h = dt / Float(n)
@@ -116,6 +131,14 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       if P.item != nil && r.time > 2.2 { input.item = true }
     } else if P.item != nil && Float.random(in: 0...1) < 0.02 { input.item = true }
   }
+  private func mapPt(_ w: SIMD2<Float>) -> CGPoint { CGPoint(x: CGFloat((w.x - mapBox.x) * mapBox.k), y: CGFloat((w.y - mapBox.y) * mapBox.k)) }
+  private func makeMap(_ tr: Track) {
+    let xs = tr.S.map(\.x), ys = tr.S.map(\.y)
+    let x0 = xs.min()!, x1 = xs.max()!, y0 = ys.min()!, y1 = ys.max()!, k = 1 / max(x1 - x0, y1 - y0)
+    mapBox = (x0 - (max(x1 - x0, y1 - y0) - (x1 - x0)) / 2, y0 - (max(x1 - x0, y1 - y0) - (y1 - y0)) / 2, k)
+    mapPath = stride(from: 0, to: tr.N, by: 4).map { mapPt(tr.S[$0]) }
+  }
+  func toggleTilt() { save.tilt.toggle(); save.store() }
   private func makeHUD(_ r: Race) -> HUD {
     var h = HUD(); let P = r.player
     h.place = (r.rank().firstIndex { $0 === P } ?? 0) + 1; h.count = r.karts.count
@@ -123,6 +146,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     h.time = max(0, P.finished ? P.finishTime : r.time); h.item = P.item; h.driftLevel = P.drift != 0 ? P.level : 0
     h.speed = P.v; h.boost = P.boostT > 0 || P.magT > 0
     if r.state == .count { let c = Int(ceil(-r.time)); h.countdown = c >= 1 && c <= 3 ? String(c) : "" }
+    h.dots = r.karts.map { k in let w = r.tr.worldPos(k.s, k.x); return MapDot(p: mapPt(w), color: racerDef(k.racer).color, me: k === P) }.sorted { !$0.me && $1.me }
     return h
   }
 
