@@ -168,12 +168,15 @@ st, r = call("GET", f"/v1/apps/{app_id}/appAvailabilityV2")
 if st < 300 and r.get("data"):
     print("availability already set")
 elif terr:
-    inc = [{"type": "territoryAvailabilities", "id": f"${{t{i}}}", "attributes": {"available": True},
-            "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for i, t in enumerate(terr)]
+    st, rt = call("GET", "/v1/territories?limit=200")
+    allt = [t["id"] for t in rt.get("data", [])]
+    print("all territories:", len(allt))
+    inc = [{"type": "territoryAvailabilities", "id": f"${{t{i}}}", "attributes": {"available": t in terr},
+            "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for i, t in enumerate(allt)]
     ok(*call("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False},
         "relationships": {"app": {"data": {"type": "apps", "id": app_id}},
                           "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": x["id"]} for x in inc]}}},
-        "included": inc + [{"type": "territories", "id": t} for t in terr]}), "availability")
+        "included": inc}), "availability")
 else:
     FAIL.append("territories read")
 
