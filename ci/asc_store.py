@@ -115,7 +115,8 @@ ref_info = r["data"][0]["id"]
 st, ra = call("GET", f"/v1/appInfos/{ref_info}/ageRatingDeclaration")
 st, rb = call("GET", f"/v1/appInfos/{info}/ageRatingDeclaration")
 if ra.get("data") and rb.get("data"):
-    attrs = {k: v for k, v in ra["data"]["attributes"].items() if v is not None}
+    attrs = {k: v for k, v in ra["data"]["attributes"].items() if v is not None and k != "ageRatingOverride"}
+    print("age values:", json.dumps(attrs))
     print("age attrs:", sorted(attrs))
     ok(*call("PATCH", f"/v1/ageRatingDeclarations/{rb['data']['id']}", {"data": {"type": "ageRatingDeclarations", "id": rb["data"]["id"], "attributes": attrs}}), "age rating")
 else:
@@ -172,7 +173,7 @@ elif terr:
     ok(*call("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False},
         "relationships": {"app": {"data": {"type": "apps", "id": app_id}},
                           "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": x["id"]} for x in inc]}}},
-        "included": inc}), "availability")
+        "included": inc + [{"type": "territories", "id": t} for t in terr]}), "availability")
 else:
     FAIL.append("territories read")
 
