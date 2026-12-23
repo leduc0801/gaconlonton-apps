@@ -132,11 +132,11 @@ enum FX {
   }
   /// tia lửa trượt cua (màu theo cấp)
   static func driftSparks() -> SCNParticleSystem {
-    let p = base(Art.spark, .white, additive: true)
+    let p = base(Art.star, .white, additive: false)
     p.birthRate = 0; p.particleLifeSpan = 0.32; p.particleLifeSpanVariation = 0.12
     p.particleVelocity = 9; p.particleVelocityVariation = 4; p.spreadingAngle = 55; p.emittingDirection = SCNVector3(0, 0.6, 1)
-    p.particleSize = 0.16; p.particleSizeVariation = 0.06; p.stretchFactor = 0.06; p.acceleration = SCNVector3(0, -18, 0)
-    p.orientationMode = .billboardViewAligned
+    p.particleSize = 0.22; p.particleSizeVariation = 0.06; p.acceleration = SCNVector3(0, -18, 0)
+    p.particleAngleVariation = 180
     fade(p, nil, [1, 1, 0])
     return p
   }

@@ -15,7 +15,7 @@ final class KartRig {
     root.addChildNode(body); body.addChildNode(inner)
     let bc = SCNBillboardConstraint(); bc.freeAxes = .Y; bb.constraints = [bc]; body.addChildNode(bb); bb.addChildNode(lean)
     frames = front ? [Sprites.racerFront(racer, kart)] : [-1, 0, 1].map { Sprites.racerBack(racer, kart, lean: $0) }
-    sprite = Sprites.plane(frames[front ? 0 : 1], h: 4.6); lean.addChildNode(sprite)
+    sprite = Sprites.plane(frames[front ? 0 : 1], h: front ? 3.3 : 4.4); lean.addChildNode(sprite)
     let sh = SCNNode(geometry: SCNPlane(width: 4.2, height: 2.2)); let shm = SCNMaterial(); shm.lightingModel = .constant; shm.diffuse.contents = Sprites.blob; shm.writesToDepthBuffer = false
     sh.geometry?.materials = [shm]; sh.eulerAngles.x = -.pi / 2; sh.position.y = 0.06; sh.castsShadow = false; root.addChildNode(sh)
     // ống xả: lửa + tia lửa ở bánh sau (toạ độ thân xe: phía sau = +z)
@@ -462,8 +462,8 @@ final class GameWorld: NSObject {
       let boosting = k.boostT > 0 || k.magT > 0
       for f in r.flames { f.birthRate = boosting && !OFF.contains("fx") ? 90 : 0 }
       let lvlCol: [UIColor] = [.white, Art.c(0x9CD8FF), Art.c(0xFFC27A), Art.c(0xE3B2FF)]
-      for s in r.sparks { s.birthRate = k.drift != 0 && !OFF.contains("fx") ? CGFloat(30 + k.level * 70) : 0; s.particleColor = lvlCol[k.level] }
-      r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) && !OFF.contains("fx") ? 26 : 0
+      for s in r.sparks { s.birthRate = k.drift != 0 && !OFF.contains("fx") ? CGFloat(10 + k.level * 18) : 0; s.particleColor = lvlCol[k.level] }
+      r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) && !OFF.contains("fx") ? 9 : 0
       r.smoke.particleColor = off ? Art.c(0xC8B48C, 0.7) : UIColor(white: 1, alpha: 0.45)
       r.shield.isHidden = !k.shield; if k.shield { r.shield.eulerAngles.y = t; let pz = 1 + sin(t * 6) * 0.03; r.shield.scale = SCNVector3(pz, pz, pz) }
       r.magnet.isHidden = k.magT <= 0; if k.magT > 0 { r.magnet.eulerAngles.y = sin(t * 8) * 0.4 }

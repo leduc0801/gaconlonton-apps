@@ -101,22 +101,22 @@ struct PickView: View {
       Picker("", selection: $tab) { Text("Bạn thú").tag(0); Text("Xe kart").tag(1) }.pickerStyle(.segmented).padding(4).background(.white, in: RoundedRectangle(cornerRadius: 12))
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 10) {
-          if tab == 0 { ForEach(RACERS, id: \.key) { r in opt(name: r.name, sub: r.skill, color: Color(hex: r.color), owned: g.save.racers.contains(r.key), price: r.price, on: g.save.racer == r.key) {
+          if tab == 0 { ForEach(RACERS, id: \.key) { r in opt(name: r.name, sub: r.skill, color: Color(hex: r.color), pic: Sprites.fan(r.model), owned: g.save.racers.contains(r.key), price: r.price, on: g.save.racer == r.key) {
             g.save.racers.contains(r.key) ? g.pickRacer(r.key) : g.buy(racer: r.key) } } }
-          else { ForEach(KARTS, id: \.key) { k in opt(name: k.name, sub: "Go-kart", color: Color(hex: k.color), owned: g.save.karts.contains(k.key), price: k.price, on: g.save.kart == k.key) {
+          else { ForEach(KARTS, id: \.key) { k in opt(name: k.name, sub: "Go-kart", color: Color(hex: k.color), pic: Sprites.racerFront(g.save.racer, k.key), owned: g.save.karts.contains(k.key), price: k.price, on: g.save.kart == k.key) {
             g.save.karts.contains(k.key) ? g.pickKart(k.key) : g.buy(kart: k.key) } } }
         }.padding(.vertical, 6)
       }
       Button { g.go(.home) } label: { Text("Xong") }.buttonStyle(ChunkyButton())
     }.padding(.horizontal, 16).padding(.bottom, 12)
   }
-  func opt(name: String, sub: String, color: Color, owned: Bool, price: Int, on: Bool, action: @escaping () -> Void) -> some View {
+  func opt(name: String, sub: String, color: Color, pic: UIImage? = nil, owned: Bool, price: Int, on: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       VStack(spacing: 4) {
-        Circle().fill(color).frame(width: 28, height: 28).overlay(Circle().stroke(.white, lineWidth: 3)).shadow(radius: 2)
+        if let pic { Image(uiImage: pic).resizable().frame(width: 52, height: 52).opacity(owned ? 1 : 0.55) } else { Circle().fill(color).frame(width: 28, height: 28).overlay(Circle().stroke(.white, lineWidth: 3)).shadow(radius: 2) }
         Text(name).font(.system(size: 14, weight: .heavy, design: .rounded)).lineLimit(1)
         Text(owned ? (on ? "Đang chọn" : sub) : "\(price) sao").font(.system(size: 11, weight: .bold, design: .rounded)).opacity(0.65)
-      }.foregroundStyle(Color(hex: 0x1C285A)).frame(width: 108, height: 104)
+      }.foregroundStyle(Color(hex: 0x1C285A)).frame(width: 108, height: 124)
         .background(RoundedRectangle(cornerRadius: 18).fill(.white)).overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? Color(hex: 0x6A5CFF) : .clear, lineWidth: 4))
         .overlay(alignment: .topTrailing) { if !owned { Image(systemName: "lock.fill").padding(8).foregroundStyle(.gray) } }
     }.buttonStyle(.plain)
