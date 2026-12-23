@@ -4,7 +4,7 @@ import SceneKit
 
 enum Art {
   static func img(_ w: Int, _ h: Int, opaque: Bool = false, _ draw: (CGContext, CGSize) -> Void) -> UIImage {
-    let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
+    let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque; f.preferredRange = .standard
     return UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { draw($0.cgContext, CGSize(width: w, height: h)) }
   }
   static func c(_ hex: UInt32, _ a: CGFloat = 1) -> UIColor { UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: a) }

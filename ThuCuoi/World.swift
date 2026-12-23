@@ -52,6 +52,8 @@ final class KartRig {
   }
 }
 
+let OFF = Set((ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").split(separator: ",").map(String.init))
+
 final class GameWorld: NSObject {
   let scene = SCNScene()
   let camNode = SCNNode(), cam = SCNCamera()
@@ -76,7 +78,7 @@ final class GameWorld: NSObject {
     cam.bloomIntensity = 0.9; cam.bloomThreshold = 0.82; cam.bloomBlurRadius = 10
     cam.vignettingIntensity = 0.45; cam.vignettingPower = 0.7
     cam.saturation = 1.22; cam.contrast = 0.1
-    cam.screenSpaceAmbientOcclusionIntensity = 0.7; cam.screenSpaceAmbientOcclusionRadius = 0.6
+    cam.screenSpaceAmbientOcclusionIntensity = OFF.contains("ao") ? 0 : 0.7; cam.screenSpaceAmbientOcclusionRadius = 0.6
     cam.motionBlurIntensity = 0
     camNode.camera = cam; scene.rootNode.addChildNode(camNode)
     speedNode.position = SCNVector3(0, 0, -16); speedNode.eulerAngles.x = 0; speedNode.addParticleSystem(speedLines); camNode.addChildNode(speedNode)
@@ -288,7 +290,7 @@ final class GameWorld: NSObject {
   }
 
   // ---------- hiệu ứng tức thời ----------
-  func burstAt(_ p: SCNVector3, _ ps: SCNParticleSystem) { scene.addParticleSystem(ps, transform: SCNMatrix4MakeTranslation(p.x, p.y, p.z)) }
+  func burstAt(_ p: SCNVector3, _ ps: SCNParticleSystem) { if OFF.contains("fx") { return }; scene.addParticleSystem(ps, transform: SCNMatrix4MakeTranslation(p.x, p.y, p.z)) }
   func shockwave(_ p: SCNVector3, color: UIColor, size: CGFloat = 8, dur: TimeInterval = 0.45) {
     let pl = SCNNode(geometry: SCNPlane(width: 1, height: 1)); let m = SCNMaterial(); m.diffuse.contents = Art.ring; m.emission.contents = color; m.lightingModel = .constant
     m.blendMode = .add; m.writesToDepthBuffer = false; m.isDoubleSided = true; m.multiply.contents = color; pl.geometry?.materials = [m]; pl.castsShadow = false
@@ -374,10 +376,10 @@ final class GameWorld: NSObject {
       r.anim?.play(k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.confT > 0 ? 2 : k.finished ? 1 : 0)
       r.anim?.update(dt)
       let boosting = k.boostT > 0 || k.magT > 0
-      for f in r.flames { f.birthRate = boosting ? 90 : 0 }
+      for f in r.flames { f.birthRate = boosting && !OFF.contains("fx") ? 90 : 0 }
       let lvlCol: [UIColor] = [.white, Art.c(0x4FB4FF), Art.c(0xFF9A2E), Art.c(0xC46BFF)]
-      for s in r.sparks { s.birthRate = k.drift != 0 ? CGFloat(30 + k.level * 70) : 0; s.particleColor = lvlCol[k.level] }
-      r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) ? 26 : 0
+      for s in r.sparks { s.birthRate = k.drift != 0 && !OFF.contains("fx") ? CGFloat(30 + k.level * 70) : 0; s.particleColor = lvlCol[k.level] }
+      r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) && !OFF.contains("fx") ? 26 : 0
       r.smoke.particleColor = off ? Art.c(0xC8B48C, 0.8) : UIColor(white: 1, alpha: 0.7)
       r.shield.isHidden = !k.shield; if k.shield { r.shield.eulerAngles.y = t; let pz = 1 + sin(t * 6) * 0.03; r.shield.scale = SCNVector3(pz, pz, pz) }
       r.magnet.isHidden = k.magT <= 0; if k.magT > 0 { r.magnet.eulerAngles.y = sin(t * 8) * 0.4 }
@@ -452,10 +454,10 @@ final class GameWorld: NSObject {
     let fov: Float = (fast ? 92 : 68 + max(0, P.v - 20) * 0.5) + (P.bigT > 0 ? 6 : 0)
     cam.fieldOfView += CGFloat((fov - Float(cam.fieldOfView)) * min(1, dt * 4))
     let sp = max(0, min(1, (P.v - 26) / 14))
-    cam.motionBlurIntensity = quality >= 2 ? CGFloat(fast ? 0.55 : sp * 0.2) : 0
-    cam.colorFringeStrength = fast ? 1.2 : 0; cam.colorFringeIntensity = fast ? 0.8 : 0
+    cam.motionBlurIntensity = quality >= 2 && !OFF.contains("mb") ? CGFloat(fast ? 0.55 : sp * 0.2) : 0
+    if !OFF.contains("cf") { cam.colorFringeStrength = fast ? 1.2 : 0; cam.colorFringeIntensity = fast ? 0.8 : 0 }
     cam.bloomIntensity = quality >= 1 ? (fast ? 1.4 : 0.9) : 0
-    speedLines.birthRate = CGFloat(sp * 60 + (fast ? 140 : 0))
+    speedLines.birthRate = OFF.contains("sl") ? 0 : CGFloat(sp * 60 + (fast ? 140 : 0))
     // bóng đổ đi theo người chơi
     let pw = tr.worldPos(P.s, P.x)
     sun.position = SCNVector3(pw.x + 20, 40, pw.y + 14)

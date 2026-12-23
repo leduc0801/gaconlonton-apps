@@ -8,9 +8,9 @@ echo "Simulator $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" 
 xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
 xcrun simctl install "$DEV" "$APP"
 mkdir -p shots
-run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không quay)
+run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không quay), tắt tính năng
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
-  SIMCTL_CHILD_THUCUOI_DEMO="$2" xcrun simctl launch --console-pty "$DEV" $BID > "shots/$1.log" 2>&1 &
+  SIMCTL_CHILD_THUCUOI_OFF="${5:-}" SIMCTL_CHILD_THUCUOI_DEMO="$2" xcrun simctl launch --console-pty "$DEV" $BID > "shots/$1.log" 2>&1 &
   LP=$!
   if [ "${4:-0}" != "0" ]; then
     sleep "$3"; xcrun simctl io "$DEV" recordVideo --codec=h264 --force "shots/$1.mp4" & RP=$!
@@ -19,11 +19,10 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
   xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"
   kill $LP 2>/dev/null; true
 }
-run 0_trang_chinh home 8
-run 1_chon_xe pick 7
-run 2_dua race:keo 16 12
-run 3_khong_lo item:giant:keo 12 8
-run 4_lo_xo item:spring:bien 12 6
-run 5_phao_giay item:confetti:nam 12 6
-run 6_bong_nuoc item:balloon:keo 12 6
+run a_tat_mb race:keo 14 0 mb,cf
+run b_tat_fx race:keo 14 0 fx,sl
+run c_tat_ao race:keo 14 0 ao
+run d_tat_het race:keo 14 0 mb,cf,fx,sl,ao
+run e_day_du race:keo 14 0
+mkdir -p shots/crash; cp ~/Library/Logs/DiagnosticReports/*ThuCuoi* shots/crash/ 2>/dev/null || true
 ls -la shots
