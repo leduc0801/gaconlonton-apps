@@ -305,6 +305,55 @@ enum Sprites {
     for (x, col) in [(70.0, 0xFF5C8A), (128.0, 0xFFD21E), (186.0, 0x6EC2FF)] as [(CGFloat, UInt32)] { line(g, [CGPoint(x: x, y: 120), CGPoint(x: 128, y: 250)], INK, 3); ell(g, x, 80, 40, 50, c(col)); ell(g, x - 14, 62, 8, 12, .white, ink: false) }
   } } }
   /// bong bóng vật phẩm: tròn xanh trong, ngôi sao ở giữa
+  static let snowman: UIImage = Art.img(256, 256) { g, _ in
+    ell(g, 128, 196, 64, 56, .white); ell(g, 128, 112, 48, 44, .white)
+    rr(g, CGRect(x: 84, y: 138, width: 88, height: 18), 9, c(0xFF3B5C), lw: 5)
+    rr(g, CGRect(x: 98, y: 40, width: 60, height: 40), 6, c(0x3C3A6A)); rr(g, CGRect(x: 84, y: 72, width: 88, height: 12), 6, c(0x3C3A6A))
+    for sd in [CGFloat(-1), 1] { ell(g, 128 + sd * 16, 104, 6, 8, INK, ink: false); ell(g, 128 + sd * 30, 122, 9, 6, UIColor(red: 1, green: 0.5, blue: 0.6, alpha: 0.7), ink: false)
+      tube(g, [CGPoint(x: 128 + sd * 56, y: 180), CGPoint(x: 128 + sd * 100, y: 150)], c(0x9A6A44), 6) }
+    poly(g, [CGPoint(x: 124, y: 114), CGPoint(x: 124, y: 126), CGPoint(x: 156, y: 122)], c(0xFF8A2E), lw: 4)
+    for y in [184.0, 208.0] as [CGFloat] { ell(g, 128, y, 6, 6, INK, ink: false) }
+  }
+  static let snowPine: UIImage = Art.img(256, 256) { g, _ in
+    rr(g, CGRect(x: 114, y: 200, width: 28, height: 50), 8, c(0xB07A4F))
+    for (k, w) in [(0, 108.0), (1, 86.0), (2, 62.0)] as [(Int, CGFloat)] { let y = 210 - CGFloat(k) * 56
+      poly(g, [CGPoint(x: 128 - w, y: y), CGPoint(x: 128 + w, y: y), CGPoint(x: 128, y: y - 92)], c(0x4FB28A))
+      poly(g, [CGPoint(x: 128 - w * 0.45, y: y - 52), CGPoint(x: 128 + w * 0.45, y: y - 52), CGPoint(x: 128, y: y - 92)], .white, ink: false) }
+    star(g, 128, 30, 18, c(0xFFD21E))
+  }
+  static func gift(_ col: UInt32, _ rib: UInt32) -> UIImage { cached("gift-\(col)") { Art.img(256, 256) { g, _ in
+    rr(g, CGRect(x: 44, y: 110, width: 168, height: 140), 14, c(col)); rr(g, CGRect(x: 34, y: 86, width: 188, height: 40), 12, c(col))
+    rr(g, CGRect(x: 114, y: 86, width: 28, height: 164), 4, c(rib), lw: 5)
+    ell(g, 100, 70, 30, 20, c(rib), lw: 5); ell(g, 156, 70, 30, 20, c(rib), lw: 5); ell(g, 128, 80, 12, 12, c(rib), lw: 5)
+  } } }
+  static let candyCane: UIImage = Art.img(256, 256) { g, _ in
+    tube(g, [CGPoint(x: 150, y: 250), CGPoint(x: 150, y: 70), CGPoint(x: 130, y: 36), CGPoint(x: 96, y: 36), CGPoint(x: 80, y: 64)], .white, 28)
+    for y in stride(from: CGFloat(80), through: 240, by: 36) { line(g, [CGPoint(x: 137, y: y + 10), CGPoint(x: 163, y: y - 6)], c(0xFF3B5C), 10) }
+  }
+  static let sunflower: UIImage = Art.img(256, 256) { g, _ in
+    tube(g, [CGPoint(x: 128, y: 250), CGPoint(x: 128, y: 110)], c(0x5BC86A), 12)
+    ell(g, 92, 196, 32, 14, c(0x5BC86A)); ell(g, 164, 172, 32, 14, c(0x5BC86A))
+    for k in 0..<12 { let a = CGFloat(k) * .pi / 6; ell(g, 128 + cos(a) * 46, 84 + sin(a) * 46, 20, 20, c(0xFFC83C)) }
+    ell(g, 128, 84, 38, 38, c(0x9A5A2E))
+    for sd in [CGFloat(-1), 1] { ell(g, 128 + sd * 12, 78, 5, 7, INK, ink: false) }
+    let p = UIBezierPath(); p.move(to: CGPoint(x: 116, y: 94)); p.addQuadCurve(to: CGPoint(x: 140, y: 94), controlPoint: CGPoint(x: 128, y: 106)); p.lineWidth = 5; INK.setStroke(); p.stroke()
+  }
+  static func tulip(_ col: UInt32) -> UIImage { cached("tulip-\(col)") { Art.img(256, 256) { g, _ in
+    tube(g, [CGPoint(x: 128, y: 250), CGPoint(x: 128, y: 120)], c(0x5BC86A), 10)
+    ell(g, 100, 200, 30, 12, c(0x5BC86A))
+    poly(g, [CGPoint(x: 82, y: 70), CGPoint(x: 104, y: 92), CGPoint(x: 128, y: 56), CGPoint(x: 152, y: 92), CGPoint(x: 174, y: 70), CGPoint(x: 168, y: 120), CGPoint(x: 128, y: 146), CGPoint(x: 88, y: 120)], c(col))
+  } } }
+  static let moon: UIImage = Art.img(256, 256) { g, _ in
+    ell(g, 128, 128, 90, 90, c(0xFFF2B0), lw: 8)
+    for (x, y, r) in [(92.0, 96.0, 14.0), (170.0, 150.0, 18.0), (110.0, 176.0, 10.0)] as [(CGFloat, CGFloat, CGFloat)] { ell(g, x, y, r, r, c(0xF2DE8E), ink: false) }
+    for sd in [CGFloat(-1), 1] { let p = UIBezierPath(); p.move(to: CGPoint(x: 128 + sd * 30 - 12, y: 120)); p.addQuadCurve(to: CGPoint(x: 128 + sd * 30 + 12, y: 120), controlPoint: CGPoint(x: 128 + sd * 30, y: 132)); p.lineWidth = 6; INK.setStroke(); p.stroke()
+      ell(g, 128 + sd * 50, 146, 14, 9, UIColor(red: 1, green: 0.5, blue: 0.6, alpha: 0.7), ink: false) }
+    let m = UIBezierPath(); m.move(to: CGPoint(x: 116, y: 152)); m.addQuadCurve(to: CGPoint(x: 140, y: 152), controlPoint: CGPoint(x: 128, y: 164)); m.lineWidth = 6; INK.setStroke(); m.stroke()
+  }
+  static let glowDot: UIImage = Art.img(64, 64) { g, _ in
+    let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor.white.cgColor, UIColor(white: 1, alpha: 0.5).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0, 0.35, 1])!
+    g.drawRadialGradient(grad, startCenter: CGPoint(x: 32, y: 32), startRadius: 0, endCenter: CGPoint(x: 32, y: 32), endRadius: 32, options: [])
+  }
   static let itemBubble: UIImage = Art.img(256, 256) { g, _ in
     ell(g, 128, 128, 110, 110, UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 0.85))
     star(g, 128, 132, 58, c(0xFFD21E))

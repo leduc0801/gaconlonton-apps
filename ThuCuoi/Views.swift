@@ -137,9 +137,11 @@ struct TracksView: View {
           HStack { VStack(alignment: .leading) { Text(t.name).font(.system(size: 18, weight: .heavy, design: .rounded))
             Text(g.save.best[t.key].map { "Kỷ lục \(fmt($0))" } ?? "Chưa có kỷ lục").font(.system(size: 12, weight: .bold, design: .rounded)).opacity(0.6) }
             Spacer(); if g.save.track == t.key { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color(hex: 0x2ED673)) } }
-          .foregroundStyle(Color(hex: 0x1C285A)).padding(14).background(.white, in: RoundedRectangle(cornerRadius: 18))
+          .foregroundStyle(Color(hex: 0x1C285A)).padding(.horizontal, 14).padding(.vertical, 9).background(.white, in: RoundedRectangle(cornerRadius: 18))
         }.buttonStyle(.plain)
       }
+      HStack { Text("Trời").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(radius: 3)
+        Picker("", selection: Binding(get: { g.save.night }, set: { g.save.night = $0; g.save.store() })) { Text("Ban ngày").tag(false); Text("Ban đêm").tag(true) }.pickerStyle(.segmented).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
       HStack { Text("Số vòng").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(radius: 3)
         Picker("", selection: Binding(get: { g.save.laps }, set: { g.save.laps = $0; g.save.store() })) { ForEach(1...3, id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
       Button { g.startRace(track: g.save.track) } label: { Label("Bắt đầu đua", systemImage: "play.fill") }.buttonStyle(ChunkyButton())

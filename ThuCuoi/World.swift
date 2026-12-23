@@ -69,6 +69,7 @@ final class GameWorld: NSObject {
   private var camPos: SIMD3<Float>? = nil; private var shake: Float = 0; private var roll: Float = 0
   private var balloons: [(SCNNode, Float)] = [], clouds: [SCNNode] = []
   var theme = Art.themes["keo"]!
+  var night = false, wide = false
 
   override init() {
     super.init()
@@ -174,6 +175,7 @@ final class GameWorld: NSObject {
   func build(_ race: Race) {
     reset(); mode = 1; self.race = race
     applyTheme(race.tr.def.key)
+    if night { let sk = Art.nightSky(theme); scene.background.contents = sk; scene.fogColor = Art.c(0x2C2F60); scene.fogStartDistance = 120; scene.fogEndDistance = 460 }
     let tr = race.tr
     // cỏ
     let cx = tr.S.reduce(SIMD2<Float>(0, 0), +) / Float(tr.N)
@@ -204,6 +206,12 @@ final class GameWorld: NSObject {
     case "bien":
       kinds.append((Sprites.palm, 13)); kinds.append((Sprites.watermelon, 5)); kinds.append((Sprites.iceCream, 6)); kinds.append((Sprites.rock, 4))
       kinds.append((Sprites.bush, 4.5)); kinds.append((Sprites.donut, 5)); kinds.append((Sprites.lollipop(0x6EC2FF), 8))
+    case "tuyet":
+      kinds.append((Sprites.snowPine, 13)); kinds.append((Sprites.snowman, 6)); kinds.append((Sprites.gift(0xFF5C8A, 0xFFD21E), 4)); kinds.append((Sprites.candyCane, 7))
+      kinds.append((Sprites.snowPine, 10)); kinds.append((Sprites.gift(0x6EC2FF, 0xFFFFFF), 4)); kinds.append((Sprites.rock, 4))
+    case "hoa":
+      kinds.append((Sprites.sunflower, 9)); kinds.append((Sprites.tulip(0xFF5C8A), 6)); kinds.append((Sprites.tulip(0xFFC83C), 6)); kinds.append((Sprites.flower, 6))
+      kinds.append((Sprites.roundTree(0x6CD47A), 12)); kinds.append((Sprites.bush, 4.5)); kinds.append((Sprites.tulip(0xB99BFF), 6)); kinds.append((Sprites.lollipop(0xFF7FB0), 9))
     case "nam":
       kinds.append((Sprites.mushroom, 9)); kinds.append((Sprites.pine(0x5BC86A), 13)); kinds.append((Sprites.roundTree(0x6CD47A), 12)); kinds.append((Sprites.pumpkin, 5))
       kinds.append((Sprites.rock, 4)); kinds.append((Sprites.bush, 4.5)); kinds.append((Sprites.flower, 6))
@@ -245,8 +253,9 @@ final class GameWorld: NSObject {
     addBalloons(center: tr.sample(0).p, radius: 18, n: 10)
     for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { addBalloons(center: tr.worldPos(q + 30, FENCE + 6), radius: 4, n: 4) }
     // xe
-    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); if STYLE_TOON { Ink.add(r.root, 0.03) }; level.addChildNode(r.root); return r }
+    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); r.root.name = "rig"; level.addChildNode(r.root); return r }
     Ink.style(level)
+    if night { addFairyLights(tr); Night.tint(level, 1) }
     // bong bóng vật phẩm
     for _ in race.bubbles {
       let g = SCNNode()
@@ -265,10 +274,29 @@ final class GameWorld: NSObject {
 
   /// Mặt trời cười to trên trời, luôn quay về phía camera
   private func addSun(center: SIMD2<Float>) {
-    let pl = SCNNode(geometry: SCNPlane(width: 90, height: 90)); let m = SCNMaterial(); m.diffuse.contents = Art.sunFace; m.lightingModel = .constant
+    let pl = SCNNode(geometry: SCNPlane(width: 90, height: 90)); let m = SCNMaterial(); m.diffuse.contents = night ? Sprites.moon : Art.sunFace; m.lightingModel = .constant
     m.writesToDepthBuffer = false; m.isDoubleSided = true; pl.geometry?.materials = [m]; pl.constraints = [SCNBillboardConstraint()]; pl.castsShadow = false
-    pl.position = SCNVector3(center.x - 220, 150, center.y - 340); pl.renderingOrder = -5; level.addChildNode(pl)
+    pl.position = SCNVector3(center.x - 220, 150, center.y - 340); pl.renderingOrder = -5; pl.name = "glow"; level.addChildNode(pl)
     let pl2 = pl.clone(); pl2.position = SCNVector3(center.x + 260, 140, center.y + 320); level.addChildNode(pl2)
+  }
+  /// Đèn dây lấp lánh hai bên đường (chỉ ban đêm)
+  private func addFairyLights(_ tr: Track) {
+    let cols: [UInt32] = [0xFFE066, 0xFF8FC0, 0x7FD4FF, 0x9CF0A0, 0xD0A8FF]
+    let groups = cols.map { _ in SCNNode() }
+    var s: Float = 0; var k = 0
+    while s < tr.L {
+      for side in [Float(-1), 1] {
+        let p = tr.worldPos(s, side * (ROAD_W + 2.4)), q = tr.sample(s)
+        let d = SCNNode(geometry: SCNPlane(width: 0.9, height: 0.9)); d.position = SCNVector3(p.x, 2.6 + sin(s * 0.8) * 0.3, p.y); d.eulerAngles.y = atan2(-q.t.x, -q.t.y)
+        groups[k % cols.count].addChildNode(d); k += 1
+      }
+      s += 3.5
+    }
+    for (i, gnode) in groups.enumerated() {
+      let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = Sprites.glowDot; m.multiply.contents = Art.c(cols[i]); m.blendMode = .add; m.writesToDepthBuffer = false; m.isDoubleSided = true
+      gnode.enumerateChildNodes { n, _ in n.geometry?.materials = [m] }
+      let f = gnode.flattenedClone(); f.name = "glow"; f.castsShadow = false; level.addChildNode(f)
+    }
   }
   /// Dây sao giăng ngang đường: cột hai bên, dây võng, sao màu treo
   private func starGarlands(_ tr: Track) -> SCNNode {
@@ -292,23 +320,23 @@ final class GameWorld: NSObject {
       }
       holder.addChildNode(g); k += 1; s += tr.L / 11
     }
-    let f = holder.flattenedClone(); f.castsShadow = false; return f
+    let f = holder.flattenedClone(); f.castsShadow = false; f.name = "glow"; return f
   }
   /// Khán giả thú cổ vũ trên khán đài nhỏ hai bên đường: mỗi bạn là một khối gộp, nhún nhảy bằng action
   private func addCrowds(_ tr: Track) {
     let keys = RACERS.map(\.model); var k = 0
-    let spots: [Float] = [30, tr.L * 0.3, tr.L * 0.55, tr.L * 0.8]
+    let spots: [Float] = [30] + stride(from: tr.L * 0.12, to: tr.L * 0.95, by: tr.L * 0.1).map { $0 }
     let lean = quality >= 1
     for (si, s0) in spots.enumerated() {
       for sd in [Float(-1), 1] where si == 0 || (si % 2 == 1 ? sd > 0 : sd < 0) {
         let q = tr.sample(s0), ang = atan2(-q.t.x, -q.t.y), off = sd * (FENCE + 5.5)
-        let stand = SCNNode(); let c = tr.worldPos(s0, off); stand.position = SCNVector3(c.x, 0, c.y); stand.eulerAngles.y = ang + (sd < 0 ? .pi / 2 : -.pi / 2)
+        let stand = SCNNode(); stand.name = "crowd"; let c = tr.worldPos(s0, off); stand.position = SCNVector3(c.x, 0, c.y); stand.eulerAngles.y = ang + (sd < 0 ? .pi / 2 : -.pi / 2)
         let steps = SCNNode()
         for row in 0..<2 { let b = SCNNode(geometry: SCNBox(width: 15, height: CGFloat(0.9 + Float(row) * 0.9), length: 2.4, chamferRadius: 0.4))
           b.geometry?.materials = [colorMat(row == 0 ? 0xFFFFFF : [0xFFB3CF, 0xB8E2FF, 0xFFE59A][si % 3])]
           b.position = SCNVector3(0, (0.9 + Float(row) * 0.9) / 2, -Float(row) * 2.4); steps.addChildNode(b) }
         let fl = steps.flattenedClone(); fl.castsShadow = lean; stand.addChildNode(fl)
-        let per = lean ? 4 : 3
+        let per = lean ? (si == 0 ? 6 : 5) : 3
         for row in 0..<2 { for i in 0..<per {
           let one = Sprites.plane(Sprites.fan(keys[k % keys.count]), h: 3.2); k += 1; let fbc = SCNBillboardConstraint(); fbc.freeAxes = .Y; one.constraints = [fbc]
           let fan = SCNNode(); fan.addChildNode(one)
@@ -534,7 +562,7 @@ final class GameWorld: NSObject {
     camNode.look(at: SCNVector3(ahead.p.x + ahead.n.x * P.x * 0.6, 1.4, ahead.p.y + ahead.n.y * P.x * 0.6))
     roll += ((P.drift != 0 ? -P.drift * 0.03 : -P.steer * 0.01) - roll) * min(1, dt * 4)
     eye.eulerAngles = SCNVector3(0, 0, roll)
-    let fov: Float = (fast ? 80 : 66 + max(0, P.v - 20) * 0.35) + (P.bigT > 0 ? 6 : 0)
+    let fov: Float = ((fast ? 80 : 66 + max(0, P.v - 20) * 0.35) + (P.bigT > 0 ? 6 : 0)) * (wide ? 0.66 : 1)
     cam.fieldOfView += CGFloat((fov - Float(cam.fieldOfView)) * min(1, dt * 4))
     let sp = max(0, min(1, (P.v - 26) / 14))
     cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
@@ -585,5 +613,21 @@ enum Ink {
         m.lightingModel = STYLE_FLAT ? .constant : .lambert
       }
     }
+  }
+}
+
+
+/// Ban đêm: phủ màu xanh tím lên cảnh; thú, xe, khán giả sáng hơn; đèn và trăng giữ nguyên
+enum Night {
+  static func tint(_ n: SCNNode, _ level: Int) {
+    var lv = level
+    if n.name == "glow" { return }
+    if n.name == "rig" || n.name == "crowd" { lv = 2 }
+    if let g = n.geometry {
+      for m in g.materials where m.blendMode != .add {
+        m.multiply.contents = lv == 2 ? UIColor(red: 0.86, green: 0.86, blue: 1, alpha: 1) : UIColor(red: 0.5, green: 0.52, blue: 0.82, alpha: 1)
+      }
+    }
+    for c in n.childNodes { tint(c, lv) }
   }
 }

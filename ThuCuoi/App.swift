@@ -5,8 +5,23 @@ import SceneKit
 import AVFoundation
 import CoreMotion
 
+final class AppDelegate: NSObject, UIApplicationDelegate {
+  static var mask: UIInterfaceOrientationMask = .portrait
+  func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { AppDelegate.mask }
+}
+enum Orient {
+  /// màn đua nằm ngang (cầm như vô lăng), các màn khác dựng đứng
+  static func set(landscape: Bool) {
+    AppDelegate.mask = landscape ? .landscape : .portrait
+    guard let ws = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+    ws.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+    ws.requestGeometryUpdate(.iOS(interfaceOrientations: landscape ? .landscape : .portrait)) { _ in }
+  }
+}
+
 @main
 struct ThuCuoiApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
   @StateObject private var g = Game()
   var body: some Scene { WindowGroup { RootView().environmentObject(g).statusBarHidden(true).persistentSystemOverlays(.hidden) } }
 }
@@ -19,6 +34,8 @@ struct Save: Codable {
   var best: [String: Float] = [:]
   var sound = true
   var tiltOn: Bool? = nil
+  var nightOn: Bool? = nil
+  var night: Bool { get { nightOn ?? false } set { nightOn = newValue } }
   var tilt: Bool { get { tiltOn ?? true } set { tiltOn = newValue } }
   static func load() -> Save { (UserDefaults.standard.data(forKey: "tck-save2")).flatMap { try? JSONDecoder().decode(Save.self, from: $0) } ?? Save() }
   func store() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: "tck-save2") } }
@@ -30,7 +47,9 @@ struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item:
 
 final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   enum Screen { case home, pick, tracks, race, result }
-  @Published var screen: Screen = .home
+  @Published var screen: Screen = .home { didSet { if (screen == .race) != (oldValue == .race) { Orient.set(landscape: screen == .race) } } }
+  var uiOrient = 0 // 0 dọc, 1 ngang (nút home bên phải), 2 ngang (nút home bên trái)
+  private var tiltBase: Float? = nil
   @Published var save = Save.load()
   @Published var hud = HUD()
   @Published var pops: [Pop] = []
@@ -65,7 +84,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     } else if demo == "pick" { screen = .pick } else if demo == "tracks" { screen = .tracks }
     else if demo == "critters" { world.lineup(); bare = true }
   }
-  private var demoTrack: String { for t in ["bien", "nam"] where demo.contains(t) { return t }; return "keo" }
+  private var demoTrack: String { for t in ["bien", "nam", "tuyet", "hoa"] where demo.contains(t) { return t }; return "keo" }
 
   // ---------- điều khiển màn ----------
   func go(_ s: Screen) {
@@ -81,6 +100,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   func startRace(track: String) {
     save.track = track; save.store()
     let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : 3)
+    world.night = demo.isEmpty ? save.night : demo.contains("night"); tiltBase = nil
     withWorld { race = r; world.build(r) }; makeMap(r.tr); hud = HUD(); hud.laps = r.laps; pops = []; banner = ""; paused = false
     screen = .race; last = 0; lastCount = 99
   }
@@ -102,8 +122,10 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       var input = Input()
       input.steer = (steerR ? 1 : 0) - (steerL ? 1 : 0)
       if input.steer == 0, let gm = motion.deviceMotion {
-        // nghiêng máy trái/phải để lái: vùng chết nhỏ, nghiêng ~25° là bẻ hết lái
-        let gx = Float(gm.gravity.x); tiltX += (gx - tiltX) * min(1, dt * 14)
+        // xoay máy như vô lăng; lúc đếm ngược tự lấy tư thế đang cầm làm vị trí cân bằng
+        let raw: Float = uiOrient == 1 ? -Float(gm.gravity.y) : uiOrient == 2 ? Float(gm.gravity.y) : Float(gm.gravity.x)
+        if r.state == .count || tiltBase == nil { tiltBase = (tiltBase ?? raw) + (raw - (tiltBase ?? raw)) * min(1, dt * 3) }
+        let gx = raw - (tiltBase ?? 0); tiltX += (gx - tiltX) * min(1, dt * 14)
         let a = abs(tiltX) < 0.04 ? 0 : (abs(tiltX) - 0.04) * 2.6
         input.steer = max(-1, min(1, tiltX < 0 ? -a : a))
       }
@@ -117,6 +139,8 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     let st = r.state
     let snapshot = makeHUD(r)
     DispatchQueue.main.async {
+      if let ws = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+        let o = ws.interfaceOrientation; self.uiOrient = o == .landscapeRight ? 1 : o == .landscapeLeft ? 2 : 0; self.world.wide = o.isLandscape }
       self.onEvents(evs, r)
       if self.hudT > 0.06 { self.hud = snapshot; self.hudT = 0 }
       if st == .over && self.screen == .race { self.finishRace() }

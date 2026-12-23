@@ -13,6 +13,8 @@ enum Art {
   static let themes: [String: Theme] = [
     "keo": Theme(skyTop: 0x5DB8FF, skyMid: 0x9ED6FF, skyBot: 0xEAF8FF, grass1: 0xA6EB8E, grass2: 0x96E07E, road: 0xA99BEA, roadLine: 0xFFFFFF, curbA: 0xFF8FB6, curbB: 0xFFFFFF, hill: 0x8EDB8A, fog: 0xE4F5FF),
     "bien": Theme(skyTop: 0x4FC3FF, skyMid: 0x9BE2FF, skyBot: 0xF2FCFF, grass1: 0xFFEDB0, grass2: 0xFFE39A, road: 0x94AFF0, roadLine: 0xFFFFFF, curbA: 0x6EC2FF, curbB: 0xFFFFFF, hill: 0x7FDCE0, fog: 0xEDFAFF),
+    "tuyet": Theme(skyTop: 0x6CC4FF, skyMid: 0xB4E2FF, skyBot: 0xF4FBFF, grass1: 0xF6FBFF, grass2: 0xE6F1FF, road: 0x9DB8F2, roadLine: 0xFFFFFF, curbA: 0xFF6B8A, curbB: 0xFFFFFF, hill: 0xDDEBFF, fog: 0xF2F8FF),
+    "hoa": Theme(skyTop: 0x58C0FF, skyMid: 0xA8DEFF, skyBot: 0xFFF6E0, grass1: 0xB4EE8A, grass2: 0xA2E276, road: 0xE8A6C4, roadLine: 0xFFFFFF, curbA: 0xFFC83C, curbB: 0xFFFFFF, hill: 0x9BE08A, fog: 0xFFF4E8),
     "nam": Theme(skyTop: 0x9A90FF, skyMid: 0xC7BEFF, skyBot: 0xFFEEF7, grass1: 0x8FDB8E, grass2: 0x80D07F, road: 0xD2A88E, roadLine: 0xFFF8E6, curbA: 0xFF8C8C, curbB: 0xFFF8E6, hill: 0x77C98A, fog: 0xF5EBFF),
   ]
 
@@ -25,6 +27,17 @@ enum Art {
       let sun = CGPoint(x: s.width * 0.62, y: s.height * 0.22)
       let sg = CGGradient(colorsSpace: cs, colors: [UIColor(white: 1, alpha: 1).cgColor, c(0xFFF4C8, 0.55).cgColor, c(0xFFF4C8, 0).cgColor] as CFArray, locations: [0, 0.12, 1])!
       g.drawRadialGradient(sg, startCenter: sun, startRadius: 0, endCenter: sun, endRadius: 120, options: [])
+    }
+  }
+  /// Trời đêm: xanh tím thẫm, sao lấp lánh
+  static func nightSky(_ t: Theme) -> UIImage {
+    img(1024, 512, opaque: true) { g, s in
+      let cs = CGColorSpaceCreateDeviceRGB()
+      let grad = CGGradient(colorsSpace: cs, colors: [c(0x141A44).cgColor, c(0x2C2F78).cgColor, c(0x5A4FA8).cgColor, c(0x3A3570).cgColor, c(0x2A3A4A).cgColor] as CFArray, locations: [0, 0.3, 0.49, 0.5, 1])!
+      g.drawLinearGradient(grad, start: .zero, end: CGPoint(x: 0, y: s.height), options: [])
+      var r = SystemRandomNumberGenerator()
+      for _ in 0..<260 { let x = CGFloat.random(in: 0..<1024, using: &r), y = CGFloat.random(in: 0..<240, using: &r), z = CGFloat.random(in: 1...3.2, using: &r)
+        UIColor(white: 1, alpha: CGFloat.random(in: 0.5...1, using: &r)).setFill(); g.fillEllipse(in: CGRect(x: x, y: y, width: z, height: z)) }
     }
   }
   static func grass(_ t: Theme) -> UIImage {

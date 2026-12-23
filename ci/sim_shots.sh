@@ -20,14 +20,14 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
   kill $LP 2>/dev/null; true
 }
 run 0_trang_chinh home 7
-run 1_chon_thu pick 7
+run 1_duong_dua tracks 6
 run 2a_xuat_phat race:keo 4
 run 2_dua race:keo 12 10
-run 2b_rung_nam race:nam 14
-run 2c_bien race:bien 14
-run 4_khong_lo item:giant:keo 11
-run 7_turbo item:turbo:keo 10
-run 8_ban_nuoc item:balloon:bien 11
+run 2b_tuyet race:tuyet 12
+run 2c_hoa race:hoa 12
+run 2d_dem race:keo:night 12 8
+run 2e_dem_nam race:nam:night 12
+run 7_turbo item:turbo:bien 10
 mkdir -p shots/crash; cp ~/Library/Logs/DiagnosticReports/*ThuCuoi* shots/crash/ 2>/dev/null || true
 # bảng 15 bạn thú
 ls -la shots
