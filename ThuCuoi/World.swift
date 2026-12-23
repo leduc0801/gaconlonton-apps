@@ -56,7 +56,7 @@ let OFF = Set((ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").split(s
 
 final class GameWorld: NSObject {
   let scene = SCNScene()
-  let camNode = SCNNode(), cam = SCNCamera()
+  let camNode = SCNNode(), eye = SCNNode(), cam = SCNCamera()
   let sun = SCNNode()
   var race: Race?
   var rigs: [KartRig] = []
@@ -80,8 +80,8 @@ final class GameWorld: NSObject {
     cam.saturation = 1.22; cam.contrast = 0.1
     cam.screenSpaceAmbientOcclusionIntensity = OFF.contains("ao") ? 0 : 0.7; cam.screenSpaceAmbientOcclusionRadius = 0.6
     cam.motionBlurIntensity = 0
-    camNode.camera = cam; scene.rootNode.addChildNode(camNode)
-    speedNode.position = SCNVector3(0, 0, -16); speedNode.eulerAngles.x = 0; speedNode.addParticleSystem(speedLines); camNode.addChildNode(speedNode)
+    eye.camera = cam; camNode.addChildNode(eye); scene.rootNode.addChildNode(camNode)
+    speedNode.position = SCNVector3(0, 0, -16); speedNode.eulerAngles.x = 0; speedNode.addParticleSystem(speedLines); eye.addChildNode(speedNode)
     let sl = SCNLight(); sl.type = .directional; sl.intensity = 1900; sl.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
     sl.castsShadow = true; sl.shadowMode = .forward; sl.shadowMapSize = CGSize(width: 2048, height: 2048); sl.shadowSampleCount = 8; sl.shadowRadius = 2.5
     sl.shadowColor = UIColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 0.45); sl.orthographicScale = 34; sl.automaticallyAdjustsShadowProjection = false
@@ -137,7 +137,7 @@ final class GameWorld: NSObject {
     addClouds(center: SIMD2(0, 60), n: 8, r: 80)
     let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; level.addChildNode(rig.root); showRig = rig
     cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
-    camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
+    eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
     sun.position = SCNVector3(0, 0, 0); sun.light?.orthographicScale = 14
   }
 
@@ -450,7 +450,7 @@ final class GameWorld: NSObject {
     camNode.position = SCNVector3(cp.x, cp.y, cp.z)
     camNode.look(at: SCNVector3(ahead.p.x + ahead.n.x * P.x * 0.6, 1.4, ahead.p.y + ahead.n.y * P.x * 0.6))
     roll += ((P.drift != 0 ? -P.drift * 0.07 : -P.steer * 0.025) - roll) * min(1, dt * 5)
-    camNode.eulerAngles.z += roll
+    eye.eulerAngles = SCNVector3(0, 0, roll)
     let fov: Float = (fast ? 92 : 68 + max(0, P.v - 20) * 0.5) + (P.bigT > 0 ? 6 : 0)
     cam.fieldOfView += CGFloat((fov - Float(cam.fieldOfView)) * min(1, dt * 4))
     let sp = max(0, min(1, (P.v - 26) / 14))

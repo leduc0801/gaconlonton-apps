@@ -6,7 +6,7 @@ struct SceneHost: UIViewRepresentable {
   @EnvironmentObject var g: Game
   func makeUIView(context: Context) -> SCNView {
     let v = SCNView(frame: .zero, options: [SCNView.Option.preferredRenderingAPI.rawValue: SCNRenderingAPI.metal.rawValue])
-    v.scene = g.world.scene; v.pointOfView = g.world.camNode; v.delegate = g
+    v.scene = g.world.scene; v.pointOfView = g.world.eye; v.delegate = g
     v.antialiasingMode = .multisampling4X; v.isPlaying = true; v.rendersContinuously = true
     v.preferredFramesPerSecond = 60; v.backgroundColor = .black; v.isJitteringEnabled = false
     g.view = v
