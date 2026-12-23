@@ -199,9 +199,18 @@ final class GameWorld: NSObject {
     level.addChildNode(gate)
     // cảnh vật hai bên: gộp để ít lệnh vẽ
     // cảnh vật 2D hai bên: tấm hình đứng quay về hướng xe tới, gộp theo từng hình để ít lệnh vẽ
-    let kinds: [(UIImage, CGFloat)] = race.tr.def.key == "bien" ? [(Sprites.palm, 13), (Sprites.watermelon, 5), (Sprites.iceCream, 6), (Sprites.rock, 4), (Sprites.bush, 4.5), (Sprites.donut, 5), (Sprites.lollipop(0x6EC2FF), 8)]
-      : race.tr.def.key == "nam" ? [(Sprites.mushroom, 9), (Sprites.pine(0x5BC86A), 13), (Sprites.roundTree(0x6CD47A), 12), (Sprites.pumpkin, 5), (Sprites.rock, 4), (Sprites.bush, 4.5), (Sprites.flower, 6)]
-      : [(Sprites.donut, 6), (Sprites.cupcake, 6), (Sprites.iceCream, 7), (Sprites.lollipop(0xFF7FB0), 10), (Sprites.roundTree(0x6CD47A), 12), (Sprites.bush, 4.5), (Sprites.flower, 6), (Sprites.carrot, 6), (Sprites.lollipop(0xFFD21E), 9)]
+    var kinds: [(UIImage, CGFloat)] = []
+    switch race.tr.def.key {
+    case "bien":
+      kinds.append((Sprites.palm, 13)); kinds.append((Sprites.watermelon, 5)); kinds.append((Sprites.iceCream, 6)); kinds.append((Sprites.rock, 4))
+      kinds.append((Sprites.bush, 4.5)); kinds.append((Sprites.donut, 5)); kinds.append((Sprites.lollipop(0x6EC2FF), 8))
+    case "nam":
+      kinds.append((Sprites.mushroom, 9)); kinds.append((Sprites.pine(0x5BC86A), 13)); kinds.append((Sprites.roundTree(0x6CD47A), 12)); kinds.append((Sprites.pumpkin, 5))
+      kinds.append((Sprites.rock, 4)); kinds.append((Sprites.bush, 4.5)); kinds.append((Sprites.flower, 6))
+    default:
+      kinds.append((Sprites.donut, 6)); kinds.append((Sprites.cupcake, 6)); kinds.append((Sprites.iceCream, 7)); kinds.append((Sprites.lollipop(0xFF7FB0), 10))
+      kinds.append((Sprites.roundTree(0x6CD47A), 12)); kinds.append((Sprites.bush, 4.5)); kinds.append((Sprites.flower, 6)); kinds.append((Sprites.carrot, 6)); kinds.append((Sprites.lollipop(0xFFD21E), 9))
+    }
     var groups = kinds.map { _ in SCNNode() }
     var i = 0
     var s: Float = 5
@@ -212,7 +221,9 @@ final class GameWorld: NSObject {
         let side: Float = sd > 0 ? 1 : -1
         let off: Float = abs(sd) == 1 ? FENCE + 3 + Float((i * 13) % 5) : FENCE + 13 + Float((i * 11) % 12)
         let ss = s + (abs(sd) == 2 ? 4 : 0), p = tr.worldPos(ss, side * off), q = tr.sample(ss)
-        let h = kinds[ki].1 * (abs(sd) == 2 ? 1.45 : 1) * CGFloat(0.85 + Float((i * 7) % 5) * 0.08)
+        let hm: CGFloat = abs(sd) == 2 ? 1.45 : 1
+        let jit = CGFloat(0.85 + Float((i * 7) % 5) * 0.08)
+        let h: CGFloat = kinds[ki].1 * hm * jit
         let m = Sprites.plane(kinds[ki].0, h: h); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = atan2(-q.t.x, -q.t.y) + side * 0.35
         groups[ki].addChildNode(m)
       }
