@@ -199,9 +199,18 @@ struct ItemIcon: View { let item: Item
   var body: some View {
     let (sym, col): (String, UInt32) = {
       switch item {
-      case .turbo: ("flame.fill", 0xFF8C1A); case .balloon: ("drop.fill", 0x3C9CFF); case .jelly: ("circle.hexagongrid.fill", 0x3CD070); case .shield: ("shield.lefthalf.filled", 0x5AAAFF)
-      case .rain: ("cloud.rain.fill", 0x7A86B4); case .spring: ("arrow.up.and.down.and.sparkles", 0xFF4F8B); case .magnet: ("magnet", 0xFF4646); case .giant: ("arrow.up.left.and.arrow.down.right", 0xFFB400)
-      case .snail: ("tortoise.fill", 0x2ED673); case .confetti: ("party.popper.fill", 0x9B5CFF) } }()
+      case .turbo: return ("flame.fill", 0xFF8C1A)
+      case .balloon: return ("drop.fill", 0x3C9CFF)
+      case .jelly: return ("circle.hexagongrid.fill", 0x3CD070)
+      case .shield: return ("shield.lefthalf.filled", 0x5AAAFF)
+      case .rain: return ("cloud.rain.fill", 0x7A86B4)
+      case .spring: return ("arrow.up.and.down.and.sparkles", 0xFF4F8B)
+      case .magnet: return ("magnet", 0xFF4646)
+      case .giant: return ("arrow.up.left.and.arrow.down.right", 0xFFB400)
+      case .snail: return ("tortoise.fill", 0x2ED673)
+      case .confetti: return ("party.popper.fill", 0x9B5CFF)
+      }
+    }()
     Image(systemName: sym).resizable().scaledToFit().foregroundStyle(Color(hex: col)).shadow(color: .black.opacity(0.2), radius: 2, y: 2)
   } }
 

@@ -28,9 +28,20 @@ let KARTS: [KartDef] = [
   KartDef(key: "dao", name: "Kart Đào", price: 350, model: "kart_a", color: 0xFFB48C),
 ]
 enum Item: String, CaseIterable { case turbo, balloon, jelly, shield, rain, spring, magnet, giant, snail, confetti
-  var name: String { switch self {
-    case .turbo: "Cà rốt Turbo"; case .balloon: "Bóng nước"; case .jelly: "Kẹo dẻo dính"; case .shield: "Khiên bong bóng"; case .rain: "Mây mưa"
-    case .spring: "Lò xo nhảy"; case .magnet: "Nam châm kẹo"; case .giant: "Bánh phồng to"; case .snail: "Ốc sên chậm"; case .confetti: "Pháo giấy" } }
+  var name: String {
+    switch self {
+    case .turbo: return "Cà rốt Turbo"
+    case .balloon: return "Bóng nước"
+    case .jelly: return "Kẹo dẻo dính"
+    case .shield: return "Khiên bong bóng"
+    case .rain: return "Mây mưa"
+    case .spring: return "Lò xo nhảy"
+    case .magnet: return "Nam châm kẹo"
+    case .giant: return "Bánh phồng to"
+    case .snail: return "Ốc sên chậm"
+    case .confetti: return "Pháo giấy"
+    }
+  }
 }
 let TRACKS: [TrackDef] = [
   TrackDef(key: "keo", name: "Đồi Kẹo", pts: [[0, 0], [90, -6], [150, 30], [160, 100], [110, 150], [40, 140], [10, 190], [-60, 200], [-120, 150], [-110, 70], [-60, 20]]),
@@ -95,7 +106,7 @@ final class Track {
 let VMAX: Float = 38, CENT: Float = 0.34, STEER: Float = 17
 
 struct RNG { var s: UInt64 = 1
-  mutating func next() -> Float { s = (s &* 16807) % 2147483647; return Float(s - 1) / 2147483646 } }
+  mutating func next() -> Float { s = (s &* 16807) % 2147483647; return Float(Double(s - 1) / 2147483646) } }
 
 struct RaceEvent { let type: String; let id: Int; var item: Item? = nil; var level = 0; var place = 0; var by = -1; var target = -1; var lap = 0; var start = false }
 

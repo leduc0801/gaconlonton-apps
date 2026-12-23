@@ -7,13 +7,15 @@ final class KartRig {
   var wheels: [SCNNode] = []; var anim: MorphAnimator?
   let sparks = [FX.driftSparks(), FX.driftSparks()], smoke = FX.smoke(), flames = [FX.flame(), FX.flame()]
   let flameNodes = [SCNNode(), SCNNode()], sparkNodes = [SCNNode(), SCNNode()], smokeNode = SCNNode()
-  let shield: SCNNode, magnet: SCNNode, rainCloud: SCNNode, stars = SCNNode()
+  let shield = SCNNode(), magnet = SCNNode(), rainCloud = SCNNode(), stars = SCNNode()
   var scl: Float = 1
   init(racer: String, kart: String, shadow: Bool) {
     root.addChildNode(body); body.addChildNode(inner)
     inner.eulerAngles.y = .pi; inner.scale = SCNVector3(2.2, 2.2, 2.2)
     let km = ModelLib.shared.node(kartDef(kart).model); inner.addChildNode(km)
-    km.enumerateChildNodes { n, _ in if n.name?.hasPrefix("wheel") == true { self.wheels.append(n) } }
+    var ws: [SCNNode] = []
+    km.enumerateChildNodes { n, _ in if n.name?.hasPrefix("wheel") == true { ws.append(n) } }
+    wheels = ws
     let r = racerDef(racer)
     let an = ModelLib.shared.node(r.model)
     let s: Float = 1.15
@@ -31,14 +33,12 @@ final class KartRig {
     let sm = SCNMaterial(); sm.lightingModel = .constant; sm.diffuse.contents = UIColor(red: 0.55, green: 0.85, blue: 1, alpha: 1)
     sm.transparent.contents = UIColor(white: 1, alpha: 0.35); sm.fresnelExponent = 2.2; sm.emission.contents = UIColor(red: 0.3, green: 0.7, blue: 1, alpha: 1)
     sm.blendMode = .add; sm.writesToDepthBuffer = false; sm.isDoubleSided = false; sg.materials = [sm]
-    shield = SCNNode(geometry: sg); shield.position = SCNVector3(0, 1.1, 0); shield.isHidden = true; shield.castsShadow = false; root.addChildNode(shield)
+    shield.geometry = sg; shield.position = SCNVector3(0, 1.1, 0); shield.isHidden = true; shield.castsShadow = false; root.addChildNode(shield)
     // nam châm trên đầu
-    magnet = SCNNode()
     let tor = SCNTorus(ringRadius: 0.55, pipeRadius: 0.17); let mm = SCNMaterial(); mm.diffuse.contents = Art.c(0xFF4646); mm.emission.contents = Art.c(0x661010); mm.lightingModel = .physicallyBased; mm.roughness.contents = 0.3; tor.materials = [mm]
     let tn = SCNNode(geometry: tor); tn.eulerAngles.x = .pi / 2; magnet.addChildNode(tn)
     magnet.position = SCNVector3(0, 3.7, 0); magnet.isHidden = true; root.addChildNode(magnet)
     // mây mưa riêng
-    rainCloud = SCNNode()
     for (dx, dy, rr) in [(-0.9, 0.0, 0.8), (0.0, 0.3, 1.05), (0.9, 0.0, 0.8), (0.0, -0.2, 0.85)] as [(Float, Float, CGFloat)] {
       let c = SCNNode(geometry: SCNSphere(radius: rr)); c.geometry?.firstMaterial?.diffuse.contents = Art.c(0x8E97BE); c.position = SCNVector3(dx, dy, 0); rainCloud.addChildNode(c) }
     let rain = FX.base(Art.drop, Art.c(0x5AB4FF), additive: false); rain.birthRate = 40; rain.particleLifeSpan = 0.5; rain.particleVelocity = 9; rain.emittingDirection = SCNVector3(0, -1, 0)
@@ -197,7 +197,10 @@ final class GameWorld: NSObject {
         let side: Float = sd > 0 ? 1 : -1
         let off: Float = abs(sd) == 1 ? FENCE + 3 + Float((i * 13) % 5) : FENCE + 13 + Float((i * 11) % 12)
         let p = tr.worldPos(s + (abs(sd) == 2 ? 4 : 0), side * off)
-        let sc = (scaleOf[n] ?? 6) * (abs(sd) == 2 ? 1.9 : 1.35) * (0.85 + Float((i * 7) % 5) * 0.08)
+        let base: Float = scaleOf[n] ?? 6
+        let mul: Float = abs(sd) == 2 ? 1.9 : 1.35
+        let jit: Float = 0.85 + Float((i * 7) % 5) * 0.08
+        let sc: Float = base * mul * jit
         let m = ModelLib.shared.node(n); m.scale = SCNVector3(sc, sc, sc); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = Float(i) * 1.7
         deco.addChildNode(m)
       }

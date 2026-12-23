@@ -1,5 +1,6 @@
 // Thú Cười Kart Racing — app iOS (SwiftUI + SceneKit). Đồ hoạ 3D native, không dùng web.
 import SwiftUI
+import UIKit
 import SceneKit
 import AVFoundation
 
@@ -187,11 +188,12 @@ extension Color { init(hex: UInt32) { self.init(red: Double((hex >> 16) & 255) /
 // ---------- âm thanh tổng hợp (không cần file) ----------
 final class Sfx {
   enum S: CaseIterable { case beep, go, pick, boost, hit, boing, lap, win, spring, magnet, giant, snail, confetti }
-  private let eng = AVAudioEngine(), players: [AVAudioPlayerNode], hum = AVAudioPlayerNode(), vari = AVAudioUnitVarispeed()
+  private let eng = AVAudioEngine()
+  private let players: [AVAudioPlayerNode] = (0..<6).map { _ in AVAudioPlayerNode() }
+  private let hum = AVAudioPlayerNode(), vari = AVAudioUnitVarispeed()
   private var bufs: [S: AVAudioPCMBuffer] = [:]; private var idx = 0; private var ok = false; private var humOn = false
   private let fmt = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
   init() {
-    players = (0..<6).map { _ in AVAudioPlayerNode() }
     try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
     for p in players { eng.attach(p); eng.connect(p, to: eng.mainMixerNode, format: fmt) }
     eng.attach(hum); eng.attach(vari); eng.connect(hum, to: vari, format: fmt); eng.connect(vari, to: eng.mainMixerNode, format: fmt)
@@ -205,8 +207,15 @@ final class Sfx {
     let n = AVAudioFrameCount(44100 * dur); guard let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: n) else { return nil }
     b.frameLength = n; let d = b.floatChannelData![0]; var ph: Float = 0
     for i in 0..<Int(n) { let t = Float(i) / Float(n), f = f0 * pow(f1 / f0, t); ph += 2 * .pi * f / 44100
-      var s: Float = wave == 0 ? sin(ph) : wave == 1 ? (sin(ph) > 0 ? 1 : -1) * 0.5 : wave == 2 ? asin(sin(ph)) * 0.9 : (ph.truncatingRemainder(dividingBy: 2 * .pi) / .pi - 1) * 0.6
-      s *= min(1, Float(i) / 200) * pow(1 - t, 1.6) * 0.32; d[i] = s }
+      var s: Float
+      switch wave {
+      case 0: s = sin(ph)
+      case 1: s = sin(ph) > 0 ? 0.5 : -0.5
+      case 2: s = asin(sin(ph)) * 0.9
+      default: s = (ph.truncatingRemainder(dividingBy: 2 * Float.pi) / Float.pi - 1) * 0.6
+      }
+      let env: Float = min(1, Float(i) / 200) * pow(1 - t, 1.6) * 0.32
+      d[i] = s * env }
     return b
   }
   private func humBuf() -> AVAudioPCMBuffer? {
