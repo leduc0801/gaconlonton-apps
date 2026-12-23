@@ -11,9 +11,9 @@ enum Art {
 
   struct Theme { let skyTop, skyMid, skyBot, grass1, grass2, road, roadLine, curbA, curbB, hill, fog: UInt32 }
   static let themes: [String: Theme] = [
-    "keo": Theme(skyTop: 0x2F8CFF, skyMid: 0x7CC4FF, skyBot: 0xE4F6FF, grass1: 0x6FD96A, grass2: 0x5CC95A, road: 0xA293E0, roadLine: 0xFFFFFF, curbA: 0xFF3D7F, curbB: 0xFFFFFF, hill: 0x58C86E, fog: 0xD8F0FF),
-    "bien": Theme(skyTop: 0x1E9BFF, skyMid: 0x6CD0FF, skyBot: 0xF0FBFF, grass1: 0xFFE39A, grass2: 0xF7D47E, road: 0x8AA2E8, roadLine: 0xFFFFFF, curbA: 0x1E90FF, curbB: 0xFFFFFF, hill: 0x3CC8D2, fog: 0xE6F8FF),
-    "nam": Theme(skyTop: 0x6A5CFF, skyMid: 0xA79BFF, skyBot: 0xFFE6F4, grass1: 0x55BE6E, grass2: 0x46AE60, road: 0xB8927C, roadLine: 0xFFF4D6, curbA: 0xFF3C50, curbB: 0xFFF4D6, hill: 0x3E9E62, fog: 0xF0E2FF),
+    "keo": Theme(skyTop: 0x5DB8FF, skyMid: 0x9ED6FF, skyBot: 0xEAF8FF, grass1: 0xA6EB8E, grass2: 0x96E07E, road: 0xC6BCF2, roadLine: 0xFFFFFF, curbA: 0xFF8FB6, curbB: 0xFFFFFF, hill: 0x8EDB8A, fog: 0xE4F5FF),
+    "bien": Theme(skyTop: 0x4FC3FF, skyMid: 0x9BE2FF, skyBot: 0xF2FCFF, grass1: 0xFFEDB0, grass2: 0xFFE39A, road: 0xB4C6F7, roadLine: 0xFFFFFF, curbA: 0x6EC2FF, curbB: 0xFFFFFF, hill: 0x7FDCE0, fog: 0xEDFAFF),
+    "nam": Theme(skyTop: 0x9A90FF, skyMid: 0xC7BEFF, skyBot: 0xFFEEF7, grass1: 0x8FDB8E, grass2: 0x80D07F, road: 0xE0C3B0, roadLine: 0xFFF8E6, curbA: 0xFF8C8C, curbB: 0xFFF8E6, hill: 0x77C98A, fog: 0xF5EBFF),
   ]
 
   /// Bầu trời dạng equirectangular: dải màu + quầng mặt trời

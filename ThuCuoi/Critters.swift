@@ -33,11 +33,11 @@ final class Critter {
   private var blinkT: Float = Float.random(in: 1...3), t: Float = Float.random(in: 0...6)
   var state = 0 // 0 bình thường, 1 thắng, 2 bị trúng
 
-  static func mat(_ hex: UInt32, rough: CGFloat = 0.42, coat: CGFloat = 0.35) -> SCNMaterial {
+  static func mat(_ hex: UInt32, rough: CGFloat = 0.8, coat: CGFloat = 0) -> SCNMaterial {
     let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = Art.c(hex); m.roughness.contents = rough; m.metalness.contents = 0
-    m.clearCoat.contents = coat; m.clearCoatRoughness.contents = 0.25; return m
+    m.roughness.contents = max(rough, 0.25); m.clearCoat.contents = coat; return m
   }
-  private func ball(_ r: CGFloat, _ hex: UInt32, _ p: SCNVector3, _ s: SCNVector3 = SCNVector3(1, 1, 1), parent: SCNNode, rough: CGFloat = 0.42) -> SCNNode {
+  private func ball(_ r: CGFloat, _ hex: UInt32, _ p: SCNVector3, _ s: SCNVector3 = SCNVector3(1, 1, 1), parent: SCNNode, rough: CGFloat = 0.8) -> SCNNode {
     let g = SCNSphere(radius: r); g.segmentCount = 32; g.materials = [Critter.mat(hex, rough: rough)]
     let n = SCNNode(geometry: g); n.position = p; n.scale = s; parent.addChildNode(n); return n
   }
@@ -167,8 +167,8 @@ final class JellyBlob {
   let root = SCNNode(); private let body: SCNNode; private var t = Float.random(in: 0...5)
   init() {
     let g = SCNSphere(radius: 1); g.segmentCount = 32
-    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = Art.c(0x46E07A); m.roughness.contents = 0.08; m.clearCoat.contents = 1
-    m.transparency = 0.82; m.emission.contents = Art.c(0x0F5A28); g.materials = [m]
+    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = Art.c(0x7FE89A); m.roughness.contents = 0.5
+    m.transparency = 0.85; g.materials = [m]
     body = SCNNode(geometry: g); body.scale = SCNVector3(1.1, 0.6, 1.1); body.position.y = 0.55; root.addChildNode(body)
     for sd in [Float(-1), 1] {
       let e = SCNNode(geometry: SCNSphere(radius: 0.16)); e.geometry?.materials = [Critter.mat(0x1E1A2E, rough: 0.1)]; e.position = SCNVector3(sd * 0.32, 0.85, 0.75); root.addChildNode(e)

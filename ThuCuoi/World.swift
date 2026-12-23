@@ -32,10 +32,10 @@ final class KartRig {
     let sg = SCNSphere(radius: 2.3); sg.segmentCount = 40
     let sm = SCNMaterial(); sm.lightingModel = .constant; sm.diffuse.contents = UIColor(red: 0.55, green: 0.85, blue: 1, alpha: 1)
     sm.transparent.contents = UIColor(white: 1, alpha: 0.35); sm.fresnelExponent = 2.2; sm.emission.contents = UIColor(red: 0.3, green: 0.7, blue: 1, alpha: 1)
-    sm.blendMode = .add; sm.writesToDepthBuffer = false; sm.isDoubleSided = false; sg.materials = [sm]
+    sm.blendMode = .alpha; sm.writesToDepthBuffer = false; sm.isDoubleSided = false; sg.materials = [sm]
     shield.geometry = sg; shield.position = SCNVector3(0, 1.1, 0); shield.isHidden = true; shield.castsShadow = false; root.addChildNode(shield)
     // nam châm trên đầu
-    let tor = SCNTorus(ringRadius: 0.55, pipeRadius: 0.17); let mm = SCNMaterial(); mm.diffuse.contents = Art.c(0xFF4646); mm.emission.contents = Art.c(0x661010); mm.lightingModel = .physicallyBased; mm.roughness.contents = 0.3; tor.materials = [mm]
+    let tor = SCNTorus(ringRadius: 0.55, pipeRadius: 0.17); let mm = SCNMaterial(); mm.diffuse.contents = Art.c(0xFF4646);  mm.lightingModel = .physicallyBased; mm.roughness.contents = 0.3; tor.materials = [mm]
     let tn = SCNNode(geometry: tor); tn.eulerAngles.x = .pi / 2; magnet.addChildNode(tn)
     magnet.position = SCNVector3(0, 3.7, 0); magnet.isHidden = true; root.addChildNode(magnet)
     // mây mưa riêng
@@ -74,17 +74,17 @@ final class GameWorld: NSObject {
   override init() {
     super.init()
     cam.zNear = 0.3; cam.zFar = 1200; cam.fieldOfView = 68
-    cam.wantsHDR = true; cam.wantsExposureAdaptation = false; cam.exposureOffset = -0.05
-    cam.bloomIntensity = 0.6; cam.bloomThreshold = 1.0; cam.bloomBlurRadius = 12
-    cam.vignettingIntensity = 0.45; cam.vignettingPower = 0.7
-    cam.saturation = 1.22; cam.contrast = 0.1
-    cam.screenSpaceAmbientOcclusionIntensity = OFF.contains("ao") ? 0 : 0.7; cam.screenSpaceAmbientOcclusionRadius = 0.6
+    cam.wantsHDR = true; cam.wantsExposureAdaptation = false; cam.exposureOffset = 0.05
+    cam.bloomIntensity = 0.12; cam.bloomThreshold = 1.2; cam.bloomBlurRadius = 8
+    cam.vignettingIntensity = 0.12; cam.vignettingPower = 0.5
+    cam.saturation = 1.12; cam.contrast = -0.04
+    cam.screenSpaceAmbientOcclusionIntensity = 0; cam.screenSpaceAmbientOcclusionRadius = 0.6
     cam.motionBlurIntensity = 0
     eye.camera = cam; camNode.addChildNode(eye); scene.rootNode.addChildNode(camNode)
     speedNode.position = SCNVector3(0, 0, -16); speedNode.eulerAngles.x = 0; speedNode.addParticleSystem(speedLines); eye.addChildNode(speedNode)
-    let sl = SCNLight(); sl.type = .directional; sl.intensity = 1700; sl.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
-    sl.castsShadow = true; sl.shadowMode = .forward; sl.shadowMapSize = CGSize(width: 2048, height: 2048); sl.shadowSampleCount = 8; sl.shadowRadius = 2.5
-    sl.shadowColor = UIColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 0.45); sl.orthographicScale = 34; sl.automaticallyAdjustsShadowProjection = false
+    let sl = SCNLight(); sl.type = .directional; sl.intensity = 1150; sl.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
+    sl.castsShadow = true; sl.shadowMode = .forward; sl.shadowMapSize = CGSize(width: 2048, height: 2048); sl.shadowSampleCount = 16; sl.shadowRadius = 6
+    sl.shadowColor = UIColor(red: 0.25, green: 0.2, blue: 0.45, alpha: 0.22); sl.orthographicScale = 34; sl.automaticallyAdjustsShadowProjection = false
     sl.zNear = 1; sl.zFar = 200; sl.shadowBias = 1.2
     sun.light = sl; sun.eulerAngles = SCNVector3(-1.0, 0.55, 0); scene.rootNode.addChildNode(sun)
     scene.rootNode.addChildNode(level)
@@ -92,8 +92,8 @@ final class GameWorld: NSObject {
 
   func setQuality(_ q: Int) {
     quality = q
-    cam.screenSpaceAmbientOcclusionIntensity = q >= 2 ? 0.7 : 0
-    cam.bloomIntensity = q >= 1 ? 0.6 : 0
+    cam.screenSpaceAmbientOcclusionIntensity = 0
+    cam.bloomIntensity = q >= 1 ? 0.12 : 0
     sun.light?.shadowMapSize = q >= 2 ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
     sun.light?.shadowSampleCount = q >= 2 ? 8 : 2
     sun.light?.castsShadow = q >= 1
@@ -103,7 +103,7 @@ final class GameWorld: NSObject {
     theme = Art.themes[key] ?? Art.themes["keo"]!
     let sky = Art.sky(theme)
     scene.background.contents = sky
-    scene.lightingEnvironment.contents = sky; scene.lightingEnvironment.intensity = 1.25
+    scene.lightingEnvironment.contents = sky; scene.lightingEnvironment.intensity = 1.7
     scene.fogColor = Art.c(theme.fog); scene.fogStartDistance = 150; scene.fogEndDistance = 520; scene.fogDensityExponent = 1.4
   }
   private func reset() {
@@ -112,14 +112,14 @@ final class GameWorld: NSObject {
     t = 0
   }
   private func mat(_ img: UIImage, _ rep: (Float, Float) = (1, 1), rough: CGFloat = 0.8) -> SCNMaterial {
-    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = img; m.roughness.contents = rough; m.metalness.contents = 0
+    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = img; m.roughness.contents = max(rough, 0.85); m.metalness.contents = 0
     m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.contentsTransform = SCNMatrix4MakeScale(rep.0, rep.1, 1)
     m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
     return m
   }
   private func colorMat(_ hex: UInt32, rough: CGFloat = 0.5, emission: UInt32? = nil) -> SCNMaterial {
-    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = Art.c(hex); m.roughness.contents = rough; m.metalness.contents = 0
-    if let e = emission { m.emission.contents = Art.c(e) }
+    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = Art.c(hex); m.roughness.contents = max(rough, 0.85); m.metalness.contents = 0
+    _ = emission
     return m
   }
 
@@ -238,10 +238,10 @@ final class GameWorld: NSObject {
     for _ in race.bubbles {
       let g = SCNNode()
       let sp = SCNSphere(radius: 1.2); sp.segmentCount = 32
-      let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1); m.roughness.contents = 0.05; m.metalness.contents = 0.1
-      m.transparency = 0.45; m.fresnelExponent = 1.5; m.emission.contents = UIColor(red: 0.2, green: 0.4, blue: 0.7, alpha: 1); m.writesToDepthBuffer = false; sp.materials = [m]
+      let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.8, green: 0.93, blue: 1, alpha: 1); m.roughness.contents = 0.6; m.metalness.contents = 0
+      m.transparency = 0.5; m.fresnelExponent = 1.0; m.writesToDepthBuffer = false; sp.materials = [m]
       let ball = SCNNode(geometry: sp); ball.castsShadow = false; g.addChildNode(ball)
-      let q = SCNNode(geometry: SCNPlane(width: 1.3, height: 1.3)); let qm = SCNMaterial(); qm.diffuse.contents = Art.star; qm.emission.contents = Art.c(0xFFC800); qm.lightingModel = .constant; qm.isDoubleSided = true; q.geometry?.materials = [qm]
+      let q = SCNNode(geometry: SCNPlane(width: 1.3, height: 1.3)); let qm = SCNMaterial(); qm.diffuse.contents = Art.star; qm.diffuse.contents = Art.star; qm.multiply.contents = Art.c(0xFFD84A); qm.lightingModel = .constant; qm.isDoubleSided = true; q.geometry?.materials = [qm]
       q.constraints = [SCNBillboardConstraint()]; q.castsShadow = false; g.addChildNode(q)
       level.addChildNode(g); bubbles.append(g)
     }
@@ -272,7 +272,7 @@ final class GameWorld: NSObject {
     let g = SCNNode(); g.position = p
     for (i, c) in [0xFF3B5C, 0xFF8C1A, 0xFFD60A, 0x2ECC71, 0x1E90FF, 0x8A4FFF].enumerated() {
       let t = SCNTube(innerRadius: R - CGFloat(i + 1) * w, outerRadius: R - CGFloat(i) * w, height: 1); let m = SCNMaterial(); m.lightingModel = .constant
-      m.diffuse.contents = Art.c(UInt32(c)); m.emission.contents = Art.c(UInt32(c), 0.5); t.materials = [m]
+      m.diffuse.contents = Art.c(UInt32(c)); t.materials = [m]
       let n = SCNNode(geometry: t); n.eulerAngles.x = .pi / 2; n.castsShadow = false; g.addChildNode(n)
     }
     g.enumerateHierarchy { n, _ in n.geometry?.firstMaterial?.fillMode = .fill }
@@ -294,7 +294,7 @@ final class GameWorld: NSObject {
     for i in 0..<n {
       let a = Float(i) * 2.4, d = radius * (0.6 + Float(i % 3) * 0.2)
       let b = SCNNode(); let sp = SCNSphere(radius: 1.1); sp.segmentCount = 28
-      let m = colorMat(cols[i % cols.count], rough: 0.15); m.clearCoat.contents = 1; sp.materials = [m]
+      let m = colorMat(cols[i % cols.count]); sp.materials = [m]
       let ball = SCNNode(geometry: sp); ball.scale = SCNVector3(1, 1.2, 1); b.addChildNode(ball)
       let str = SCNNode(geometry: SCNCylinder(radius: 0.03, height: 3)); str.geometry?.materials = [colorMat(0xFFFFFF)]; str.position = SCNVector3(0, -2.6, 0); b.addChildNode(str)
       b.position = SCNVector3(center.x + cos(a) * d, 9 + Float(i % 4) * 2.5, center.y + sin(a) * d)
@@ -305,8 +305,8 @@ final class GameWorld: NSObject {
   // ---------- hiệu ứng tức thời ----------
   func burstAt(_ p: SCNVector3, _ ps: SCNParticleSystem) { if OFF.contains("fx") { return }; scene.addParticleSystem(ps, transform: SCNMatrix4MakeTranslation(p.x, p.y, p.z)) }
   func shockwave(_ p: SCNVector3, color: UIColor, size: CGFloat = 8, dur: TimeInterval = 0.45) {
-    let pl = SCNNode(geometry: SCNPlane(width: 1, height: 1)); let m = SCNMaterial(); m.diffuse.contents = Art.ring; m.emission.contents = color; m.lightingModel = .constant
-    m.blendMode = .add; m.writesToDepthBuffer = false; m.isDoubleSided = true; m.multiply.contents = color; pl.geometry?.materials = [m]; pl.castsShadow = false
+    let pl = SCNNode(geometry: SCNPlane(width: 1, height: 1)); let m = SCNMaterial(); m.diffuse.contents = Art.ring; m.lightingModel = .constant
+    m.blendMode = .alpha; m.transparency = 0.75; m.writesToDepthBuffer = false; m.isDoubleSided = true; m.multiply.contents = color; pl.geometry?.materials = [m]; pl.castsShadow = false
     pl.position = p; pl.eulerAngles.x = -.pi / 2; level.addChildNode(pl)
     pl.runAction(.sequence([.group([.scale(to: size, duration: dur), .fadeOut(duration: dur)]), .removeFromParentNode()]))
   }
@@ -391,7 +391,7 @@ final class GameWorld: NSObject {
       r.critter.update(dt, speed: k.v)
       let boosting = k.boostT > 0 || k.magT > 0
       for f in r.flames { f.birthRate = boosting && !OFF.contains("fx") ? 90 : 0 }
-      let lvlCol: [UIColor] = [.white, Art.c(0x4FB4FF), Art.c(0xFF9A2E), Art.c(0xC46BFF)]
+      let lvlCol: [UIColor] = [.white, Art.c(0x9CD8FF), Art.c(0xFFC27A), Art.c(0xE3B2FF)]
       for s in r.sparks { s.birthRate = k.drift != 0 && !OFF.contains("fx") ? CGFloat(30 + k.level * 70) : 0; s.particleColor = lvlCol[k.level] }
       r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) && !OFF.contains("fx") ? 26 : 0
       r.smoke.particleColor = off ? Art.c(0xC8B48C, 0.7) : UIColor(white: 1, alpha: 0.45)
@@ -406,7 +406,7 @@ final class GameWorld: NSObject {
     }
     // bóng nước
     while shotNodes.count < race.shots.count {
-      let g = SCNNode(geometry: SCNSphere(radius: 0.7)); let m = colorMat(0x3C9CFF, rough: 0.1, emission: 0x0A3C80); m.clearCoat.contents = 1; g.geometry?.materials = [m]
+      let g = SCNNode(geometry: SCNSphere(radius: 0.7)); let m = colorMat(0x6EC2FF); g.geometry?.materials = [m]
       let trail = FX.base(Art.drop, Art.c(0x8CC8FF), additive: false); trail.birthRate = 40; trail.particleLifeSpan = 0.4; trail.particleSize = 0.2; trail.particleVelocity = 1; trail.spreadingAngle = 180
       g.addParticleSystem(trail); level.addChildNode(g); shotNodes.append(g)
     }
@@ -457,20 +457,19 @@ final class GameWorld: NSObject {
     if camPos == nil { camPos = target }
     camPos! += (target - camPos!) * (1 - pow(0.002, dt))
     shake = max(0, shake - dt)
-    let sh = shake * 0.6
+    let sh = shake * 0.3
     let jitter = SIMD3<Float>(Float.random(in: -0.5...0.5), Float.random(in: -0.5...0.5), 0) * sh
     let cp = camPos! + jitter
     camNode.position = SCNVector3(cp.x, cp.y, cp.z)
     camNode.look(at: SCNVector3(ahead.p.x + ahead.n.x * P.x * 0.6, 1.4, ahead.p.y + ahead.n.y * P.x * 0.6))
-    roll += ((P.drift != 0 ? -P.drift * 0.07 : -P.steer * 0.025) - roll) * min(1, dt * 5)
+    roll += ((P.drift != 0 ? -P.drift * 0.03 : -P.steer * 0.01) - roll) * min(1, dt * 4)
     eye.eulerAngles = SCNVector3(0, 0, roll)
-    let fov: Float = (fast ? 92 : 68 + max(0, P.v - 20) * 0.5) + (P.bigT > 0 ? 6 : 0)
+    let fov: Float = (fast ? 80 : 66 + max(0, P.v - 20) * 0.35) + (P.bigT > 0 ? 6 : 0)
     cam.fieldOfView += CGFloat((fov - Float(cam.fieldOfView)) * min(1, dt * 4))
     let sp = max(0, min(1, (P.v - 26) / 14))
-    cam.motionBlurIntensity = quality >= 2 && !OFF.contains("mb") ? CGFloat(fast ? 0.55 : sp * 0.2) : 0
-    if !OFF.contains("cf") { cam.colorFringeStrength = fast ? 1.2 : 0; cam.colorFringeIntensity = fast ? 0.8 : 0 }
-    cam.bloomIntensity = quality >= 1 ? (fast ? 1.0 : 0.6) : 0
-    speedLines.birthRate = OFF.contains("sl") ? 0 : CGFloat(sp * 60 + (fast ? 140 : 0))
+    cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
+    cam.bloomIntensity = quality >= 1 ? (fast ? 0.25 : 0.12) : 0
+    speedLines.birthRate = OFF.contains("sl") ? 0 : CGFloat(sp * 12 + (fast ? 45 : 0))
     // bóng đổ đi theo người chơi
     let pw = tr.worldPos(P.s, P.x)
     sun.position = SCNVector3(pw.x + 20, 40, pw.y + 14)

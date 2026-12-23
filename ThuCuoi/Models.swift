@@ -32,7 +32,7 @@ final class ModelLib {
       mt.lightingModel = (m.unlit ?? false) ? .constant : .physicallyBased
       if let t = m.tex, t < images.count, let img = images[t] { mt.diffuse.contents = img; mt.diffuse.magnificationFilter = .nearest; mt.diffuse.minificationFilter = .linear }
       else { mt.diffuse.contents = UIColor(red: CGFloat(m.color[0]), green: CGFloat(m.color[1]), blue: CGFloat(m.color[2]), alpha: 1) }
-      mt.roughness.contents = 0.55; mt.metalness.contents = 0.0
+      mt.roughness.contents = 0.85; mt.metalness.contents = 0.0
       return mt
     }
     func floats(_ off: Int, _ n: Int) -> Data { bin.subdata(in: off..<(off + n * 4)) }
