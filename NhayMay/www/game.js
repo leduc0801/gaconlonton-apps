@@ -24,12 +24,12 @@ const ZONES=[
  {m:100,n:'Ngọn Cây',top:[70,150,250],bot:[170,222,255]},
  {m:250,n:'Biển Mây',top:[60,120,240],bot:[150,205,255]},
  {m:450,n:'Cầu Vồng',top:[96,110,250],bot:[255,190,230]},
- {m:700,n:'Khinh Khí Cầu',top:[200,100,220],bot:[255,200,150]},
- {m:1000,n:'Hoàng Hôn',top:[100,70,220],bot:[255,140,110]},
- {m:1400,n:'Bầu Trời Sao',top:[34,30,110],bot:[90,58,170]},
- {m:1900,n:'Vũ Trụ',top:[14,14,52],bot:[46,28,100]},
- {m:2500,n:'Mặt Trăng',top:[8,8,30],bot:[30,22,74]},
- {m:3500,n:'Dải Ngân Hà',top:[22,4,40],bot:[64,14,96]}];
+ {m:700,n:'Khinh Khí Cầu',top:[235,130,230],bot:[255,215,170]},
+ {m:1000,n:'Hoàng Hôn',top:[255,130,150],bot:[255,210,140]},
+ {m:1400,n:'Bầu Trời Sao',top:[150,125,255],bot:[215,190,255]},
+ {m:1900,n:'Vũ Trụ',top:[110,120,255],bot:[190,175,255]},
+ {m:2500,n:'Mặt Trăng',top:[120,170,255],bot:[225,215,255]},
+ {m:3500,n:'Dải Ngân Hà',top:[200,120,255],bot:[255,195,235]}];
 const zoneAt=m=>{let z=ZONES[0];for(const x of ZONES)if(m>=x.m)z=x;return z};
 const LEVELS=['Hạt mầm','Chim non','Mây nhỏ','Nhà leo mây','Phi công nhí','Nhà thám hiểm','Phi hành gia','Ngôi sao sáng','Huyền thoại bầu trời'];
 function levelOf(xp){let lv=1,need=30,acc=0;while(xp>=acc+need){acc+=need;lv++;need=Math.round(need*1.35)}return{lv,cur:xp-acc,need,title:LEVELS[Math.min(LEVELS.length-1,Math.floor((lv-1)/3))]}}
@@ -147,7 +147,7 @@ class Climber{
   // cột mốc vùng
   c.textAlign='center';c.textBaseline='middle';
   for(const zz of ZONES){if(!zz.m)continue;const y=sy(zz.m/STEP_M)+GAP*.5;if(y<-20||y>H+20)continue;c.strokeStyle='rgba(255,255,255,.4)';c.setLineDash([5,7]);c.lineWidth=1.5;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([]);
-   const label=`${zz.n} · ${zz.m} m`;c.font=`700 ${this.small?10:12}px Quicksand,sans-serif`;const tw=c.measureText(label).width+16;c.fillStyle='rgba(20,16,70,.45)';c.beginPath();c.roundRect?c.roundRect(8,y-20,tw,18,9):c.rect(8,y-20,tw,18);c.fill();c.fillStyle='#fff';c.fillText(label,8+tw/2,y-11)}
+   const label=`${zz.n} · ${zz.m} m`;c.font=`700 ${this.small?10:12}px Quicksand,sans-serif`;const tw=c.measureText(label).width+16;c.fillStyle='rgba(30,70,160,.45)';c.beginPath();c.roundRect?c.roundRect(8,y-20,tw,18,9):c.rect(8,y-20,tw,18);c.fill();c.fillStyle='#fff';c.fillText(label,8+tw/2,y-11)}
   // mây
   const cw=Math.max(70,Math.min(140,W*.3))*(this.small?.85:1),chh=cw*.36;
   for(let i=Math.max(1,Math.floor(bot));i<=Math.ceil(top);i++){const x=this.xAt(i)*W,y=sy(i);const space=i*STEP_M>=1400;
@@ -161,7 +161,7 @@ class Climber{
   const rs=this.small?30:44;
   this.rivals.forEach((r,k)=>{const y=sy(r.pos);if(y<-30||y>H+30)return;const x=this.xAt(r.pos)*W+(k%2?cw*.36:-cw*.36);const im=ART.mascotImg(r.skin||'trang',r.hat||'');
    c.globalAlpha=.75;if(im.complete&&im.naturalWidth)c.drawImage(im,x-rs/2,y-chh*.45-rs,rs,rs);c.globalAlpha=1;
-   c.font=`700 ${this.small?9:11}px Quicksand,sans-serif`;const tw=c.measureText(r.name).width+10;c.fillStyle='rgba(20,16,70,.55)';c.beginPath();c.roundRect?c.roundRect(x-tw/2,y-chh*.45-rs-16,tw,14,7):c.rect(x-tw/2,y-chh*.45-rs-16,tw,14);c.fill();c.fillStyle='#fff';c.fillText(r.name,x,y-chh*.45-rs-9)});
+   c.font=`700 ${this.small?9:11}px Quicksand,sans-serif`;const tw=c.measureText(r.name).width+10;c.fillStyle='rgba(30,70,160,.6)';c.beginPath();c.roundRect?c.roundRect(x-tw/2,y-chh*.45-rs-16,tw,14,7):c.rect(x-tw/2,y-chh*.45-rs-16,tw,14);c.fill();c.fillStyle='#fff';c.fillText(r.name,x,y-chh*.45-rs-9)});
   // nhân vật
   const a=Math.floor(idx),b=Math.ceil(idx),f=idx-a;const cx=(this.xAt(a)*(1-f)+this.xAt(b)*f)*W;
   let cy=sy(idx)-chh*.45;const hop=t<1?Math.sin(Math.PI*t)*GAP*.9:0;cy-=hop;

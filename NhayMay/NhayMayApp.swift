@@ -7,7 +7,7 @@ struct NhayMayApp: App {
         WindowGroup {
             GameView()
                 .ignoresSafeArea()
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(.light)
         }
     }
 }
