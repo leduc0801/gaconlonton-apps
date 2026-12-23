@@ -147,5 +147,14 @@ pre .kw{color:#ffd95e;font-weight:700}
 .chom p{font-size:15px;color:#e4ddff}
 .txtblk{font-size:16px;color:#efeaff;margin-top:12px}
 .txtblk p{margin:0 0 10px}
+/* Phần thưởng */
+.qua{width:100%;margin-top:14px;padding:14px 16px 16px;border-radius:24px;background:#fff;color:var(--dark);text-align:left;animation:pop .45s}
+.qua .tag{font-size:13px;color:#8b2f9e;text-align:center}
+.qua .pet{display:grid;place-items:center;margin:2px 0 4px}.qua .pet svg{animation:nhip 4s ease-in-out infinite}
+.qua .h{font-size:15.5px;line-height:1.42;margin-top:8px;color:#3a2a68}
+.qua .h b{display:block;font-size:14px;color:#8b2f9e}
+.ktitle{font-size:14px;color:#ffe9a8;margin:18px 4px -6px}
+.pet-s{flex:none;width:56px;height:56px;border-radius:16px;background:#fff;display:grid;place-items:center}
+.end .score{margin-top:24px}
 @media(max-height:700px){h1{font-size:30px}.key{font-size:27px}.txt{font-size:17px}.hi .art{width:70px;height:70px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

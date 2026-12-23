@@ -1,0 +1,30 @@
+{
+ "copyright": "2026 gaconlonton",
+ "supportUrl": "https://docs.google.com/document/d/1BP3lSOUTl7kqfDq7E9DXykV3Np-hJgI0p9YCMVpzPJc/view",
+ "privacyPolicyUrl": "https://docs.google.com/document/d/1BP3lSOUTl7kqfDq7E9DXykV3Np-hJgI0p9YCMVpzPJc/view",
+ "primaryCategory": "EDUCATION",
+ "screenshots": [
+  "2_trang_hoc_dang_hoc.png",
+  "3_khoa.png",
+  "4_the_bai.png",
+  "5_sql.png",
+  "6_cau_do.png",
+  "8_on_tap.png",
+  "9_sao.png"
+ ],
+ "reviewNotes": "No account or sign-in is needed and the app works offline. Tap the yellow card on the Học (Learn) tab to start lesson 1: swipe through the cards with Tiếp (Next), then answer 4 quiz questions; a reward card (fun fact + tip) appears at the end. Courses unlock in order after a 5-question course check, or right away via the 5-question skip test on any locked course. Ôn tập (Review) gives unlimited practice from finished lessons. All figures and examples are illustrative. The app's text is in Vietnamese.",
+ "locales": {
+  "vi": {
+   "subtitle": "Phân tích dữ liệu ngân hàng",
+   "promotionalText": "Mỗi bài 5 phút: học phân tích dữ liệu ngân hàng bán lẻ, SQL, Excel, thống kê. Học xong nhận kiến thức hay và mẹo nhỏ. Không quảng cáo. By gaconlonton.",
+   "keywords": "phân tích dữ liệu,ngân hàng,bán lẻ,SQL,Excel,thống kê,học,data,NIM,CASA,KPI,dashboard",
+   "description": "Số & Sao: Học Dữ liệu giúp bạn học phân tích dữ liệu kinh doanh ngân hàng bán lẻ theo từng bài ngắn khoảng 5 phút, cùng linh vật trăng quen thuộc của nhà Số & Sao.\n\n• 12 khoá, 60 bài: nền tảng ngân hàng bán lẻ, sản phẩm, chỉ tiêu tài chính (NII, NIM, FTP, CIR), khách hàng và phân khúc, tư duy phân tích, dữ liệu ngân hàng, SQL cơ bản và nâng cao, Excel và Python, thống kê và biểu đồ, phân tích chuyên đề (cohort, phễu, RFM, rời bỏ), rủi ro và mô hình, truyền đạt bằng dữ liệu.\n• Mỗi bài gồm các thẻ kiến thức, một ví dụ có số liệu minh hoạ (bài SQL có câu lệnh mẫu) và 4 câu đố có lời giải.\n• Học xong mỗi bài nhận phần thưởng: một kiến thức hay ho, một mẹo nhỏ dùng được ngay, kèm một linh vật dễ thương. Tất cả được cất trong Kho phần thưởng.\n• Học bao nhiêu tuỳ bạn: xong một khoá và qua bài kiểm tra là mở khoá tiếp theo. Đã biết rồi thì thi vượt 5 câu để mở ngay.\n• Ôn tập không giới hạn: câu từng sai được hỏi lại trước.\n• Thắp sao cho mỗi bài, sưu tầm huy hiệu 12 khoá, giữ chuỗi ngày học.\n• Không cần tài khoản, không quảng cáo, không thu thập dữ liệu, dùng được khi không có mạng.\n\nMọi số liệu, tên bảng và ví dụ trong bài đều là minh hoạ, không phải dữ liệu của ngân hàng nào. Nội dung để học tập, không phải tư vấn tài chính.\n\nPhát triển bởi gaconlonton."
+  },
+  "en-US": {
+   "subtitle": "Retail banking data in 5 min",
+   "promotionalText": "5-minute lessons on retail banking data analysis, SQL, Excel and statistics. Finish a lesson, unlock a fun fact and a tip. No ads. By gaconlonton.",
+   "keywords": "data analysis,banking,retail,SQL,Excel,statistics,learn,analytics,KPI,dashboard,finance",
+   "description": "Data Stars teaches business data analysis for retail banking in short lessons of about 5 minutes, with the friendly moon mascot of the Số & Sao family. The lessons and menus are in Vietnamese.\n\n• 12 courses, 60 lessons: retail banking basics, products, financial metrics (NII, NIM, FTP, CIR), customers and segmentation, analytical thinking, banking data, SQL from basic to advanced, Excel and Python, statistics and charts, topic analyses (cohort, funnel, RFM, churn), risk and models, and data storytelling.\n• Each lesson has knowledge cards, a worked example with illustrative numbers (SQL lessons include sample queries) and a 4-question quiz with explanations.\n• Finish a lesson to unlock a reward: a fun fact, a handy tip and a cute mascot, all kept in your reward collection.\n• Learn as much as you like: finish a course and pass its check to open the next one, or take a 5-question skip test to unlock a course right away.\n• Unlimited review, with questions you got wrong coming back first.\n• Light a star for every lesson, collect 12 course badges and keep your learning streak.\n• No account, no ads, no data collection, works offline.\n\nAll figures, table names and examples are illustrative only and do not come from any real bank. The content is for learning, not financial advice.\n\nMade by gaconlonton."
+  }
+ }
+}

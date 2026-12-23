@@ -22,4 +22,5 @@ shot 7_mo_khoa "${MAU}home();unlockSheet(KH[8])"
 shot 8_on_tap "${MAU}tab='on';review()"
 shot 9_sao "${MAU}me()"
 shot 10_ket_qua "${MAU}quiz(KH[3].bai[2]);for(var j=0;j<4;j++){document.querySelector('#opts button[data-n=\"0\"]').click();document.querySelector('#aft .cta').click()}"
+shot 11_kho "${MAU}me();kho()"
 ls -la shots
