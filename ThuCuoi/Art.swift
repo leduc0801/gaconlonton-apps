@@ -11,9 +11,9 @@ enum Art {
 
   struct Theme { let skyTop, skyMid, skyBot, grass1, grass2, road, roadLine, curbA, curbB, hill, fog: UInt32 }
   static let themes: [String: Theme] = [
-    "keo": Theme(skyTop: 0x5DB8FF, skyMid: 0x9ED6FF, skyBot: 0xEAF8FF, grass1: 0xA6EB8E, grass2: 0x96E07E, road: 0xC6BCF2, roadLine: 0xFFFFFF, curbA: 0xFF8FB6, curbB: 0xFFFFFF, hill: 0x8EDB8A, fog: 0xE4F5FF),
-    "bien": Theme(skyTop: 0x4FC3FF, skyMid: 0x9BE2FF, skyBot: 0xF2FCFF, grass1: 0xFFEDB0, grass2: 0xFFE39A, road: 0xB4C6F7, roadLine: 0xFFFFFF, curbA: 0x6EC2FF, curbB: 0xFFFFFF, hill: 0x7FDCE0, fog: 0xEDFAFF),
-    "nam": Theme(skyTop: 0x9A90FF, skyMid: 0xC7BEFF, skyBot: 0xFFEEF7, grass1: 0x8FDB8E, grass2: 0x80D07F, road: 0xE0C3B0, roadLine: 0xFFF8E6, curbA: 0xFF8C8C, curbB: 0xFFF8E6, hill: 0x77C98A, fog: 0xF5EBFF),
+    "keo": Theme(skyTop: 0x5DB8FF, skyMid: 0x9ED6FF, skyBot: 0xEAF8FF, grass1: 0xA6EB8E, grass2: 0x96E07E, road: 0xA99BEA, roadLine: 0xFFFFFF, curbA: 0xFF8FB6, curbB: 0xFFFFFF, hill: 0x8EDB8A, fog: 0xE4F5FF),
+    "bien": Theme(skyTop: 0x4FC3FF, skyMid: 0x9BE2FF, skyBot: 0xF2FCFF, grass1: 0xFFEDB0, grass2: 0xFFE39A, road: 0x94AFF0, roadLine: 0xFFFFFF, curbA: 0x6EC2FF, curbB: 0xFFFFFF, hill: 0x7FDCE0, fog: 0xEDFAFF),
+    "nam": Theme(skyTop: 0x9A90FF, skyMid: 0xC7BEFF, skyBot: 0xFFEEF7, grass1: 0x8FDB8E, grass2: 0x80D07F, road: 0xD2A88E, roadLine: 0xFFF8E6, curbA: 0xFF8C8C, curbB: 0xFFF8E6, hill: 0x77C98A, fog: 0xF5EBFF),
   ]
 
   /// Bầu trời dạng equirectangular: dải màu + quầng mặt trời
@@ -166,7 +166,7 @@ enum FX {
     fade(p, nil, [0, 1, 0])
     return p
   }
-  static func burst(_ image: UIImage, _ color: UIColor, count: CGFloat, speed: CGFloat, life: CGFloat, size: CGFloat, additive: Bool = true, gravity: Float = 0, colorVar: SCNVector4 = SCNVector4(0, 0, 0, 0), spin: Bool = false, stretch: CGFloat = 0) -> SCNParticleSystem {
+  static func burst(_ image: UIImage, _ color: UIColor, count: CGFloat, speed: CGFloat, life: CGFloat, size: CGFloat, additive: Bool = false, gravity: Float = 0, colorVar: SCNVector4 = SCNVector4(0, 0, 0, 0), spin: Bool = false, stretch: CGFloat = 0) -> SCNParticleSystem {
     let p = base(image, color, additive: additive)
     p.loops = false; p.birthRate = count / 0.05; p.emissionDuration = 0.05; p.particleLifeSpan = life; p.particleLifeSpanVariation = life * 0.3
     p.particleVelocity = speed; p.particleVelocityVariation = speed * 0.5; p.spreadingAngle = 180; p.emittingDirection = SCNVector3(0, 1, 0)

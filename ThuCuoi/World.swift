@@ -263,33 +263,33 @@ final class GameWorld: NSObject {
   private func starGarlands(_ tr: Track) -> SCNNode {
     let holder = SCNNode(); let cols: [UInt32] = [0xFFD21E, 0xFF7FB0, 0x6EC2FF, 0x7EE08A, 0xB99BFF, 0xFFA65A]
     let starMats: [SCNMaterial] = cols.map { c in let m = SCNMaterial(); m.diffuse.contents = Art.star; m.multiply.contents = Art.c(c); m.lightingModel = .constant; m.isDoubleSided = true; m.writesToDepthBuffer = true; m.transparencyMode = .aOne; return m }
-    let rope = colorMat(0xFFFFFF); let pole = colorMat(0xFFFFFF)
-    let star = SCNPlane(width: 1.5, height: 1.5)
-    var s: Float = 38; var k = 0
+    let rope = colorMat(0xFFFFFF)
+    let star = SCNPlane(width: 2.2, height: 2.2)
+    var s: Float = 60; var k = 0
     while s < tr.L - 20 {
       let q = tr.sample(s), ang = atan2(-q.t.x, -q.t.y), W = ROAD_W + 2.6, H: Float = 8.5
       let g = SCNNode(); g.position = SCNVector3(q.p.x, 0, q.p.y); g.eulerAngles.y = ang
-      for sd in [Float(-1), 1] { let p = SCNNode(geometry: SCNCylinder(radius: 0.18, height: CGFloat(H))); p.geometry?.materials = [pole]; p.position = SCNVector3(sd * W, H / 2, 0); g.addChildNode(p)
+      for sd in [Float(-1), 1] { let p = SCNNode(geometry: SCNCylinder(radius: 0.28, height: CGFloat(H))); p.geometry?.materials = [colorMat(cols[(k + 1) % cols.count])]; p.position = SCNVector3(sd * W, H / 2, 0); g.addChildNode(p)
         let b = SCNNode(geometry: SCNSphere(radius: 0.45)); b.geometry?.materials = [colorMat(cols[(k + (sd > 0 ? 2 : 0)) % cols.count])]; b.position = SCNVector3(sd * W, H + 0.3, 0); g.addChildNode(b) }
       let n = 11
       for i in 0...n { let u = Float(i) / Float(n), x = -W + u * 2 * W, sag = 4 * u * (1 - u) * 1.6
         if i < n { let x2 = -W + Float(i + 1) / Float(n) * 2 * W, u2 = Float(i + 1) / Float(n), sag2 = 4 * u2 * (1 - u2) * 1.6
-          let seg = SCNNode(geometry: SCNCylinder(radius: 0.04, height: CGFloat(hypot(x2 - x, sag2 - sag)))); seg.geometry?.materials = [rope]
+          let seg = SCNNode(geometry: SCNCylinder(radius: 0.07, height: CGFloat(hypot(x2 - x, sag2 - sag)))); seg.geometry?.materials = [rope]
           seg.position = SCNVector3((x + x2) / 2, H - (sag + sag2) / 2, 0); seg.eulerAngles.z = .pi / 2 + atan2(sag - sag2, x2 - x); g.addChildNode(seg) }
         if i > 0 && i < n { let st = SCNNode(geometry: star.copy() as? SCNGeometry); st.geometry?.materials = [starMats[(i + k) % starMats.count]]
           st.position = SCNVector3(x, H - sag - 0.9, 0); st.eulerAngles.z = Float(i % 3 - 1) * 0.25; g.addChildNode(st) }
       }
-      holder.addChildNode(g); k += 1; s += tr.L / 7
+      holder.addChildNode(g); k += 1; s += tr.L / 11
     }
     let f = holder.flattenedClone(); f.castsShadow = false; return f
   }
   /// Khán giả thú cổ vũ trên khán đài nhỏ hai bên đường: mỗi bạn là một khối gộp, nhún nhảy bằng action
   private func addCrowds(_ tr: Track) {
     let keys = RACERS.map(\.model); var k = 0
-    let spots: [Float] = [-16, tr.L * 0.36, tr.L * 0.68]
+    let spots: [Float] = [30, tr.L * 0.3, tr.L * 0.55, tr.L * 0.8]
     let lean = quality >= 1
     for (si, s0) in spots.enumerated() {
-      for sd in [Float(-1), 1] where si == 0 || (si == 1 ? sd > 0 : sd < 0) {
+      for sd in [Float(-1), 1] where si == 0 || (si % 2 == 1 ? sd > 0 : sd < 0) {
         let q = tr.sample(s0), ang = atan2(-q.t.x, -q.t.y), off = sd * (FENCE + 5.5)
         let stand = SCNNode(); let c = tr.worldPos(s0, off); stand.position = SCNVector3(c.x, 0, c.y); stand.eulerAngles.y = ang + (sd < 0 ? .pi / 2 : -.pi / 2)
         let steps = SCNNode()
@@ -407,8 +407,8 @@ final class GameWorld: NSObject {
       burstAt(kp(k, y: 0.3), FX.burst(Art.smoke, UIColor(white: 1, alpha: 0.6), count: 12, speed: 6, life: 0.6, size: 0.7, additive: false))
     case "magnet": burstAt(kp(k, y: 3.6), FX.burst(Art.spark, Art.c(0xFF5050), count: 24, speed: 10, life: 0.4, size: 0.2, stretch: 0.05))
     case "giant":
-      shockwave(kp(k, y: 0.3), color: Art.c(0xFFD21E), size: 16, dur: 0.6)
-      burstAt(kp(k, y: 2), FX.burst(Art.star, Art.c(0xFFE14B), count: 34, speed: 12, life: 0.9, size: 0.7, spin: true))
+      shockwave(kp(k, y: 0.3), color: Art.c(0xFFD84A), size: 11, dur: 0.6)
+      burstAt(kp(k, y: 2), FX.burst(Art.star, Art.c(0xFFD84A), count: 18, speed: 10, life: 0.8, size: 0.55, spin: true))
       if k.human { shake = 0.4 }
     case "squashed":
       burstAt(kp(k, y: 0.5), FX.burst(Art.star, .white, count: 16, speed: 8, life: 0.6, size: 0.5, spin: true)); shockwave(kp(k, y: 0.3), color: .white, size: 6)
