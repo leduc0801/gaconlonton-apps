@@ -170,15 +170,6 @@ struct RaceHUD: View {
           if g.hud.driftLevel > 0 { Text("TRƯỢT CẤP \(g.hud.driftLevel)").big(20, [Color.white, Color(hex: 0x4FB4FF), Color(hex: 0xFF9A2E), Color(hex: 0xC46BFF)][g.hud.driftLevel]).padding(.bottom, 6) }
           // điều khiển
           HStack(alignment: .bottom, spacing: 12) {
-            HoldPad(icon: "arrowtriangle.left.fill") { g.steerL = $0 }
-            HoldPad(icon: "arrowtriangle.right.fill") { g.steerR = $0 }
-            Spacer()
-            Button { g.toggleTilt() } label: {
-              VStack(spacing: 2) { Image(systemName: "iphone.gen1").font(.system(size: 20, weight: .heavy)).rotationEffect(.degrees(g.save.tilt ? -18 : 0))
-                Text(g.save.tilt ? "Nghiêng: bật" : "Nghiêng: tắt").font(.system(size: 10, weight: .heavy, design: .rounded)) }
-                .foregroundStyle(g.save.tilt ? Color(hex: 0x6A5CFF) : .white).frame(width: 74, height: 58)
-                .background(RoundedRectangle(cornerRadius: 16).fill(.white.opacity(g.save.tilt ? 0.95 : 0.3)))
-            }.buttonStyle(.plain)
             Spacer()
             Button { g.itemTap = true; g.startTap = true } label: {
               ZStack { Circle().fill(.white.opacity(g.hud.item == nil ? 0.35 : 0.95)).frame(width: 92, height: 92).overlay(Circle().stroke(Color(hex: 0xFFD21E), lineWidth: g.hud.item == nil ? 0 : 5))

@@ -32,7 +32,7 @@ enum Art {
       c(t.grass1).setFill(); g.fill(CGRect(origin: .zero, size: s))
       c(t.grass2).setFill(); g.fill(CGRect(x: 0, y: 0, width: 256, height: 128))
       var r = SystemRandomNumberGenerator()
-      for _ in 0..<900 { let x = CGFloat.random(in: 0..<256, using: &r), y = CGFloat.random(in: 0..<256, using: &r)
+      for _ in 0..<0 { let x = CGFloat.random(in: 0..<256, using: &r), y = CGFloat.random(in: 0..<256, using: &r)
         UIColor(white: Bool.random() ? 1 : 0, alpha: 0.05).setFill(); g.fillEllipse(in: CGRect(x: x, y: y, width: 3, height: 3)) }
     }
   }
@@ -40,7 +40,7 @@ enum Art {
     img(256, 512, opaque: true) { g, s in
       c(t.road).setFill(); g.fill(CGRect(origin: .zero, size: s))
       var r = SystemRandomNumberGenerator()
-      for _ in 0..<5000 { let x = CGFloat.random(in: 0..<256, using: &r), y = CGFloat.random(in: 0..<512, using: &r)
+      for _ in 0..<0 { let x = CGFloat.random(in: 0..<256, using: &r), y = CGFloat.random(in: 0..<512, using: &r)
         UIColor(white: Bool.random(using: &r) ? 1 : 0, alpha: CGFloat.random(in: 0.03...0.09, using: &r)).setFill(); g.fill(CGRect(x: x, y: y, width: 2, height: 2)) }
       // vạch làn đứt khúc (3 làn) + vạch mép
       c(t.roadLine, 0.95).setFill()

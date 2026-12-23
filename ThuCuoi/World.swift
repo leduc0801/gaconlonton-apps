@@ -9,19 +9,15 @@ final class KartRig {
   let flameNodes = [SCNNode(), SCNNode()], sparkNodes = [SCNNode(), SCNNode()], smokeNode = SCNNode()
   let shield = SCNNode(), magnet = SCNNode(), rainCloud = SCNNode(), stars = SCNNode()
   var scl: Float = 1
-  init(racer: String, kart: String, shadow: Bool) {
+  // hình 2D dán đứng, luôn quay về camera; lean nghiêng/nhún, sprite đổi khung khi bẻ lái
+  let bb = SCNNode(), lean = SCNNode(); var sprite = SCNNode(); private var frames: [UIImage] = []; private var frameIdx = 9
+  init(racer: String, kart: String, shadow: Bool, front: Bool = false) {
     root.addChildNode(body); body.addChildNode(inner)
-    inner.eulerAngles.y = .pi; inner.scale = SCNVector3(2.2, 2.2, 2.2)
-    let km = ModelLib.shared.node(kartDef(kart).model); inner.addChildNode(km)
-    var ws: [SCNNode] = []
-    km.enumerateChildNodes { n, _ in if n.name?.hasPrefix("wheel") == true { ws.append(n) } }
-    wheels = ws
-    let r = racerDef(racer)
-    critter = Critter(r.model)
-    let an = critter.root
-    let s: Float = 1.25
-    an.scale = SCNVector3(s, s, s); an.position = SCNVector3(0, 0.3, 0.02)
-    seat.addChildNode(an); inner.addChildNode(seat)
+    let bc = SCNBillboardConstraint(); bc.freeAxes = .Y; bb.constraints = [bc]; body.addChildNode(bb); bb.addChildNode(lean)
+    frames = front ? [Sprites.racerFront(racer, kart)] : [-1, 0, 1].map { Sprites.racerBack(racer, kart, lean: $0) }
+    sprite = Sprites.plane(frames[front ? 0 : 1], h: 4.6); lean.addChildNode(sprite)
+    let sh = SCNNode(geometry: SCNPlane(width: 4.2, height: 2.2)); let shm = SCNMaterial(); shm.lightingModel = .constant; shm.diffuse.contents = Sprites.blob; shm.writesToDepthBuffer = false
+    sh.geometry?.materials = [shm]; sh.eulerAngles.x = -.pi / 2; sh.position.y = 0.06; sh.castsShadow = false; root.addChildNode(sh)
     // ống xả: lửa + tia lửa ở bánh sau (toạ độ thân xe: phía sau = +z)
     for (i, sd) in [Float(-1), 1].enumerated() {
       flameNodes[i].position = SCNVector3(sd * 0.45, 0.72, 1.7); flameNodes[i].addParticleSystem(flames[i]); body.addChildNode(flameNodes[i])
@@ -48,12 +44,13 @@ final class KartRig {
     for k in 0..<4 { let p = SCNNode(geometry: SCNPlane(width: 0.7, height: 0.7)); let m = SCNMaterial(); m.diffuse.contents = Art.star; m.emission.contents = Art.c(0xFFD21E); m.lightingModel = .constant; m.isDoubleSided = true
       p.geometry?.materials = [m]; p.constraints = [SCNBillboardConstraint()]; p.position = SCNVector3(cos(Float(k) * .pi / 2) * 1.1, 0, sin(Float(k) * .pi / 2) * 1.1); stars.addChildNode(p) }
     stars.position = SCNVector3(0, 3.6, 0); stars.isHidden = true; root.addChildNode(stars)
-    root.enumerateHierarchy { n, _ in n.castsShadow = shadow && n.particleSystems == nil }
+    root.enumerateHierarchy { n, _ in n.castsShadow = false }
   }
+  func setFrame(_ i: Int) { guard frames.count == 3, i != frameIdx else { return }; frameIdx = i; sprite.geometry?.firstMaterial?.diffuse.contents = frames[i + 1] }
 }
 
-let STYLE_TOON = (ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").contains("toon")
-let STYLE_FLAT = (ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").contains("flat")
+let STYLE_TOON = false
+let STYLE_FLAT = true
 let OFF = Set((ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").split(separator: ",").map(String.init))
 
 final class GameWorld: NSObject {
@@ -77,9 +74,8 @@ final class GameWorld: NSObject {
     super.init()
     cam.zNear = 0.3; cam.zFar = 1200; cam.fieldOfView = 68
     cam.wantsHDR = true; cam.wantsExposureAdaptation = false; cam.exposureOffset = 0.05
-    cam.bloomIntensity = 0.12; cam.bloomThreshold = 1.2; cam.bloomBlurRadius = 8
-    cam.vignettingIntensity = 0.12; cam.vignettingPower = 0.5
-    cam.saturation = 1.12; cam.contrast = -0.04
+    cam.bloomIntensity = 0; cam.vignettingIntensity = 0
+    cam.saturation = 1.0; cam.contrast = 0
     cam.screenSpaceAmbientOcclusionIntensity = 0; cam.screenSpaceAmbientOcclusionRadius = 0.6
     cam.motionBlurIntensity = 0
     eye.camera = cam; camNode.addChildNode(eye); scene.rootNode.addChildNode(camNode)
@@ -97,10 +93,10 @@ final class GameWorld: NSObject {
   func setQuality(_ q: Int) {
     quality = q
     cam.screenSpaceAmbientOcclusionIntensity = 0
-    cam.bloomIntensity = q >= 1 ? 0.12 : 0
+    cam.bloomIntensity = 0
     sun.light?.shadowMapSize = q >= 2 ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
     sun.light?.shadowSampleCount = q >= 2 ? 8 : 2
-    sun.light?.castsShadow = q >= 1
+    sun.light?.castsShadow = false
   }
 
   private func applyTheme(_ key: String) {
@@ -134,12 +130,12 @@ final class GameWorld: NSObject {
     let ped = SCNNode(geometry: SCNCylinder(radius: 4.2, height: 0.45)); ped.geometry?.materials = [colorMat(0xFFFFFF, rough: 0.35)]; ped.position.y = 0.22; level.addChildNode(ped)
     let rim = SCNNode(geometry: SCNTorus(ringRadius: 4.25, pipeRadius: 0.14)); rim.geometry?.materials = [colorMat(0xFFD21E, rough: 0.3, emission: 0x664400)]; rim.position.y = 0.45; level.addChildNode(rim)
     for (i, (x, z)) in [(-5.0, 9.0), (5.5, 11.0), (-7.0, 17.0), (7.5, 19.0), (-3.0, 26.0), (4.0, 29.0)].enumerated() {
-      let n = ["tree_oak", "cupcake", "donut", "tree_pine", "ice_cream", "bush_large"][i]
-      let p = ModelLib.shared.node(n); let s: Float = n.hasPrefix("tree") ? 5 : 3.2; p.scale = SCNVector3(s, s, s); p.position = SCNVector3(Float(x), 0, Float(z)); p.eulerAngles.y = Float(i); level.addChildNode(p)
+      let img = [Sprites.roundTree(0x6CD47A), Sprites.cupcake, Sprites.donut, Sprites.lollipop(0xFF7FB0), Sprites.iceCream, Sprites.bush][i]
+      let p = Sprites.plane(img, h: i % 3 == 0 ? 7 : 4.2); p.position = SCNVector3(Float(x), 0, Float(z)); p.eulerAngles.y = .pi; level.addChildNode(p)
     }
     addBalloons(center: SIMD2(0, 14), radius: 12, n: 7)
     addClouds(center: SIMD2(0, 60), n: 8, r: 80)
-    let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; if STYLE_TOON { Ink.add(rig.root, 0.03) }; level.addChildNode(rig.root); showRig = rig
+    let rig = KartRig(racer: racer, kart: kart, shadow: false, front: true); rig.root.position.y = 0.45; level.addChildNode(rig.root); showRig = rig
     Ink.style(level)
     cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
     eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
@@ -152,9 +148,8 @@ final class GameWorld: NSObject {
     showroom(racer: "cat", kart: "tim"); showRig?.root.removeFromParentNode(); showRig = nil
     lineupCritters = []
     for (i, r) in RACERS.enumerated() {
-      let c = Critter(r.model); let row = i / 3, col = i % 3
-      c.root.position = SCNVector3(Float(col - 1) * 1.55, 0.45 + Float(row) * 1.45, Float(row) * 0.9); c.root.eulerAngles.y = 0
-      c.root.scale = SCNVector3(1.2, 1.2, 1.2); level.addChildNode(c.root); lineupCritters.append(c)
+      let row = i / 3, col = i % 3
+      let p = Sprites.plane(Sprites.fan(r.model), h: 1.7); p.position = SCNVector3(Float(col - 1) * 1.55, 0.45 + Float(row) * 1.45, Float(row) * 0.9); level.addChildNode(p)
     }
     camNode.position = SCNVector3(0, 4.2, 12); camNode.look(at: SCNVector3(0, 3.6, 1.8)); cam.fieldOfView = 52
   }
@@ -203,31 +198,28 @@ final class GameWorld: NSObject {
     let banner = SCNNode(geometry: SCNBox(width: CGFloat(ROAD_W * 2 + 4), height: 2, length: 0.4, chamferRadius: 0.2)); banner.geometry?.materials = [mat(Art.checker, (4, 1), rough: 0.5)]; banner.position = SCNVector3(0, 8.2, 0); gate.addChildNode(banner)
     level.addChildNode(gate)
     // cảnh vật hai bên: gộp để ít lệnh vẽ
-    let names: [String] = race.tr.def.key == "bien" ? ["tree_palm", "watermelon", "ice_cream", "rock_large", "bush", "donut"]
-      : race.tr.def.key == "nam" ? ["mushroom_red", "tree_pine", "tree_oak", "pumpkin", "rock_small", "bush_large", "flower_red"]
-      : ["donut", "cupcake", "ice_cream", "cake", "tree_oak", "bush_large", "flower_red", "carrot"]
-    let scaleOf: [String: Float] = ["donut": 9, "cupcake": 7, "ice_cream": 6, "cake": 6, "tree_oak": 7, "tree_pine": 7, "tree_palm": 7, "bush": 7, "bush_large": 6, "flower_red": 7, "watermelon": 6, "rock_large": 4, "rock_small": 7, "mushroom_red": 18, "pumpkin": 8, "carrot": 7]
-    let deco = SCNNode()
+    // cảnh vật 2D hai bên: tấm hình đứng quay về hướng xe tới, gộp theo từng hình để ít lệnh vẽ
+    let kinds: [(UIImage, CGFloat)] = race.tr.def.key == "bien" ? [(Sprites.palm, 13), (Sprites.watermelon, 5), (Sprites.iceCream, 6), (Sprites.rock, 4), (Sprites.bush, 4.5), (Sprites.donut, 5), (Sprites.lollipop(0x6EC2FF), 8)]
+      : race.tr.def.key == "nam" ? [(Sprites.mushroom, 9), (Sprites.pine(0x5BC86A), 13), (Sprites.roundTree(0x6CD47A), 12), (Sprites.pumpkin, 5), (Sprites.rock, 4), (Sprites.bush, 4.5), (Sprites.flower, 6)]
+      : [(Sprites.donut, 6), (Sprites.cupcake, 6), (Sprites.iceCream, 7), (Sprites.lollipop(0xFF7FB0), 10), (Sprites.roundTree(0x6CD47A), 12), (Sprites.bush, 4.5), (Sprites.flower, 6), (Sprites.carrot, 6), (Sprites.lollipop(0xFFD21E), 9)]
+    var groups = kinds.map { _ in SCNNode() }
     var i = 0
     var s: Float = 5
     while s < tr.L {
       for sd in [-1, 1, -2, 2] {
         i += 1; if (i * 7) % 6 == 0 { continue }
-        let n = names[(i * 3 + (sd > 0 ? 1 : 0)) % names.count]
+        let ki = (i * 3 + (sd > 0 ? 1 : 0)) % kinds.count
         let side: Float = sd > 0 ? 1 : -1
         let off: Float = abs(sd) == 1 ? FENCE + 3 + Float((i * 13) % 5) : FENCE + 13 + Float((i * 11) % 12)
-        let p = tr.worldPos(s + (abs(sd) == 2 ? 4 : 0), side * off)
-        let base: Float = scaleOf[n] ?? 6
-        let mul: Float = abs(sd) == 2 ? 1.9 : 1.35
-        let jit: Float = 0.85 + Float((i * 7) % 5) * 0.08
-        let sc: Float = base * mul * jit
-        let m = ModelLib.shared.node(n); m.scale = SCNVector3(sc, sc, sc); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = Float(i) * 1.7
-        if STYLE_TOON { Ink.add(m, 0.4 / sc) }
-        deco.addChildNode(m)
+        let ss = s + (abs(sd) == 2 ? 4 : 0), p = tr.worldPos(ss, side * off), q = tr.sample(ss)
+        let h = kinds[ki].1 * (abs(sd) == 2 ? 1.45 : 1) * CGFloat(0.85 + Float((i * 7) % 5) * 0.08)
+        let m = Sprites.plane(kinds[ki].0, h: h); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = atan2(-q.t.x, -q.t.y) + side * 0.35
+        groups[ki].addChildNode(m)
       }
       s += 9
     }
-    let flat = deco.flattenedClone(); flat.castsShadow = true; level.addChildNode(flat)
+    for gnode in groups { let f = gnode.flattenedClone(); f.castsShadow = false; level.addChildNode(f) }
+    groups.removeAll()
     // dây cờ nhỏ hai bên đường
     level.addChildNode(bunting(tr))
     // đồi xa, cầu vồng, mây, bóng bay
@@ -247,6 +239,7 @@ final class GameWorld: NSObject {
     // bong bóng vật phẩm
     for _ in race.bubbles {
       let g = SCNNode()
+      let bp = Sprites.plane(Sprites.itemBubble, h: 2.6); bp.pivot = SCNMatrix4Identity; let bc = SCNBillboardConstraint(); bp.constraints = [bc]; g.addChildNode(bp); level.addChildNode(g); bubbles.append(g); continue
       let sp = SCNSphere(radius: 1.2); sp.segmentCount = 32
       let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.8, green: 0.93, blue: 1, alpha: 1); m.roughness.contents = 0.6; m.metalness.contents = 0
       m.transparency = 0.5; m.fresnelExponent = 1.0; m.writesToDepthBuffer = false; sp.materials = [m]
@@ -306,11 +299,8 @@ final class GameWorld: NSObject {
         let fl = steps.flattenedClone(); fl.castsShadow = lean; stand.addChildNode(fl)
         let per = lean ? 4 : 3
         for row in 0..<2 { for i in 0..<per {
-          let cr = Critter(keys[k % keys.count]); k += 1
-          cr.armL.eulerAngles = SCNVector3(-2.7, 0, -0.35); cr.armR.eulerAngles = SCNVector3(-2.7, 0, 0.35)
-          let one = cr.root.flattenedClone(); one.castsShadow = false
-          let fan = SCNNode(); fan.addChildNode(one); let sc: Float = 2.4
-          fan.scale = SCNVector3(sc, sc, sc)
+          let one = Sprites.plane(Sprites.fan(keys[k % keys.count]), h: 3.2); k += 1; let fbc = SCNBillboardConstraint(); fbc.freeAxes = .Y; one.constraints = [fbc]
+          let fan = SCNNode(); fan.addChildNode(one)
           fan.position = SCNVector3((Float(i) - Float(per - 1) / 2) * (13 / Float(per)), 0.9 + Float(row) * 0.9, -Float(row) * 2.4 + 0.2)
           stand.addChildNode(fan)
           let up = SCNAction.moveBy(x: 0, y: 0.7, z: 0, duration: 0.22); up.timingMode = .easeOut
@@ -439,9 +429,7 @@ final class GameWorld: NSObject {
     for (b, ph) in balloons { b.position.y += sin(t * 1.4 + ph) * 0.004; b.eulerAngles.z = sin(t * 0.9 + ph) * 0.08 }
     for c in lineupCritters { c.update(dt, speed: 0) }
     if mode == 0, let r = showRig {
-      r.root.eulerAngles.y = sin(t * 0.5) * 0.6
-      r.critter.update(dt, speed: 0)
-      for w in r.wheels { w.eulerAngles.x += dt * 2 }
+      r.lean.position.y = abs(sin(t * 3)) * 0.12; r.lean.eulerAngles.z = sin(t * 1.5) * 0.04
       return
     }
     guard let race else { return }
@@ -455,14 +443,11 @@ final class GameWorld: NSObject {
       let big: Float = k.bigT > 0 ? 1.75 : 1; r.scl += (big - r.scl) * min(1, dt * 6); r.root.scale = SCNVector3(r.scl, r.scl, r.scl)
       let off = abs(k.x) > ROAD_W + 0.3
       r.body.position.y = off ? abs(sin(t * 40 + Float(i))) * 0.1 : abs(sin(t * 22 + Float(i))) * 0.03
-      r.body.eulerAngles.z = k.drift != 0 ? -k.drift * 0.12 : -k.steer * 0.06
-      r.body.eulerAngles.x = k.jumpT > 0 ? -sin((1 - k.jumpT / 1.1) * .pi * 2) * 0.25 : 0
-      r.seat.eulerAngles.y = k.steer * 0.3
-      let sq = 1 + sin(t * 14 + Float(i)) * 0.03 * min(1, k.v / 20)
-      r.seat.scale = SCNVector3(1 / sqrt(sq), sq, 1 / sqrt(sq))
-      for wl in r.wheels { wl.eulerAngles.x += k.v * dt / 0.4 }
-      r.critter.state = k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.confT > 0 ? 2 : k.finished ? 1 : 0
-      r.critter.update(dt, speed: k.v)
+      let spinning = k.spinT > 0
+      r.lean.eulerAngles.z = spinning ? sin(t * 18) * 0.5 : (k.drift != 0 ? -k.drift * 0.16 : -k.steer * 0.08)
+      r.setFrame(k.drift != 0 ? Int(k.drift) : (k.steer > 0.35 ? 1 : k.steer < -0.35 ? -1 : 0))
+      let sq = 1 + sin(t * 14 + Float(i)) * 0.035 * min(1, k.v / 20) + (k.finished ? abs(sin(t * 8)) * 0.08 : 0)
+      r.lean.scale = SCNVector3(1 / sqrt(sq), sq, 1)
       let boosting = k.boostT > 0 || k.magT > 0
       for f in r.flames { f.birthRate = boosting && !OFF.contains("fx") ? 90 : 0 }
       let lvlCol: [UIColor] = [.white, Art.c(0x9CD8FF), Art.c(0xFFC27A), Art.c(0xE3B2FF)]
@@ -542,7 +527,7 @@ final class GameWorld: NSObject {
     cam.fieldOfView += CGFloat((fov - Float(cam.fieldOfView)) * min(1, dt * 4))
     let sp = max(0, min(1, (P.v - 26) / 14))
     cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
-    cam.bloomIntensity = quality >= 1 ? (fast ? 0.25 : 0.12) : 0
+    cam.bloomIntensity = 0
     speedLines.birthRate = OFF.contains("sl") ? 0 : CGFloat(sp * 12 + (fast ? 45 : 0))
     // bóng đổ đi theo người chơi
     let pw = tr.worldPos(P.s, P.x)

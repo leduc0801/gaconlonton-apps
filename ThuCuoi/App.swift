@@ -101,7 +101,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     if !paused && r.state != .over {
       var input = Input()
       input.steer = (steerR ? 1 : 0) - (steerL ? 1 : 0)
-      if input.steer == 0 && save.tilt, let gm = motion.deviceMotion {
+      if input.steer == 0, let gm = motion.deviceMotion {
         // nghiêng máy trái/phải để lái: vùng chết nhỏ, nghiêng ~25° là bẻ hết lái
         let gx = Float(gm.gravity.x); tiltX += (gx - tiltX) * min(1, dt * 14)
         let a = abs(tiltX) < 0.04 ? 0 : (abs(tiltX) - 0.04) * 2.6
