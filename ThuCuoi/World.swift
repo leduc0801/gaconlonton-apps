@@ -52,6 +52,8 @@ final class KartRig {
   }
 }
 
+let STYLE_TOON = (ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").contains("toon")
+let STYLE_FLAT = (ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").contains("flat")
 let OFF = Set((ProcessInfo.processInfo.environment["THUCUOI_OFF"] ?? "").split(separator: ",").map(String.init))
 
 final class GameWorld: NSObject {
@@ -88,6 +90,8 @@ final class GameWorld: NSObject {
     sl.zNear = 1; sl.zFar = 200; sl.shadowBias = 1.2
     sun.light = sl; sun.eulerAngles = SCNVector3(-1.0, 0.55, 0); scene.rootNode.addChildNode(sun)
     scene.rootNode.addChildNode(level)
+    if STYLE_TOON { let a = SCNLight(); a.type = .ambient; a.intensity = 620; a.color = UIColor(red: 0.95, green: 0.95, blue: 1, alpha: 1); let an = SCNNode(); an.light = a; scene.rootNode.addChildNode(an); sl.intensity = 560; cam.bloomIntensity = 0; cam.vignettingIntensity = 0 }
+    if STYLE_FLAT { sl.castsShadow = false; cam.bloomIntensity = 0; cam.vignettingIntensity = 0 }
   }
 
   func setQuality(_ q: Int) {
@@ -135,7 +139,8 @@ final class GameWorld: NSObject {
     }
     addBalloons(center: SIMD2(0, 14), radius: 12, n: 7)
     addClouds(center: SIMD2(0, 60), n: 8, r: 80)
-    let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; level.addChildNode(rig.root); showRig = rig
+    let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; if STYLE_TOON { Ink.add(rig.root, 0.012) }; level.addChildNode(rig.root); showRig = rig
+    Ink.style(level)
     cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
     eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
     sun.position = SCNVector3(0, 0, 0); sun.light?.orthographicScale = 14
@@ -217,6 +222,7 @@ final class GameWorld: NSObject {
         let jit: Float = 0.85 + Float((i * 7) % 5) * 0.08
         let sc: Float = base * mul * jit
         let m = ModelLib.shared.node(n); m.scale = SCNVector3(sc, sc, sc); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = Float(i) * 1.7
+        if STYLE_TOON { Ink.add(m, 0.16 / sc) }
         deco.addChildNode(m)
       }
       s += 9
@@ -236,7 +242,8 @@ final class GameWorld: NSObject {
     addBalloons(center: tr.sample(0).p, radius: 18, n: 10)
     for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { addBalloons(center: tr.worldPos(q + 30, FENCE + 6), radius: 4, n: 4) }
     // xe
-    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); level.addChildNode(r.root); return r }
+    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); if STYLE_TOON { Ink.add(r.root, 0.012) }; level.addChildNode(r.root); return r }
+    Ink.style(level)
     // bong bóng vật phẩm
     for _ in race.bubbles {
       let g = SCNNode()
@@ -548,5 +555,39 @@ final class GameWorld: NSObject {
     let p = view.projectPoint(SCNVector3(w.x, y, w.y))
     if p.z < 0 || p.z > 1 { return nil }
     return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
+  }
+}
+
+
+/// Kiểu hình thử: viền đậm (vỏ lộn ngược đẩy theo pháp tuyến) và tô màu phẳng
+enum Ink {
+  static var mats: [Int: SCNMaterial] = [:]
+  static func mat(_ w: Float) -> SCNMaterial {
+    let key = Int(w * 100000); if let m = mats[key] { return m }
+    let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = Art.c(0x3C2850); m.cullMode = .front; m.writesToDepthBuffer = true
+    m.shaderModifiers = [.geometry: "#pragma arguments\nfloat ink;\n#pragma body\n_geometry.position.xyz += _geometry.normal * ink;"]
+    m.setValue(NSNumber(value: w), forKey: "ink"); mats[key] = m; return m
+  }
+  static func add(_ root: SCNNode, _ w: Float) {
+    var targets: [SCNNode] = []
+    root.enumerateHierarchy { n, _ in
+      guard let g = n.geometry, !(g is SCNPlane), n.particleSystems == nil, n.name != "ink" else { return }
+      if let f = g.firstMaterial, f.transparency < 0.95 || f.lightingModel == .constant { return }
+      targets.append(n)
+    }
+    for n in targets { guard let g = n.geometry?.copy() as? SCNGeometry else { continue }
+      g.materials = [mat(w)]; let h = SCNNode(geometry: g); h.name = "ink"; h.castsShadow = false; n.addChildNode(h) }
+  }
+  static func style(_ root: SCNNode) {
+    guard STYLE_TOON || STYLE_FLAT else { return }
+    var seen = Set<ObjectIdentifier>()
+    root.enumerateHierarchy { n, _ in
+      guard let g = n.geometry else { return }
+      for m in g.materials where !seen.contains(ObjectIdentifier(m)) {
+        seen.insert(ObjectIdentifier(m))
+        if m.lightingModel == .constant { continue }
+        m.lightingModel = STYLE_FLAT ? .constant : .lambert
+      }
+    }
   }
 }
