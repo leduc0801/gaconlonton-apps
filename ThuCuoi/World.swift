@@ -90,7 +90,7 @@ final class GameWorld: NSObject {
     sl.zNear = 1; sl.zFar = 200; sl.shadowBias = 1.2
     sun.light = sl; sun.eulerAngles = SCNVector3(-1.0, 0.55, 0); scene.rootNode.addChildNode(sun)
     scene.rootNode.addChildNode(level)
-    if STYLE_TOON { let a = SCNLight(); a.type = .ambient; a.intensity = 620; a.color = UIColor(red: 0.95, green: 0.95, blue: 1, alpha: 1); let an = SCNNode(); an.light = a; scene.rootNode.addChildNode(an); sl.intensity = 560; cam.bloomIntensity = 0; cam.vignettingIntensity = 0 }
+    if STYLE_TOON { let a = SCNLight(); a.type = .ambient; a.intensity = 780; a.color = UIColor(red: 0.95, green: 0.95, blue: 1, alpha: 1); let an = SCNNode(); an.light = a; scene.rootNode.addChildNode(an); sl.intensity = 380; cam.bloomIntensity = 0; cam.vignettingIntensity = 0 }
     if STYLE_FLAT { sl.castsShadow = false; cam.bloomIntensity = 0; cam.vignettingIntensity = 0 }
   }
 
@@ -139,7 +139,7 @@ final class GameWorld: NSObject {
     }
     addBalloons(center: SIMD2(0, 14), radius: 12, n: 7)
     addClouds(center: SIMD2(0, 60), n: 8, r: 80)
-    let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; if STYLE_TOON { Ink.add(rig.root, 0.012) }; level.addChildNode(rig.root); showRig = rig
+    let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; if STYLE_TOON { Ink.add(rig.root, 0.03) }; level.addChildNode(rig.root); showRig = rig
     Ink.style(level)
     cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
     eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
@@ -222,7 +222,7 @@ final class GameWorld: NSObject {
         let jit: Float = 0.85 + Float((i * 7) % 5) * 0.08
         let sc: Float = base * mul * jit
         let m = ModelLib.shared.node(n); m.scale = SCNVector3(sc, sc, sc); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = Float(i) * 1.7
-        if STYLE_TOON { Ink.add(m, 0.16 / sc) }
+        if STYLE_TOON { Ink.add(m, 0.4 / sc) }
         deco.addChildNode(m)
       }
       s += 9
@@ -242,7 +242,7 @@ final class GameWorld: NSObject {
     addBalloons(center: tr.sample(0).p, radius: 18, n: 10)
     for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { addBalloons(center: tr.worldPos(q + 30, FENCE + 6), radius: 4, n: 4) }
     // xe
-    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); if STYLE_TOON { Ink.add(r.root, 0.012) }; level.addChildNode(r.root); return r }
+    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); if STYLE_TOON { Ink.add(r.root, 0.03) }; level.addChildNode(r.root); return r }
     Ink.style(level)
     // bong bóng vật phẩm
     for _ in race.bubbles {

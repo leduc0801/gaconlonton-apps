@@ -19,9 +19,9 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
   xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"
   kill $LP 2>/dev/null; true
 }
-run s1_toon race:keo 9 0 toon
-run s3_flat race:keo 9 0 flat
-run s0_now race:keo 9
+run s1_toon race:keo 14 0 toon
+run s3_flat race:keo 14 0 flat
+run s0_now race:keo 14
 run h1_toon home 7 0 toon
 mkdir -p shots/crash; cp ~/Library/Logs/DiagnosticReports/*ThuCuoi* shots/crash/ 2>/dev/null || true
 # bảng 15 bạn thú
