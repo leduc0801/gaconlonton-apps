@@ -13,12 +13,12 @@ struct ThuCuoiApp: App {
 // ---------- lưu tiến độ ----------
 struct Save: Codable {
   var stars = 0, cups = 0
-  var racers = ["bee", "crab", "bird", "mush", "wiz"], karts = ["tim", "hong"]
-  var racer = "bee", kart = "tim", track = "keo", laps = 3
+  var racers = RACERS.filter { $0.price == 0 }.map(\.key), karts = ["tim", "hong"]
+  var racer = "cat", kart = "tim", track = "keo", laps = 3
   var best: [String: Float] = [:]
   var sound = true
-  static func load() -> Save { (UserDefaults.standard.data(forKey: "tck-save")).flatMap { try? JSONDecoder().decode(Save.self, from: $0) } ?? Save() }
-  func store() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: "tck-save") } }
+  static func load() -> Save { (UserDefaults.standard.data(forKey: "tck-save2")).flatMap { try? JSONDecoder().decode(Save.self, from: $0) } ?? Save() }
+  func store() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: "tck-save2") } }
 }
 
 struct Pop: Identifiable { let id = UUID(); let text: String; let pos: CGPoint; let big: Bool; let color: Color }
@@ -37,6 +37,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   @Published var cupRound = -1 // -1: đua lẻ
   @Published var cupPoints: [String: Int] = [:]
   @Published var confettiScreen = 0
+  @Published var bare = false
   let world = GameWorld()
   weak var view: SCNView?
   private(set) var race: Race?
@@ -53,6 +54,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     if demo.hasPrefix("race") || demo.hasPrefix("item") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.startRace(track: self.demoTrack) }
     } else if demo == "pick" { screen = .pick } else if demo == "tracks" { screen = .tracks }
+    else if demo == "critters" { world.lineup(); bare = true }
   }
   private var demoTrack: String { for t in ["bien", "nam"] where demo.contains(t) { return t }; return "keo" }
 

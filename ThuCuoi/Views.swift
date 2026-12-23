@@ -20,12 +20,14 @@ struct RootView: View {
   var body: some View {
     ZStack {
       SceneHost().ignoresSafeArea()
+      if g.bare { EmptyView() } else {
       switch g.screen {
       case .home: HomeView()
       case .pick: PickView()
       case .tracks: TracksView()
       case .race: RaceHUD()
       case .result: ZStack { RaceHUD().allowsHitTesting(false); ResultView() }
+      }
       }
     }
     .font(.system(.body, design: .rounded))

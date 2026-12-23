@@ -13,12 +13,21 @@ struct ItemDef { let key, name: String }
 struct TrackDef { let key, name: String; let pts: [SIMD2<Float>] }
 
 let RACERS: [RacerDef] = [
-  RacerDef(key: "bee", name: "Ong Vàng", en: "Buzzy", skill: "Tăng tốc nhanh", speed: 0.75, accel: 0.95, grip: 0.9, model: "bee", color: 0xFFD23C),
-  RacerDef(key: "crab", name: "Cua Đỏ", en: "Pinchy", skill: "Nặng, khó bị đẩy", speed: 0.85, accel: 0.7, grip: 0.85, heavy: true, model: "crab", color: 0xFF5A46),
-  RacerDef(key: "bird", name: "Chim Xanh", en: "Blobby", skill: "Cân bằng", speed: 0.8, accel: 0.8, grip: 0.8, model: "blob_bird", color: 0x3C78FF),
-  RacerDef(key: "mush", name: "Nấm Lùn", en: "Shroomy", skill: "Vào cua gắt", speed: 0.7, accel: 0.9, grip: 1.0, model: "mushroom_imp", color: 0x46B4DC),
-  RacerDef(key: "wiz", name: "Bé Phù Thuỷ", en: "Wizzy", skill: "Tốc độ cao", speed: 1.0, accel: 0.6, grip: 0.75, model: "blob_wizard", color: 0x8A4FFF),
-  RacerDef(key: "slime", name: "Thạch Hồng", en: "Jelly", skill: "Trượt dài", speed: 0.85, accel: 0.8, grip: 0.9, price: 300, drift: 1.25, model: "slime_pink", color: 0xFF78B4),
+  RacerDef(key: "cat", name: "Mèo Cam", en: "Mango", skill: "Vào cua gắt", speed: 0.7, accel: 0.9, grip: 1.0, heavy: false, price: 0, drift: 1.0, model: "cat", color: 0xFFA65A),
+  RacerDef(key: "dog", name: "Cún Vàng", en: "Buddy", skill: "Cân bằng", speed: 0.8, accel: 0.8, grip: 0.85, heavy: false, price: 0, drift: 1.0, model: "dog", color: 0xF2C27A),
+  RacerDef(key: "bunny", name: "Thỏ Hồng", en: "Bunbun", skill: "Tăng tốc nhanh", speed: 0.75, accel: 0.95, grip: 0.9, heavy: false, price: 0, drift: 1.0, model: "bunny", color: 0xFF9EC0),
+  RacerDef(key: "bear", name: "Gấu Nâu", en: "Bobo", skill: "Nặng, khó bị đẩy", speed: 0.85, accel: 0.7, grip: 0.85, heavy: true, price: 0, drift: 1.0, model: "bear", color: 0xB97A4E),
+  RacerDef(key: "panda", name: "Gấu Trúc", en: "Pando", skill: "Trượt dài", speed: 0.8, accel: 0.8, grip: 0.9, heavy: false, price: 0, drift: 1.2, model: "panda", color: 0x2B2B38),
+  RacerDef(key: "pig", name: "Heo Ủn", en: "Oinky", skill: "Nặng, khó bị đẩy", speed: 0.85, accel: 0.75, grip: 0.8, heavy: true, price: 0, drift: 1.0, model: "pig", color: 0xFFB3C7),
+  RacerDef(key: "fox", name: "Cáo Cam", en: "Foxy", skill: "Tốc độ cao", speed: 0.95, accel: 0.65, grip: 0.8, heavy: false, price: 0, drift: 1.0, model: "fox", color: 0xFF7A33),
+  RacerDef(key: "chick", name: "Gà Con", en: "Peep", skill: "Tăng tốc nhanh", speed: 0.7, accel: 1.0, grip: 0.9, heavy: false, price: 0, drift: 1.0, model: "chick", color: 0xFFE14B),
+  RacerDef(key: "penguin", name: "Cánh Cụt", en: "Pingu", skill: "Trượt dài", speed: 0.8, accel: 0.8, grip: 0.85, heavy: false, price: 0, drift: 1.3, model: "penguin", color: 0x34405E),
+  RacerDef(key: "frog", name: "Ếch Xanh", en: "Hoppy", skill: "Vào cua gắt", speed: 0.75, accel: 0.85, grip: 1.0, heavy: false, price: 150, drift: 1.0, model: "frog", color: 0x74D66A),
+  RacerDef(key: "mouse", name: "Chuột Xám", en: "Squeak", skill: "Tăng tốc nhanh", speed: 0.72, accel: 1.0, grip: 0.95, heavy: false, price: 150, drift: 1.0, model: "mouse", color: 0xC9CCD9),
+  RacerDef(key: "tiger", name: "Hổ Con", en: "Stripes", skill: "Tốc độ cao", speed: 1.0, accel: 0.6, grip: 0.75, heavy: false, price: 250, drift: 1.0, model: "tiger", color: 0xFFAE33),
+  RacerDef(key: "duck", name: "Vịt Bông", en: "Quacky", skill: "Trượt dài", speed: 0.8, accel: 0.85, grip: 0.85, heavy: false, price: 250, drift: 1.3, model: "duck", color: 0x3CA0FF),
+  RacerDef(key: "monkey", name: "Khỉ Con", en: "Momo", skill: "Vào cua gắt", speed: 0.8, accel: 0.85, grip: 1.0, heavy: false, price: 300, drift: 1.1, model: "monkey", color: 0xA86A45),
+  RacerDef(key: "sheep", name: "Cừu Bông", en: "Fluffy", skill: "Nặng, khó bị đẩy", speed: 0.88, accel: 0.7, grip: 0.85, heavy: true, price: 350, drift: 1.0, model: "sheep", color: 0xF0F0F0),
 ]
 let KARTS: [KartDef] = [
   KartDef(key: "tim", name: "Kart Tím", model: "kart_e", color: 0x9B8CFF),
@@ -142,7 +151,8 @@ final class Race {
 
   init(track: String, racer: String, kart: String, laps: Int = 3, seed: UInt64 = UInt64(Date().timeIntervalSince1970) % 100000) {
     tr = Track(trackDef(track)); self.laps = laps; rng.s = seed % 2147483646 + 1
-    let others = RACERS.map(\.key).filter { $0 != racer }
+    var others = RACERS.map(\.key).filter { $0 != racer }
+    for i in stride(from: others.count - 1, to: 0, by: -1) { let j = Int(rng.next() * Float(i + 1)) % (i + 1); others.swapAt(i, j) }
     let grid = Array(([racer] + others).prefix(6))
     let order = Array(grid.dropFirst()) + [grid[0]]
     for (i, r) in order.enumerated() {

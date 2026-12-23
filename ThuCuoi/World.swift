@@ -4,7 +4,7 @@ import UIKit
 
 final class KartRig {
   let root = SCNNode(), body = SCNNode(), inner = SCNNode(), seat = SCNNode()
-  var wheels: [SCNNode] = []; var anim: MorphAnimator?
+  var wheels: [SCNNode] = []; var critter = Critter("cat")
   let sparks = [FX.driftSparks(), FX.driftSparks()], smoke = FX.smoke(), flames = [FX.flame(), FX.flame()]
   let flameNodes = [SCNNode(), SCNNode()], sparkNodes = [SCNNode(), SCNNode()], smokeNode = SCNNode()
   let shield = SCNNode(), magnet = SCNNode(), rainCloud = SCNNode(), stars = SCNNode()
@@ -17,11 +17,11 @@ final class KartRig {
     km.enumerateChildNodes { n, _ in if n.name?.hasPrefix("wheel") == true { ws.append(n) } }
     wheels = ws
     let r = racerDef(racer)
-    let an = ModelLib.shared.node(r.model)
-    let s: Float = 1.15
-    an.scale = SCNVector3(s, s, s); an.position = SCNVector3(0, 0.34, 0.04)
+    critter = Critter(r.model)
+    let an = critter.root
+    let s: Float = 1.25
+    an.scale = SCNVector3(s, s, s); an.position = SCNVector3(0, 0.3, 0.02)
     seat.addChildNode(an); inner.addChildNode(seat)
-    anim = MorphAnimator(an, name: r.model)
     // ống xả: lửa + tia lửa ở bánh sau (toạ độ thân xe: phía sau = +z)
     for (i, sd) in [Float(-1), 1].enumerated() {
       flameNodes[i].position = SCNVector3(sd * 0.45, 0.72, 1.7); flameNodes[i].addParticleSystem(flames[i]); body.addChildNode(flameNodes[i])
@@ -108,7 +108,7 @@ final class GameWorld: NSObject {
   }
   private func reset() {
     level.removeFromParentNode(); level = SCNNode(); scene.rootNode.addChildNode(level)
-    rigs = []; bubbles = []; shotNodes = []; hazNodes = []; snailNodes = []; balloons = []; clouds = []; showRig = nil; camPos = nil
+    lineupCritters = []; rigs = []; bubbles = []; shotNodes = []; hazNodes = []; snailNodes = []; balloons = []; clouds = []; showRig = nil; camPos = nil
     t = 0
   }
   private func mat(_ img: UIImage, _ rep: (Float, Float) = (1, 1), rough: CGFloat = 0.8) -> SCNMaterial {
@@ -139,6 +139,19 @@ final class GameWorld: NSObject {
     cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
     eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
     sun.position = SCNVector3(0, 0, 0); sun.light?.orthographicScale = 14
+  }
+
+  /// Xếp hàng 15 bạn thú để xem thiết kế (dùng khi chụp ảnh kiểm tra)
+  private var lineupCritters: [Critter] = []
+  func lineup() {
+    showroom(racer: "cat", kart: "tim"); showRig?.root.removeFromParentNode(); showRig = nil
+    lineupCritters = []
+    for (i, r) in RACERS.enumerated() {
+      let c = Critter(r.model); let row = i / 5, col = i % 5
+      c.root.position = SCNVector3(Float(col - 2) * 1.5, 0.45, Float(row) * 1.6 - 0.8); c.root.eulerAngles.y = .pi
+      c.root.scale = SCNVector3(1.2, 1.2, 1.2); level.addChildNode(c.root); lineupCritters.append(c)
+    }
+    camNode.position = SCNVector3(0, 3.2, -8.5); camNode.look(at: SCNVector3(0, 1.0, 0.3)); cam.fieldOfView = 48
   }
 
   // ---------- đường đua ----------
@@ -350,9 +363,10 @@ final class GameWorld: NSObject {
   func update(_ dt: Float, events: [RaceEvent]) {
     t += dt
     for (b, ph) in balloons { b.position.y += sin(t * 1.4 + ph) * 0.004; b.eulerAngles.z = sin(t * 0.9 + ph) * 0.08 }
+    for c in lineupCritters { c.update(dt, speed: 0) }
     if mode == 0, let r = showRig {
       r.root.eulerAngles.y = sin(t * 0.5) * 0.6
-      r.anim?.update(dt)
+      r.critter.update(dt, speed: 0)
       for w in r.wheels { w.eulerAngles.x += dt * 2 }
       return
     }
@@ -373,8 +387,8 @@ final class GameWorld: NSObject {
       let sq = 1 + sin(t * 14 + Float(i)) * 0.03 * min(1, k.v / 20)
       r.seat.scale = SCNVector3(1 / sqrt(sq), sq, 1 / sqrt(sq))
       for wl in r.wheels { wl.eulerAngles.x += k.v * dt / 0.4 }
-      r.anim?.play(k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.confT > 0 ? 2 : k.finished ? 1 : 0)
-      r.anim?.update(dt)
+      r.critter.state = k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.confT > 0 ? 2 : k.finished ? 1 : 0
+      r.critter.update(dt, speed: k.v)
       let boosting = k.boostT > 0 || k.magT > 0
       for f in r.flames { f.birthRate = boosting && !OFF.contains("fx") ? 90 : 0 }
       let lvlCol: [UIColor] = [.white, Art.c(0x4FB4FF), Art.c(0xFF9A2E), Art.c(0xC46BFF)]
@@ -403,8 +417,7 @@ final class GameWorld: NSObject {
     }
     // kẹo dẻo
     while hazNodes.count < race.hazards.count {
-      let g = ModelLib.shared.node("slime_green"); g.scale = SCNVector3(2, 2, 2); level.addChildNode(g); hazNodes.append(g)
-      if let a = MorphAnimator(g, name: "slime_green") { hazAnims.append(a) }
+      let jb = JellyBlob(); let g = jb.root; g.scale = SCNVector3(1.1, 1.1, 1.1); level.addChildNode(g); hazNodes.append(g); hazAnims.append(jb)
     }
     for (i, g) in hazNodes.enumerated() {
       guard i < race.hazards.count else { g.isHidden = true; continue }
@@ -423,7 +436,7 @@ final class GameWorld: NSObject {
     for c in clouds { c.position.x += dt * 1.2 }
     updateCamera(dt)
   }
-  private var hazAnims: [MorphAnimator] = []
+  private var hazAnims: [JellyBlob] = []
   private func makeSnail() -> SCNNode {
     let g = SCNNode()
     let shell = SCNNode(geometry: SCNTorus(ringRadius: 0.4, pipeRadius: 0.28)); shell.geometry?.materials = [colorMat(0xFFA05A, rough: 0.35)]; shell.eulerAngles.z = .pi / 2; shell.position = SCNVector3(0, 0.6, 0.1); g.addChildNode(shell)
