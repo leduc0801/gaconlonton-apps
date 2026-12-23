@@ -1,0 +1,246 @@
+"use strict";
+// Học Dữ liệu (Data Stars): học phân tích dữ liệu ngân hàng bán lẻ theo khoá.
+// Học bao nhiêu tuỳ ý. Khoá mở theo thứ tự (xong 5 bài + qua kiểm tra khoá) hoặc thi vượt 5 câu.
+// Tiến độ chỉ lưu trên máy, app không gửi gì ra mạng.
+const KEY = "hocdl-tiendo", PASS = 4, NTEST = 5, NON = 5;
+const KH = window.NOIDUNG.slice().sort((a, b) => a.so - b.so);
+const $ = q => document.querySelector(q), $$ = q => document.querySelectorAll(q), app = $("#app");
+const native = name => window.webkit?.messageHandlers?.[name];
+const haptic = t => native("haptic")?.postMessage(t);
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+const SKY = ["tim", "hong", "xanh", "cam", "bien", "la"];
+const skyOf = k => SKY[(k.so - 1) % SKY.length];
+
+// Mọi câu hỏi có mã riêng: mã bài + số thứ tự
+KH.forEach(k => k.bai.forEach(b => { b.khoa = k; b.cau.forEach((c, n) => { c.id = b.id + "-" + n; c.bai = b; }); }));
+const ALLQ = KH.flatMap(k => k.bai.flatMap(b => b.cau));
+const qById = id => ALLQ.find(c => c.id === id);
+
+// ---- Ngày ----
+const key = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+const before = k => { const [y, m, d] = k.split("-").map(Number); return key(new Date(y, m - 1, d - 1)); };
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; };
+const shuffle = (a, seed) => a.map((x, n) => ({ x, h: hash(seed + "|" + n) })).sort((p, q) => p.h - q.h).map(p => p.x);
+
+// ---- Lưu trên máy ----
+// xong: bài đã học {mã bài: số câu đúng}; kt: khoá đã qua kiểm tra; vuot: khoá mở bằng thi vượt;
+// sai: câu đang sai {mã câu: số lần}; dung/tong: thống kê; ngay: chuỗi ngày học
+let P = { xong: {}, kt: {}, vuot: {}, sai: {}, dung: 0, tong: 0, streak: 0, last: "", onNgay: "", onLan: 0 };
+try { P = { ...P, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (e) {}
+function save() { const s = JSON.stringify(P); try { localStorage.setItem(KEY, s); } catch (e) {} native("store")?.postMessage(s); }
+function hocHomNay() {
+  const t = key(new Date());
+  if (P.last === t) return;
+  P.streak = P.last === before(t) ? P.streak + 1 : 1; P.last = t;
+}
+const chuoi = () => { const t = key(new Date()); return P.last === t || P.last === before(t) ? P.streak : 0; };
+
+// ---- Trạng thái khoá, bài ----
+const soXong = k => k.bai.filter(b => P.xong[b.id] !== undefined).length;
+const khoaXong = k => soXong(k) === k.bai.length && !!P.kt[k.id];
+const khoaMo = k => k.so === 1 || !!P.vuot[k.id] || khoaXong(KH[k.so - 2]) || soXong(k) > 0;
+const baiMo = b => { const i = b.khoa.bai.indexOf(b); return khoaMo(b.khoa) && (i === 0 || P.xong[b.khoa.bai[i - 1].id] !== undefined); };
+const soSao = () => Object.keys(P.xong).length;
+// Bài học tiếp: bài đầu tiên chưa học trong khoá đang mở thấp nhất
+function tiep() {
+  for (const k of KH) { if (!khoaMo(k)) continue; for (const b of k.bai) if (P.xong[b.id] === undefined && baiMo(b)) return { b }; if (soXong(k) === 5 && !P.kt[k.id]) return { k }; }
+  return null;
+}
+
+// ---- Khung màn hình ----
+let tab = "hoc";
+const TABS = { hoc: ["Học", () => home()], on: ["Ôn tập", () => review()], sao: ["Sao của tôi", () => me()] };
+function paint(cls, html, sky = "dem", bar = false) {
+  document.body.className = "sky-" + sky + (bar ? " bar" : "");
+  app.className = cls; app.innerHTML = html; $("#bar").hidden = !bar; scrollTo(0, 0);
+  $$("#bar button").forEach(b => b.setAttribute("aria-current", b.dataset.t === tab ? "page" : "false"));
+}
+$("#bar").innerHTML = Object.keys(TABS).map(t => `<button data-t="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>${TABS[t][0]}</button>`).join("");
+$$("#bar button").forEach(b => b.onclick = () => { tab = b.dataset.t; TABS[tab][1](); });
+$("#sky").innerHTML = [...Array(28)].map((_, n) => { const h = hash("sao" + n), z = 2 + h % 3; return `<i style="left:${h % 97}%;top:${(h >>> 8) % 70}%;width:${z}px;height:${z}px;animation-delay:-${(h >>> 16) % 50 / 10}s"></i>`; }).join("");
+const bar5 = n => `<div class="bar5">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
+function overlay(html) {
+  const d = document.createElement("div"); d.className = "dim"; d.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  d.onclick = e => { if (e.target === d) d.remove(); };
+  document.body.append(d); return d;
+}
+
+// ---- Trang Học ----
+function home() {
+  tab = "hoc";
+  const nx = tiep(), s = chuoi(), n = soSao(), kx = KH.filter(khoaXong).length;
+  const hi = n === 0 ? ["Chào bạn!", "Mỗi bài khoảng 5 phút. Học bao nhiêu tuỳ bạn."] : [s > 1 ? `Chuỗi ${s} ngày` : "Học tiếp nhé!", `Bạn đã thắp ${n}/60 ngôi sao.`];
+  const cont = !nx ? `<div class="cont"><div><small>Hoàn thành</small><b>Bạn đã học hết 12 khoá</b></div></div>`
+    : nx.b ? `<button class="cont" id="cont"><div><small>${n ? "Học tiếp" : "Bắt đầu"} · Khoá ${nx.b.khoa.so} · Bài ${nx.b.so}</small><b>${esc(nx.b.ten)}</b></div><span class="go" aria-hidden="true">›</span></button>`
+      : `<button class="cont" id="cont"><div><small>Khoá ${nx.k.so} · Kiểm tra khoá</small><b>Qua 5 câu để mở khoá tiếp theo</b></div><span class="go" aria-hidden="true">›</span></button>`;
+  const dung = P.tong ? Math.round(P.dung / P.tong * 100) + "%" : "–";
+  paint("home", `<div class="hi">${moon(n ? "vui" : "cuoi")}<div><h1>${hi[0]}</h1><p class="sub">${hi[1]}</p></div></div>
+${cont}
+<div class="strip"><span><b>${kx}</b>khoá xong</span><span><b>${n}</b>bài đã học</span><span><b>${dung}</b>trả lời đúng</span></div>
+<div class="list"><h3>12 khoá học</h3>${KH.map(rowKhoa).join("")}</div>`, "dem", true);
+  if (nx) $("#cont").onclick = () => nx.b ? lesson(nx.b) : test(nx.k, "kt");
+  $$(".k").forEach(e => e.onclick = () => openKhoa(KH[+e.dataset.k]));
+}
+function rowKhoa(k, i) {
+  const mo = khoaMo(k), x = soXong(k), xong = khoaXong(k), now = mo && !xong && (x > 0 || tiep()?.b?.khoa === k || tiep()?.k === k);
+  const st = xong ? "done" : !mo ? "lock" : now ? "now" : "";
+  return `<button class="k ${st}" data-k="${i}"><span class="n">${!mo ? LOCK : xong ? "✓" : k.so}</span><span class="t">${esc(k.ten)}<small>${!mo ? "Học xong khoá trước hoặc thi vượt" : x === 5 && !xong ? "Còn bài kiểm tra khoá" : `${x}/5 bài`}</small>${mo ? bar5(x) : ""}</span><span class="r">${xong ? "★ 5" : now ? "Đang học" : ""}</span></button>`;
+}
+function openKhoa(k) { if (!khoaMo(k)) return unlockSheet(k); khoa(k); }
+function unlockSheet(k) {
+  const prev = KH.slice(0, k.so - 1).filter(x => !khoaXong(x)), left = prev.reduce((s, x) => s + 5 - soXong(x) + (P.kt[x.id] ? 0 : 1), 0);
+  const d = overlay(`<svg viewBox="-40 -40 80 80" width="56" height="56" aria-hidden="true"><defs>${GOLD}</defs><rect x="-22" y="-6" width="44" height="34" rx="8" fill="url(#g)" stroke="#3a254f" stroke-width="4"/><path d="M-12-6v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#3a254f" stroke-width="5"/><circle cy="10" r="5" fill="#3a254f"/></svg>
+<h2>Mở khoá "${esc(k.ten)}"</h2><p>${esc(k.gioi_thieu)}</p>
+<button class="choice" id="seq"><span class="ic">${LOCK}</span><span><b>Học tuần tự</b><small>Hoàn thành ${prev.length === 1 ? "khoá " + prev[0].so : prev.length + " khoá trước"} (còn ${left} bước)</small></span></button>
+<button class="choice" id="skip"><span class="ic">★</span><span><b>Thi vượt ${NTEST} câu</b><small>Đúng từ ${PASS}/${NTEST} câu là mở ngay khoá này</small></span></button>
+<button class="cta" id="go">Thi vượt ngay</button><button class="link" id="no">Để sau</button>`);
+  const nx = tiep();
+  d.querySelector("#seq").onclick = () => { d.remove(); if (nx) nx.b ? lesson(nx.b) : test(nx.k, "kt"); };
+  d.querySelector("#skip").onclick = d.querySelector("#go").onclick = () => { d.remove(); test(k, "vuot"); };
+  d.querySelector("#no").onclick = () => d.remove();
+}
+
+// ---- Trang một khoá ----
+function khoa(k) {
+  const x = soXong(k), all = x === 5;
+  paint("khoa", `<div class="top"><button class="x" aria-label="Quay lại">‹</button><p>Khoá ${k.so}/12</p></div>
+<h1>${esc(k.ten)}</h1><p class="intro">${esc(k.gioi_thieu)}</p>
+${k.bai.map((b, i) => { const d = P.xong[b.id] !== undefined, m = baiMo(b); return `<button class="k ${d ? "done" : m ? "now" : "lock"}" data-b="${i}"><span class="n">${d ? "✓" : m ? b.so : LOCK}</span><span class="t">${esc(b.ten)}<small>${d ? `Đã học · đúng ${P.xong[b.id]}/${b.cau.length}` : m ? "Khoảng 5 phút" : "Học xong bài trước để mở"}</small></span><span class="r">${d ? "★" : ""}</span></button>`; }).join("")}
+<div class="test">${P.kt[k.id] ? `<p>Bạn đã qua kiểm tra khoá này.</p><button class="ghost" id="t">Làm lại kiểm tra</button>` : `<p>${all ? `Đúng từ ${PASS}/${NTEST} câu để hoàn thành khoá và mở khoá tiếp theo.` : `Học xong ${5 - x} bài nữa để làm kiểm tra khoá.`}</p><button class="cta" id="t" ${all ? "" : "disabled"}>Kiểm tra khoá</button>`}</div>`, skyOf(k));
+  $(".x").onclick = home;
+  $("#t").onclick = () => test(k, "kt");
+  $$(".k").forEach(e => e.onclick = () => { const b = k.bai[+e.dataset.b]; if (baiMo(b)) lesson(b); });
+}
+
+// ---- Bài học: thẻ → ví dụ → 4 câu đố ----
+const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|JOIN|LEFT JOIN|INNER JOIN|ON|AS|CASE|WHEN|THEN|ELSE|END|AND|OR|NOT|IN|IS|NULL|WITH|OVER|PARTITION BY|COUNT|SUM|AVG|MIN|MAX|DISTINCT|LIMIT|BETWEEN|LIKE|COALESCE|ROW_NUMBER|RANK|LAG|LEAD|UNION|ALL)\b/g;
+const sqlHtml = s => esc(s).replace(SQLKW, '<span class="kw">$1</span>');
+function lesson(b) {
+  const pages = b.the.map(([a, t]) => ({ a, t }));
+  pages.push({ a: "Ví dụ", t: b.vi_du, sql: b.sql, vd: true });
+  const n = pages.length + 1; let at = 0;
+  const show = () => {
+    if (at === n - 1) return quiz(b);
+    const p = pages[at];
+    paint("read", `<div class="bars" role="img" aria-label="Trang ${at + 1} trên ${n}">${[...Array(n)].map((_, j) => `<i class="${j <= at ? "on" : ""}"></i>`).join("")}</div>
+<div class="top"><button class="x" aria-label="Đóng">×</button><p>Bài ${b.so} · ${esc(b.ten)}</p></div>
+${at === 0 ? `<p class="kicker">Mục tiêu: ${esc(b.muc_tieu)}</p>` : ""}
+<h2 class="key">${esc(p.a)}</h2><p class="txt">${esc(p.t)}</p>${p.sql ? `<pre>${sqlHtml(p.sql)}</pre>` : ""}
+${at === 0 ? `<div class="pic">${moon("cuoi")}</div>` : ""}
+<div class="grow"></div><div class="nav"><button class="back" ${at ? "" : "disabled"}>Trước</button><button class="cta">${at === n - 2 ? "Làm câu đố" : "Tiếp"}</button></div>`, skyOf(b.khoa));
+    $(".x").onclick = () => khoa(b.khoa);
+    $(".back").onclick = () => { at--; show(); };
+    $(".cta").onclick = () => { at++; show(); };
+  };
+  show();
+}
+// Một lượt hỏi: danh sách câu, chạy lần lượt, gọi done(sốĐúng) ở cuối
+function run(qs, title, sky, onExit, done) {
+  let i = 0, right = 0;
+  const ask = () => {
+    const c = qs[i], opts = shuffle(c.a.map((t, n) => ({ t, n })), c.id + (P.tong || 0));
+    paint("run", `<div class="top"><button class="x" aria-label="Thoát">×</button><p>Câu ${i + 1}/${qs.length} · ${esc(title(c))}</p><span>★ ${right}</span></div>
+<p class="q"></p><div id="opts"></div><div id="aft"></div>`, sky);
+    $(".q").textContent = c.q; $(".x").onclick = onExit;
+    opts.forEach(o => {
+      const e = document.createElement("button"), s = document.createElement("span");
+      s.textContent = o.t; e.append(s); e.dataset.n = o.n; $("#opts").append(e);
+      e.onclick = () => {
+        const ok = o.n === 0; haptic(ok ? "success" : "error");
+        P.tong++; if (ok) { P.dung++; right++; delete P.sai[c.id]; } else P.sai[c.id] = (P.sai[c.id] || 0) + 1;
+        hocHomNay(); save();
+        $$("#opts button").forEach(x => { x.disabled = true; x.className = x.dataset.n === "0" ? "ok" : x === e ? "no" : "hide"; });
+        $("#aft").innerHTML = `<p class="why"><b>${ok ? "Chính xác. " : "Chưa đúng. "}</b>${esc(c.giai)}</p><div class="nav"><button class="cta">${i < qs.length - 1 ? "Câu tiếp" : "Xem kết quả"}</button></div>`;
+        $("#aft .cta").onclick = () => { i++; i < qs.length ? ask() : done(right); };
+        $("#aft").scrollIntoView({ behavior: "smooth", block: "end" });
+      };
+    });
+  };
+  ask();
+}
+function quiz(b) {
+  run(b.cau, () => b.ten, skyOf(b.khoa), () => khoa(b.khoa), right => {
+    const first = P.xong[b.id] === undefined;
+    P.xong[b.id] = Math.max(right, P.xong[b.id] ?? 0); save();
+    const nb = b.khoa.bai[b.khoa.bai.indexOf(b) + 1];
+    paint("end", `<div class="lit">${bigStar(130)}</div><h1>${first ? "Bạn vừa thắp một ngôi sao" : "Ôn lại xong"}</h1>
+<p class="score">${right}/${b.cau.length}</p><p class="sub">${right === b.cau.length ? "Đúng hết, rất vững!" : "Câu sai sẽ quay lại ở phần Ôn tập."}</p>
+<div class="grow"></div>${nb ? `<button class="cta" id="n">Bài tiếp: ${esc(nb.ten)}</button>` : soXong(b.khoa) === 5 && !P.kt[b.khoa.id] ? `<button class="cta" id="t">Làm kiểm tra khoá</button>` : ""}<button class="ghost" id="k">Về khoá học</button>`, skyOf(b.khoa));
+    if ($("#n")) $("#n").onclick = () => lesson(nb);
+    if ($("#t")) $("#t").onclick = () => test(b.khoa, "kt");
+    $("#k").onclick = () => khoa(b.khoa);
+  });
+}
+
+// ---- Kiểm tra khoá (kt) và thi vượt (vuot): 5 câu rút từ cả khoá ----
+function test(k, kind) {
+  const pool = k.bai.flatMap(b => b.cau), qs = shuffle(pool, k.id + kind + Date.now()).slice(0, NTEST);
+  const exit = () => kind === "kt" ? khoa(k) : home();
+  run(qs, c => kind === "kt" ? "Kiểm tra khoá" : "Thi vượt: " + c.bai.ten, skyOf(k), exit, right => {
+    const ok = right >= PASS;
+    if (ok) { if (kind === "kt") P.kt[k.id] = 1; else P.vuot[k.id] = 1; save(); }
+    const nk = KH[k.so];
+    paint("end", `${moon(ok ? "vui" : "cuoi", false, ok ? "Trăng cười tươi" : "Trăng động viên")}<h1>${ok ? (kind === "kt" ? "Hoàn thành khoá!" : "Đã mở khoá!") : "Chưa đủ, thử lại nhé"}</h1>
+<p class="score">${right}/${NTEST}</p><p class="sub">${ok ? (kind === "kt" ? (nk ? `Khoá ${nk.so} "${esc(nk.ten)}" đã mở.` : "Bạn đã hoàn thành cả 12 khoá.") : `Bạn có thể học "${esc(k.ten)}" ngay.`) : `Cần đúng từ ${PASS}/${NTEST} câu. ${kind === "kt" ? "Xem lại bài rồi làm lại." : "Câu hỏi đổi mỗi lần thi."}`}</p>
+<div class="grow"></div><button class="cta" id="a">${ok ? (kind === "kt" ? (nk ? "Sang khoá tiếp theo" : "Về trang Học") : "Vào khoá học") : "Làm lại"}</button><button class="ghost" id="b">Về trang Học</button>`, skyOf(k));
+    $("#a").onclick = () => ok ? (kind === "kt" ? (nk ? khoa(nk) : home()) : khoa(k)) : test(k, kind);
+    $("#b").onclick = home;
+  });
+}
+
+// ---- Ôn tập: 5 câu từ bài đã học, ưu tiên câu đang sai; ôn thêm bao nhiêu cũng được ----
+function pickReview() {
+  const learned = ALLQ.filter(c => P.xong[c.bai.id] !== undefined);
+  const wrong = shuffle(learned.filter(c => P.sai[c.id]), "s" + Date.now()).sort((a, b) => P.sai[b.id] - P.sai[a.id]);
+  const rest = shuffle(learned.filter(c => !P.sai[c.id]), "r" + Date.now());
+  return [...wrong.slice(0, 3), ...rest, ...wrong.slice(3)].slice(0, NON);
+}
+function review() {
+  tab = "on";
+  const t = key(new Date()), done = P.onNgay === t ? P.onLan : 0, nl = soSao(), ns = Object.keys(P.sai).filter(id => qById(id) && P.xong[qById(id).bai.id] !== undefined).length;
+  paint("on", `<h1>Ôn tập</h1><p class="sub">Câu từ các bài bạn đã học. Câu từng sai được hỏi lại trước.</p>
+<div class="card"><h2>${done ? `Hôm nay đã ôn ${done} lượt` : "Ôn hôm nay"}</h2><p>${nl ? `${NON} câu · ${ns ? `${ns} câu bạn từng sai đang chờ ôn` : "chưa có câu sai nào"}` : "Học xong bài đầu tiên là có câu để ôn."}</p>
+<button class="cta" id="go" ${nl ? "" : "disabled"}>${done ? "Ôn thêm 5 câu" : "Bắt đầu ôn"}</button></div>
+${nl ? "" : `<button class="ghost" id="h">Học bài đầu tiên</button>`}`, "tim", true);
+  if (nl) $("#go").onclick = startReview;
+  else $("#h").onclick = () => lesson(KH[0].bai[0]);
+}
+function startReview() {
+  const t = key(new Date()), qs = pickReview();
+  run(qs, c => c.bai.ten, "tim", review, right => {
+    P.onLan = (P.onNgay === t ? P.onLan : 0) + 1; P.onNgay = t; save();
+    paint("end", `${moon(right >= PASS ? "vui" : "cuoi", false)}<h1>${right >= PASS ? "Nhớ bài tốt lắm" : "Ôn thêm chút nữa"}</h1><p class="score">${right}/${qs.length}</p><p class="sub">Chuỗi ${chuoi()} ngày học.</p>
+<div class="grow"></div><button class="cta" id="a">Ôn thêm 5 câu</button><button class="ghost" id="b">Xong</button>`, "tim");
+    $("#a").onclick = startReview;
+    $("#b").onclick = review;
+  });
+}
+
+// ---- Sao của tôi: chòm sao 60 bài, huy hiệu 12 khoá ----
+function chom() {
+  const W = 340, H = 150, pts = KH.flatMap((k, ki) => k.bai.map((b, bi) => { const h = hash(b.id); return { x: 14 + (ki % 6) * 54 + (h % 26), y: 16 + Math.floor(ki / 6) * 68 + bi * 11 + (h >>> 8) % 8, on: P.xong[b.id] !== undefined, ki }; }));
+  const lines = pts.slice(1).map((q, n) => pts[n].ki === q.ki ? `<path d="M${pts[n].x} ${pts[n].y}L${q.x} ${q.y}" stroke="#fff" stroke-width="1.3" opacity="${q.on && pts[n].on ? .8 : .15}"/>` : "").join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Đã thắp ${soSao()} trên 60 sao">${lines}${pts.map(q => q.on ? `<path transform="translate(${q.x} ${q.y})" d="${star5(6.5)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="3" stroke-linejoin="round"/>` : `<circle cx="${q.x}" cy="${q.y}" r="3" fill="#fff" opacity=".4"/>`).join("")}</svg>`;
+}
+function me() {
+  tab = "sao";
+  const n = soSao(), dung = P.tong ? Math.round(P.dung / P.tong * 100) + "%" : "–";
+  paint("me", `<h1>Sao của tôi</h1>
+<section class="chom"><p>${n ? `Bạn đã thắp ${n}/60 ngôi sao` : "Học xong một bài, thắp một ngôi sao"}</p>${chom()}</section>
+<div class="strip"><span><b>${chuoi()}</b>ngày liên tiếp</span><span><b>${P.tong}</b>câu đã làm</span><span><b>${dung}</b>đúng</span></div>
+<div class="list"><h3>Huy hiệu khoá học</h3></div><div class="badges">${KH.map(k => `<div class="badge ${khoaXong(k) ? "" : "off"}">${badge(k.so, khoaXong(k))}${esc(k.ten)}</div>`).join("")}</div>
+<button class="link" id="pv">Quyền riêng tư</button><button class="link" id="ab">Giới thiệu</button><button class="link" id="rs">Học lại từ đầu</button>`, "dem", true);
+  $("#pv").onclick = () => info("Quyền riêng tư", ["App không thu thập dữ liệu nào. Không cần tài khoản, không có quảng cáo, không gửi gì ra mạng.", "Tiến độ học chỉ lưu trên máy của bạn và mất khi xoá app."]);
+  $("#ab").onclick = () => info("Giới thiệu", ["Học Dữ liệu (Data Stars) giúp bạn học phân tích dữ liệu kinh doanh ngân hàng bán lẻ qua 12 khoá, 60 bài ngắn.", "Mọi số liệu, tên bảng và ví dụ trong bài đều là minh hoạ, không phải dữ liệu của ngân hàng nào. Nội dung để học tập, không phải tư vấn tài chính.", "Phát triển bởi gaconlonton."]);
+  $("#rs").onclick = () => {
+    const d = overlay(`<h2>Học lại từ đầu?</h2><p>Mọi sao, huy hiệu và chuỗi ngày sẽ bị xoá. Không khôi phục được.</p><button class="cta" id="y">Xoá tiến độ</button><button class="link" id="n">Giữ lại</button>`);
+    d.querySelector("#y").onclick = () => { P = { xong: {}, kt: {}, vuot: {}, sai: {}, dung: 0, tong: 0, streak: 0, last: "", onNgay: "", onLan: 0 }; save(); d.remove(); home(); };
+    d.querySelector("#n").onclick = () => d.remove();
+  };
+}
+function info(t, ps) {
+  const d = overlay(`<h2>${esc(t)}</h2>${ps.map(p => `<p>${esc(p)}</p>`).join("")}<button class="cta" id="ok">Đã hiểu</button>`);
+  d.querySelector("#ok").onclick = () => d.remove();
+}
+
+home();

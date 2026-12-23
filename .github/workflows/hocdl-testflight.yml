@@ -1,0 +1,119 @@
+# Học Dữ liệu (Data Stars) → TestFlight. Chạy trong repo bird-up-ios để dùng chung 4 secret App Store Connect.
+#  • push nhánh hocdl/sim        : chỉ build cho Simulator và chụp màn hình (ảnh ở nhánh hocdl/shots)
+#  • push nhánh hocdl/check      : đăng ký Bundle ID, kiểm tra app record, build thử cho Simulator
+#  • push nhánh hocdl/testflight : archive không ký, ký lúc export, upload lên TestFlight (KHÔNG gửi duyệt)
+name: HocDL TestFlight
+
+on:
+  push:
+    branches: ["hocdl/sim", "hocdl/check", "hocdl/testflight"]
+  workflow_dispatch:
+
+concurrency:
+  group: hocdl-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: com.leduc.hocdulieu
+  APP_NAME: Hoc Du lieu Data Stars
+
+jobs:
+  asc:
+    if: github.ref == 'refs/heads/hocdl/check' || github.ref == 'refs/heads/hocdl/testflight'
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.ref != 'refs/heads/hocdl/testflight' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  sim-build:
+    if: github.ref != 'refs/heads/hocdl/testflight'
+    runs-on: macos-26
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build cho Simulator (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild build -project HocDuLieu.xcodeproj -scheme HocDuLieu \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Chụp màn hình trên Simulator
+        run: ci/sim_shots.sh
+      - name: Lưu ảnh màn hình
+        uses: actions/upload-artifact@v4
+        with:
+          name: hocdl-screenshots
+          path: shots/*.png
+      - name: Đẩy ảnh màn hình lên nhánh hocdl/shots
+        if: success() || failure()
+        run: |
+          cd shots
+          git init -q -b hocdl/shots
+          git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "Ảnh màn hình ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" hocdl/shots
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hocdl-sim-log
+          path: "*.log"
+
+  testflight:
+    needs: asc
+    if: github.ref == 'refs/heads/hocdl/testflight'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký, ký ở bước export để không tạo thêm chứng chỉ phát triển)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project HocDuLieu.xcodeproj -scheme HocDuLieu \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/HocDuLieu.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Export + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/HocDuLieu.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_beta.py
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hocdl-testflight-log
+          path: "*.log"
