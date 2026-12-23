@@ -1,0 +1,229 @@
+// Thú Cười Kart Racing — app iOS (SwiftUI + SceneKit). Đồ hoạ 3D native, không dùng web.
+import SwiftUI
+import SceneKit
+import AVFoundation
+
+@main
+struct ThuCuoiApp: App {
+  @StateObject private var g = Game()
+  var body: some Scene { WindowGroup { RootView().environmentObject(g).statusBarHidden(true).persistentSystemOverlays(.hidden) } }
+}
+
+// ---------- lưu tiến độ ----------
+struct Save: Codable {
+  var stars = 0, cups = 0
+  var racers = ["bee", "crab", "bird", "mush", "wiz"], karts = ["tim", "hong"]
+  var racer = "bee", kart = "tim", track = "keo", laps = 3
+  var best: [String: Float] = [:]
+  var sound = true
+  static func load() -> Save { (UserDefaults.standard.data(forKey: "tck-save")).flatMap { try? JSONDecoder().decode(Save.self, from: $0) } ?? Save() }
+  func store() { if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: "tck-save") } }
+}
+
+struct Pop: Identifiable { let id = UUID(); let text: String; let pos: CGPoint; let big: Bool; let color: Color }
+struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item: Item? = nil, driftLevel = 0, speed: Float = 0, countdown = "", boost = false }
+
+final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
+  enum Screen { case home, pick, tracks, race, result }
+  @Published var screen: Screen = .home
+  @Published var save = Save.load()
+  @Published var hud = HUD()
+  @Published var pops: [Pop] = []
+  @Published var banner = ""
+  @Published var paused = false
+  @Published var results: [Race.Result] = []
+  @Published var earned = 0
+  @Published var cupRound = -1 // -1: đua lẻ
+  @Published var cupPoints: [String: Int] = [:]
+  @Published var confettiScreen = 0
+  let world = GameWorld()
+  weak var view: SCNView?
+  private(set) var race: Race?
+  var steerL = false, steerR = false, itemTap = false, startTap = false
+  private var last: TimeInterval = 0, slowT: Float = 0, hudT: Float = 0
+  let demo = ProcessInfo.processInfo.environment["THUCUOI_DEMO"] ?? ""
+  let sfx = Sfx()
+  let lock = NSLock()
+  private func withWorld(_ f: () -> Void) { lock.lock(); f(); lock.unlock() }
+
+  override init() {
+    super.init()
+    world.showroom(racer: save.racer, kart: save.kart, track: save.track)
+    if demo.hasPrefix("race") || demo.hasPrefix("item") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.startRace(track: self.demoTrack) }
+    } else if demo == "pick" { screen = .pick } else if demo == "tracks" { screen = .tracks }
+  }
+  private var demoTrack: String { for t in ["bien", "nam"] where demo.contains(t) { return t }; return "keo" }
+
+  // ---------- điều khiển màn ----------
+  func go(_ s: Screen) {
+    if s == .home || s == .pick || s == .tracks { if world.mode != 0 { withWorld { world.showroom(racer: save.racer, kart: save.kart, track: save.track) } } }
+    screen = s
+  }
+  func pickRacer(_ k: String) { save.racer = k; save.store(); showroom() }
+  func showroom() { withWorld { world.showroom(racer: save.racer, kart: save.kart, track: save.track) } }
+  func pickKart(_ k: String) { save.kart = k; save.store(); showroom() }
+  func buy(racer k: String) { let p = racerDef(k).price; if save.stars >= p { save.stars -= p; save.racers.append(k); pickRacer(k); sfx.play(.win) } }
+  func buy(kart k: String) { let p = kartDef(k).price; if save.stars >= p { save.stars -= p; save.karts.append(k); pickKart(k); sfx.play(.win) } }
+
+  func startRace(track: String) {
+    save.track = track; save.store()
+    let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : 3)
+    withWorld { race = r; world.build(r) }; hud = HUD(); hud.laps = r.laps; pops = []; banner = ""; paused = false
+    screen = .race; last = 0; lastCount = 99
+  }
+  func startCup() { cupRound = 0; cupPoints = [:]; startRace(track: TRACKS[0].key) }
+  func nextCup() { cupRound += 1; if cupRound < TRACKS.count { startRace(track: TRACKS[cupRound].key) } else { cupRound = -1; go(.home) } }
+  func quitRace() { withWorld { race = nil }; cupRound = -1; go(.home) }
+
+  // ---------- vòng lặp (luồng vẽ của SceneKit) ----------
+  private var lastCount = 99
+  func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+    var dt = Float(last == 0 ? 1.0 / 60 : time - last); last = time; dt = min(dt, 0.05)
+    // tự hạ chất lượng khi máy không giữ nổi ~45 hình/giây
+    if dt > 1.0 / 42 { slowT += dt } else { slowT = max(0, slowT - dt * 0.5) }
+    if slowT > 2.5 && world.quality > 0 { world.setQuality(world.quality - 1); slowT = 0 }
+    lock.lock(); defer { lock.unlock() }
+    guard let r = race, world.mode == 1 else { world.update(dt, events: []); return }
+    var evs: [RaceEvent] = []
+    if !paused && r.state != .over {
+      var input = Input()
+      input.steer = (steerR ? 1 : 0) - (steerL ? 1 : 0)
+      input.item = itemTap; input.tap = startTap; itemTap = false; startTap = false
+      if !demo.isEmpty { autopilot(r, &input) }
+      let n = max(1, Int(ceil(dt / (1.0 / 60) - 0.0001))), h = dt / Float(n)
+      for _ in 0..<n { r.step(h, &input); evs += r.events }
+      world.update(dt, events: evs)
+    } else if r.state == .over { world.update(dt, events: []) }
+    hudT += dt
+    let st = r.state
+    let snapshot = makeHUD(r)
+    DispatchQueue.main.async {
+      self.onEvents(evs, r)
+      if self.hudT > 0.06 { self.hud = snapshot; self.hudT = 0 }
+      if st == .over && self.screen == .race { self.finishRace() }
+    }
+  }
+  private func autopilot(_ r: Race, _ input: inout Input) {
+    guard r.state == .race || r.state == .count else { return }
+    let P = r.player, q = r.tr.sample(P.s + 6)
+    input.steer = max(-1, min(1, -P.x * 0.2 + q.k * P.v * P.v * CENT / STEER))
+    if demo.hasPrefix("item:"), let it = Item(rawValue: String(demo.dropFirst(5).prefix { $0 != ":" })) {
+      if r.time > 2.0 && P.item == nil && Int(r.time * 10) % 40 == 0 { P.item = it }
+      if P.item != nil && r.time > 2.2 { input.item = true }
+    } else if P.item != nil && Float.random(in: 0...1) < 0.02 { input.item = true }
+  }
+  private func makeHUD(_ r: Race) -> HUD {
+    var h = HUD(); let P = r.player
+    h.place = (r.rank().firstIndex { $0 === P } ?? 0) + 1; h.count = r.karts.count
+    h.lap = min(r.laps, max(1, Int(floor(P.s / r.tr.L)) + 1)); h.laps = r.laps
+    h.time = max(0, P.finished ? P.finishTime : r.time); h.item = P.item; h.driftLevel = P.drift != 0 ? P.level : 0
+    h.speed = P.v; h.boost = P.boostT > 0 || P.magT > 0
+    if r.state == .count { let c = Int(ceil(-r.time)); h.countdown = c >= 1 && c <= 3 ? String(c) : "" }
+    return h
+  }
+
+  // ---------- sự kiện → chữ nảy, âm thanh, rung ----------
+  private func pop(_ text: String, at id: Int, dy: CGFloat = -30, big: Bool = false, color: Color = .white) {
+    guard let v = view, let p = world.project(id, in: v) else { return }
+    let item = Pop(text: text, pos: CGPoint(x: p.x, y: p.y + dy), big: big, color: color)
+    pops.append(item); DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.pops.removeAll { $0.id == item.id } }
+  }
+  private func say(_ t: String, _ ms: Double = 1.2) { banner = t; let cur = t; DispatchQueue.main.asyncAfter(deadline: .now() + ms) { if self.banner == cur { self.banner = "" } } }
+  private func onEvents(_ evs: [RaceEvent], _ r: Race) {
+    if r.state == .count { let c = Int(ceil(-r.time)); if c != lastCount && c >= 1 && c <= 3 { lastCount = c; sfx.play(.beep) } }
+    for e in evs {
+      let me = e.id == r.playerId
+      switch e.type {
+      case "go": sfx.play(.go); haptic(.heavy)
+      case "pickup": if me { sfx.play(.pick); haptic(.light) }
+      case "turbo": if me { pop(e.start ? "XUẤT PHÁT ĐẸP!" : "VÈOOO!", at: e.id, big: true, color: Color(hex: 0xFFB43C)); sfx.play(.boost); haptic(.medium) }
+      case "miniturbo": if me { pop(e.level == 3 ? "SIÊU VÈO!" : "VÈO!", at: e.id, big: e.level == 3, color: e.level == 3 ? Color(hex: 0xC46BFF) : Color(hex: 0xFF9A2E)); sfx.play(.boost); haptic(.medium) }
+      case "splash": pop("ỐI!", at: e.id, big: true, color: Color(hex: 0x4AA8FF)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "stuck": pop("Dính rồi!", at: e.id, color: Color(hex: 0x3CD070)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "achoo": pop("Hắt xì!", at: e.id, color: Color(hex: 0x8E97BE))
+      case "boing": pop("BOING!", at: e.id, big: true, color: Color(hex: 0x8FD8FF)); sfx.play(.boing)
+      case "spring": if me { pop("BẬT NHẢY!", at: e.id, dy: -50, big: true, color: .white); sfx.play(.spring); haptic(.medium) }
+      case "magnet": if me { say("Nam châm hút về phía trước!"); sfx.play(.magnet) }
+      case "giant": if me { pop("TO TƯỚNG!", at: e.id, dy: -60, big: true, color: Color(hex: 0xFFD21E)); sfx.play(.giant); haptic(.heavy) }
+      case "throwsnail": if me, e.target >= 0 { say("Ốc sên bò tới \(racerDef(r.karts[e.target].racer).name)!"); sfx.play(.snail) }
+      case "snailed": pop("Chậm như ốc!", at: e.id, color: Color(hex: 0xA0F0A0))
+      case "confetti": sfx.play(.confetti); if me { say("Bùm! Pháo giấy!", 0.9) }
+      case "confused": if me { confettiScreen += 1; haptic(.light) } else { pop("Ơ ơ?", at: e.id) }
+      case "squashed": pop("BẸP!", at: e.id, big: true, color: Color(hex: 0xFFE14B)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "dodge": pop("Hụt rồi!", at: e.id)
+      case "ouch": if e.by == r.playerId && !me { say("Trúng rồi! Haha", 0.9) }
+      case "lap": if me { say(e.lap == r.laps ? "Vòng cuối!" : "Vòng \(e.lap)/\(r.laps)"); sfx.play(.lap) }
+      case "finish": if me { say(e.place == 1 ? "VỀ NHẤT! YEAH!" : "Về đích!", 1.6); sfx.play(.win); haptic(.heavy) }
+      case "drift": if me && e.level > 0 { sfx.play(.beep) }
+      case "bump": if me { haptic(.light) }
+      default: break
+      }
+    }
+    sfx.engine(speed: r.player.v, boost: r.player.boostT > 0, on: screen == .race && !paused && r.state != .over)
+  }
+  private func haptic(_ s: UIImpactFeedbackGenerator.FeedbackStyle) { UIImpactFeedbackGenerator(style: s).impactOccurred() }
+
+  private func finishRace() {
+    guard let r = race else { return }
+    results = r.results()
+    let me = results.first { $0.human }!
+    earned = starsFor(me.place)
+    if let t = me.time { let k = r.tr.def.key; if save.best[k] == nil || t < save.best[k]! { save.best[k] = t } }
+    if cupRound >= 0 {
+      for (i, x) in results.enumerated() { cupPoints[x.racer, default: 0] += POINTS[min(i, POINTS.count - 1)] }
+      if cupRound == TRACKS.count - 1 {
+        let top = cupPoints.max { $0.value < $1.value }?.key
+        if top == save.racer { save.cups += 1; earned += 100 }
+      }
+    }
+    save.stars += earned; save.store()
+    screen = .result
+  }
+}
+
+extension Color { init(hex: UInt32) { self.init(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255) } }
+
+// ---------- âm thanh tổng hợp (không cần file) ----------
+final class Sfx {
+  enum S: CaseIterable { case beep, go, pick, boost, hit, boing, lap, win, spring, magnet, giant, snail, confetti }
+  private let eng = AVAudioEngine(), players: [AVAudioPlayerNode], hum = AVAudioPlayerNode(), vari = AVAudioUnitVarispeed()
+  private var bufs: [S: AVAudioPCMBuffer] = [:]; private var idx = 0; private var ok = false; private var humOn = false
+  private let fmt = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
+  init() {
+    players = (0..<6).map { _ in AVAudioPlayerNode() }
+    try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+    for p in players { eng.attach(p); eng.connect(p, to: eng.mainMixerNode, format: fmt) }
+    eng.attach(hum); eng.attach(vari); eng.connect(hum, to: vari, format: fmt); eng.connect(vari, to: eng.mainMixerNode, format: fmt)
+    let spec: [S: (Float, Float, Float, Int)] = [.beep: (520, 520, 0.12, 1), .go: (780, 1040, 0.3, 1), .pick: (660, 1320, 0.18, 2), .boost: (180, 620, 0.4, 3), .hit: (420, 110, 0.35, 2),
+      .boing: (300, 760, 0.28, 0), .lap: (880, 1320, 0.3, 2), .win: (523, 1046, 0.7, 2), .spring: (260, 1300, 0.35, 0), .magnet: (400, 820, 0.4, 1), .giant: (110, 330, 0.55, 2), .snail: (720, 280, 0.5, 0), .confetti: (900, 1900, 0.3, 2)]
+    for (k, v) in spec { bufs[k] = tone(v.0, v.1, v.2, v.3) }
+    do { try eng.start(); ok = true } catch { ok = false }
+    if ok, let b = humBuf() { hum.scheduleBuffer(b, at: nil, options: .loops); hum.volume = 0 }
+  }
+  private func tone(_ f0: Float, _ f1: Float, _ dur: Float, _ wave: Int) -> AVAudioPCMBuffer? {
+    let n = AVAudioFrameCount(44100 * dur); guard let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: n) else { return nil }
+    b.frameLength = n; let d = b.floatChannelData![0]; var ph: Float = 0
+    for i in 0..<Int(n) { let t = Float(i) / Float(n), f = f0 * pow(f1 / f0, t); ph += 2 * .pi * f / 44100
+      var s: Float = wave == 0 ? sin(ph) : wave == 1 ? (sin(ph) > 0 ? 1 : -1) * 0.5 : wave == 2 ? asin(sin(ph)) * 0.9 : (ph.truncatingRemainder(dividingBy: 2 * .pi) / .pi - 1) * 0.6
+      s *= min(1, Float(i) / 200) * pow(1 - t, 1.6) * 0.32; d[i] = s }
+    return b
+  }
+  private func humBuf() -> AVAudioPCMBuffer? {
+    let n: AVAudioFrameCount = 44100; guard let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: n) else { return nil }
+    b.frameLength = n; let d = b.floatChannelData![0]
+    for i in 0..<Int(n) { let t = Float(i) / 44100; d[i] = (sin(2 * .pi * 90 * t) * 0.5 + sin(2 * .pi * 180 * t) * 0.25 + sin(2 * .pi * 270 * t) * 0.12) * 0.25 }
+    return b
+  }
+  var enabled = true
+  func play(_ s: S) {
+    guard ok, enabled, let b = bufs[s] else { return }
+    let p = players[idx % players.count]; idx += 1
+    p.stop(); p.scheduleBuffer(b, at: nil); p.play()
+  }
+  func engine(speed: Float, boost: Bool, on: Bool) {
+    guard ok else { return }
+    if on && enabled { if !humOn { hum.play(); humOn = true }; hum.volume = 0.18; vari.rate = 0.7 + speed / 38 * (boost ? 1.1 : 0.8) }
+    else if humOn { hum.volume = 0; hum.pause(); humOn = false }
+  }
+}

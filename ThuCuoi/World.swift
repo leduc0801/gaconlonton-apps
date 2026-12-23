@@ -1,0 +1,468 @@
+// Thế giới 3D (SceneKit): đường đua, xe, cảnh vật, hiệu ứng, camera và hậu kỳ.
+import SceneKit
+import UIKit
+
+final class KartRig {
+  let root = SCNNode(), body = SCNNode(), inner = SCNNode(), seat = SCNNode()
+  var wheels: [SCNNode] = []; var anim: MorphAnimator?
+  let sparks = [FX.driftSparks(), FX.driftSparks()], smoke = FX.smoke(), flames = [FX.flame(), FX.flame()]
+  let flameNodes = [SCNNode(), SCNNode()], sparkNodes = [SCNNode(), SCNNode()], smokeNode = SCNNode()
+  let shield: SCNNode, magnet: SCNNode, rainCloud: SCNNode, stars = SCNNode()
+  var scl: Float = 1
+  init(racer: String, kart: String, shadow: Bool) {
+    root.addChildNode(body); body.addChildNode(inner)
+    inner.eulerAngles.y = .pi; inner.scale = SCNVector3(2.2, 2.2, 2.2)
+    let km = ModelLib.shared.node(kartDef(kart).model); inner.addChildNode(km)
+    km.enumerateChildNodes { n, _ in if n.name?.hasPrefix("wheel") == true { self.wheels.append(n) } }
+    let r = racerDef(racer)
+    let an = ModelLib.shared.node(r.model)
+    let s: Float = 1.15
+    an.scale = SCNVector3(s, s, s); an.position = SCNVector3(0, 0.34, 0.04)
+    seat.addChildNode(an); inner.addChildNode(seat)
+    anim = MorphAnimator(an, name: r.model)
+    // ống xả: lửa + tia lửa ở bánh sau (toạ độ thân xe: phía sau = +z)
+    for (i, sd) in [Float(-1), 1].enumerated() {
+      flameNodes[i].position = SCNVector3(sd * 0.45, 0.72, 1.7); flameNodes[i].addParticleSystem(flames[i]); body.addChildNode(flameNodes[i])
+      sparkNodes[i].position = SCNVector3(sd * 0.95, 0.15, 1.05); sparkNodes[i].addParticleSystem(sparks[i]); body.addChildNode(sparkNodes[i])
+    }
+    smokeNode.position = SCNVector3(0, 0.2, 1.2); smokeNode.addParticleSystem(smoke); body.addChildNode(smokeNode)
+    // khiên bong bóng
+    let sg = SCNSphere(radius: 2.3); sg.segmentCount = 40
+    let sm = SCNMaterial(); sm.lightingModel = .constant; sm.diffuse.contents = UIColor(red: 0.55, green: 0.85, blue: 1, alpha: 1)
+    sm.transparent.contents = UIColor(white: 1, alpha: 0.35); sm.fresnelExponent = 2.2; sm.emission.contents = UIColor(red: 0.3, green: 0.7, blue: 1, alpha: 1)
+    sm.blendMode = .add; sm.writesToDepthBuffer = false; sm.isDoubleSided = false; sg.materials = [sm]
+    shield = SCNNode(geometry: sg); shield.position = SCNVector3(0, 1.1, 0); shield.isHidden = true; shield.castsShadow = false; root.addChildNode(shield)
+    // nam châm trên đầu
+    magnet = SCNNode()
+    let tor = SCNTorus(ringRadius: 0.55, pipeRadius: 0.17); let mm = SCNMaterial(); mm.diffuse.contents = Art.c(0xFF4646); mm.emission.contents = Art.c(0x661010); mm.lightingModel = .physicallyBased; mm.roughness.contents = 0.3; tor.materials = [mm]
+    let tn = SCNNode(geometry: tor); tn.eulerAngles.x = .pi / 2; magnet.addChildNode(tn)
+    magnet.position = SCNVector3(0, 3.7, 0); magnet.isHidden = true; root.addChildNode(magnet)
+    // mây mưa riêng
+    rainCloud = SCNNode()
+    for (dx, dy, rr) in [(-0.9, 0.0, 0.8), (0.0, 0.3, 1.05), (0.9, 0.0, 0.8), (0.0, -0.2, 0.85)] as [(Float, Float, CGFloat)] {
+      let c = SCNNode(geometry: SCNSphere(radius: rr)); c.geometry?.firstMaterial?.diffuse.contents = Art.c(0x8E97BE); c.position = SCNVector3(dx, dy, 0); rainCloud.addChildNode(c) }
+    let rain = FX.base(Art.drop, Art.c(0x5AB4FF), additive: false); rain.birthRate = 40; rain.particleLifeSpan = 0.5; rain.particleVelocity = 9; rain.emittingDirection = SCNVector3(0, -1, 0)
+    rain.emitterShape = SCNBox(width: 1.8, height: 0.1, length: 1.2, chamferRadius: 0); rain.birthLocation = .volume; rain.particleSize = 0.12
+    rainCloud.addParticleSystem(rain); rainCloud.position = SCNVector3(0, 5.4, 0); rainCloud.isHidden = true; root.addChildNode(rainCloud)
+    // sao quay khi bị trúng
+    for k in 0..<4 { let p = SCNNode(geometry: SCNPlane(width: 0.7, height: 0.7)); let m = SCNMaterial(); m.diffuse.contents = Art.star; m.emission.contents = Art.c(0xFFD21E); m.lightingModel = .constant; m.isDoubleSided = true
+      p.geometry?.materials = [m]; p.constraints = [SCNBillboardConstraint()]; p.position = SCNVector3(cos(Float(k) * .pi / 2) * 1.1, 0, sin(Float(k) * .pi / 2) * 1.1); stars.addChildNode(p) }
+    stars.position = SCNVector3(0, 3.6, 0); stars.isHidden = true; root.addChildNode(stars)
+    root.enumerateHierarchy { n, _ in n.castsShadow = shadow && n.particleSystems == nil }
+  }
+}
+
+final class GameWorld: NSObject {
+  let scene = SCNScene()
+  let camNode = SCNNode(), cam = SCNCamera()
+  let sun = SCNNode()
+  var race: Race?
+  var rigs: [KartRig] = []
+  var showRig: KartRig?
+  var mode = 0 // 0 showroom, 1 race
+  var t: Float = 0
+  var quality = 2 // 2 cao, 1 vừa, 0 thấp
+  private var level = SCNNode()
+  private var bubbles: [SCNNode] = [], shotNodes: [SCNNode] = [], hazNodes: [SCNNode] = [], snailNodes: [SCNNode] = []
+  private var speedNode = SCNNode(); private let speedLines = FX.speedLines()
+  private var camPos: SIMD3<Float>? = nil; private var shake: Float = 0; private var roll: Float = 0
+  private var balloons: [(SCNNode, Float)] = [], clouds: [SCNNode] = []
+  var theme = Art.themes["keo"]!
+
+  override init() {
+    super.init()
+    cam.zNear = 0.3; cam.zFar = 1200; cam.fieldOfView = 68
+    cam.wantsHDR = true; cam.wantsExposureAdaptation = false; cam.exposureOffset = 0.15
+    cam.bloomIntensity = 0.9; cam.bloomThreshold = 0.82; cam.bloomBlurRadius = 10
+    cam.vignettingIntensity = 0.45; cam.vignettingPower = 0.7
+    cam.saturation = 1.22; cam.contrast = 0.1
+    cam.screenSpaceAmbientOcclusionIntensity = 0.7; cam.screenSpaceAmbientOcclusionRadius = 0.6
+    cam.motionBlurIntensity = 0
+    camNode.camera = cam; scene.rootNode.addChildNode(camNode)
+    speedNode.position = SCNVector3(0, 0, -16); speedNode.eulerAngles.x = 0; speedNode.addParticleSystem(speedLines); camNode.addChildNode(speedNode)
+    let sl = SCNLight(); sl.type = .directional; sl.intensity = 1900; sl.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
+    sl.castsShadow = true; sl.shadowMode = .forward; sl.shadowMapSize = CGSize(width: 2048, height: 2048); sl.shadowSampleCount = 8; sl.shadowRadius = 2.5
+    sl.shadowColor = UIColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 0.45); sl.orthographicScale = 34; sl.automaticallyAdjustsShadowProjection = false
+    sl.zNear = 1; sl.zFar = 200; sl.shadowBias = 1.2
+    sun.light = sl; sun.eulerAngles = SCNVector3(-1.0, 0.55, 0); scene.rootNode.addChildNode(sun)
+    scene.rootNode.addChildNode(level)
+  }
+
+  func setQuality(_ q: Int) {
+    quality = q
+    cam.screenSpaceAmbientOcclusionIntensity = q >= 2 ? 0.7 : 0
+    cam.bloomIntensity = q >= 1 ? 0.9 : 0
+    sun.light?.shadowMapSize = q >= 2 ? CGSize(width: 2048, height: 2048) : CGSize(width: 1024, height: 1024)
+    sun.light?.shadowSampleCount = q >= 2 ? 8 : 2
+    sun.light?.castsShadow = q >= 1
+  }
+
+  private func applyTheme(_ key: String) {
+    theme = Art.themes[key] ?? Art.themes["keo"]!
+    let sky = Art.sky(theme)
+    scene.background.contents = sky
+    scene.lightingEnvironment.contents = sky; scene.lightingEnvironment.intensity = 1.6
+    scene.fogColor = Art.c(theme.fog); scene.fogStartDistance = 150; scene.fogEndDistance = 520; scene.fogDensityExponent = 1.4
+  }
+  private func reset() {
+    level.removeFromParentNode(); level = SCNNode(); scene.rootNode.addChildNode(level)
+    rigs = []; bubbles = []; shotNodes = []; hazNodes = []; snailNodes = []; balloons = []; clouds = []; showRig = nil; camPos = nil
+    t = 0
+  }
+  private func mat(_ img: UIImage, _ rep: (Float, Float) = (1, 1), rough: CGFloat = 0.8) -> SCNMaterial {
+    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = img; m.roughness.contents = rough; m.metalness.contents = 0
+    m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.contentsTransform = SCNMatrix4MakeScale(rep.0, rep.1, 1)
+    m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+    return m
+  }
+  private func colorMat(_ hex: UInt32, rough: CGFloat = 0.5, emission: UInt32? = nil) -> SCNMaterial {
+    let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = Art.c(hex); m.roughness.contents = rough; m.metalness.contents = 0
+    if let e = emission { m.emission.contents = Art.c(e) }
+    return m
+  }
+
+  // ---------- phòng trưng bày ----------
+  func showroom(racer: String, kart: String, track: String = "keo") {
+    reset(); mode = 0; applyTheme(track)
+    let ground = SCNNode(geometry: SCNCylinder(radius: 90, height: 0.1)); ground.geometry?.materials = [mat(Art.grass(theme), (30, 30))]; ground.position.y = -0.05; level.addChildNode(ground)
+    let ped = SCNNode(geometry: SCNCylinder(radius: 4.2, height: 0.45)); ped.geometry?.materials = [colorMat(0xFFFFFF, rough: 0.35)]; ped.position.y = 0.22; level.addChildNode(ped)
+    let rim = SCNNode(geometry: SCNTorus(ringRadius: 4.25, pipeRadius: 0.14)); rim.geometry?.materials = [colorMat(0xFFD21E, rough: 0.3, emission: 0x664400)]; rim.position.y = 0.45; level.addChildNode(rim)
+    for (i, (x, z)) in [(-5.0, 9.0), (5.5, 11.0), (-7.0, 17.0), (7.5, 19.0), (-3.0, 26.0), (4.0, 29.0)].enumerated() {
+      let n = ["tree_oak", "cupcake", "donut", "tree_pine", "ice_cream", "bush_large"][i]
+      let p = ModelLib.shared.node(n); let s: Float = n.hasPrefix("tree") ? 5 : 3.2; p.scale = SCNVector3(s, s, s); p.position = SCNVector3(Float(x), 0, Float(z)); p.eulerAngles.y = Float(i); level.addChildNode(p)
+    }
+    addBalloons(center: SIMD2(0, 14), radius: 12, n: 7)
+    addClouds(center: SIMD2(0, 60), n: 8, r: 80)
+    let rig = KartRig(racer: racer, kart: kart, shadow: true); rig.root.position.y = 0.45; level.addChildNode(rig.root); showRig = rig
+    cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
+    camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
+    sun.position = SCNVector3(0, 0, 0); sun.light?.orthographicScale = 14
+  }
+
+  // ---------- đường đua ----------
+  private func ribbon(_ tr: Track, _ x0: Float, _ x1: Float, _ m: SCNMaterial, texLen: Float, y: Float) -> SCNNode {
+    var v: [SCNVector3] = [], n: [SCNVector3] = [], uv: [CGPoint] = [], idx: [UInt32] = []
+    let N = tr.N
+    for i in 0...N {
+      let q = tr.sample(Float(i) * tr.step)
+      let a = q.p + q.n * x0, b = q.p + q.n * x1
+      v.append(SCNVector3(a.x, y, a.y)); v.append(SCNVector3(b.x, y, b.y))
+      n.append(SCNVector3(0, 1, 0)); n.append(SCNVector3(0, 1, 0))
+      let vv = CGFloat(Float(i) * tr.step / texLen); uv.append(CGPoint(x: 0, y: vv)); uv.append(CGPoint(x: 1, y: vv))
+      if i < N { let k = UInt32(i * 2); idx += [k, k + 2, k + 1, k + 1, k + 2, k + 3] }
+    }
+    let g = SCNGeometry(sources: [SCNGeometrySource(vertices: v), SCNGeometrySource(normals: n), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
+    m.isDoubleSided = true; g.materials = [m]
+    let node = SCNNode(geometry: g); node.castsShadow = false; return node
+  }
+
+  func build(_ race: Race) {
+    reset(); mode = 1; self.race = race
+    applyTheme(race.tr.def.key)
+    let tr = race.tr
+    // cỏ
+    let cx = tr.S.reduce(SIMD2<Float>(0, 0), +) / Float(tr.N)
+    let grass = SCNNode(geometry: SCNPlane(width: 1400, height: 1400)); grass.eulerAngles.x = -.pi / 2; grass.position = SCNVector3(cx.x, 0, cx.y)
+    grass.geometry?.materials = [mat(Art.grass(theme), (110, 110), rough: 0.9)]; grass.castsShadow = false; level.addChildNode(grass)
+    // mặt đường + lề
+    let rm = mat(Art.road(theme), (1, 1), rough: 0.55); rm.diffuse.wrapS = .clamp
+    level.addChildNode(ribbon(tr, -ROAD_W, ROAD_W, rm, texLen: 24, y: 0.03))
+    let cm = mat(Art.curb(theme), (1, 1), rough: 0.4)
+    level.addChildNode(ribbon(tr, -ROAD_W - 1.4, -ROAD_W, cm, texLen: 4, y: 0.08))
+    level.addChildNode(ribbon(tr, ROAD_W, ROAD_W + 1.4, cm, texLen: 4, y: 0.08))
+    // vạch xuất phát + cổng
+    let q0 = tr.sample(0), ang = atan2(-q0.t.x, -q0.t.y)
+    let line = SCNNode(geometry: SCNPlane(width: CGFloat(ROAD_W * 2), height: 2.2)); line.geometry?.materials = [mat(Art.checker, (1, 1), rough: 0.6)]
+    line.eulerAngles = SCNVector3(-Float.pi / 2, ang, 0); line.position = SCNVector3(q0.p.x, 0.06, q0.p.y)
+    let lineHolder = SCNNode(); lineHolder.position = SCNVector3(q0.p.x, 0.06, q0.p.y); lineHolder.eulerAngles.y = ang
+    let lp = SCNNode(geometry: SCNPlane(width: CGFloat(ROAD_W * 2), height: 2.2)); lp.geometry?.materials = [mat(Art.checker, (1, 1), rough: 0.6)]; lp.eulerAngles.x = -.pi / 2
+    lineHolder.addChildNode(lp); level.addChildNode(lineHolder); _ = line
+    let gate = SCNNode(); gate.position = SCNVector3(q0.p.x, 0, q0.p.y); gate.eulerAngles.y = ang
+    for sd in [Float(-1), 1] { let pl = SCNNode(geometry: SCNCylinder(radius: 0.55, height: 9)); pl.geometry?.materials = [colorMat(sd < 0 ? 0xFF4F8B : 0x3CC8FF, rough: 0.35)]; pl.position = SCNVector3(sd * (ROAD_W + 2), 4.5, 0); gate.addChildNode(pl)
+      let top = SCNNode(geometry: SCNSphere(radius: 1)); top.geometry?.materials = [colorMat(0xFFD21E, rough: 0.25, emission: 0x553300)]; top.position = SCNVector3(sd * (ROAD_W + 2), 9.6, 0); gate.addChildNode(top) }
+    let banner = SCNNode(geometry: SCNBox(width: CGFloat(ROAD_W * 2 + 4), height: 2, length: 0.4, chamferRadius: 0.2)); banner.geometry?.materials = [mat(Art.checker, (4, 1), rough: 0.5)]; banner.position = SCNVector3(0, 8.2, 0); gate.addChildNode(banner)
+    level.addChildNode(gate)
+    // cảnh vật hai bên: gộp để ít lệnh vẽ
+    let names: [String] = race.tr.def.key == "bien" ? ["tree_palm", "watermelon", "ice_cream", "rock_large", "bush", "donut"]
+      : race.tr.def.key == "nam" ? ["mushroom_red", "tree_pine", "tree_oak", "pumpkin", "rock_small", "bush_large", "flower_red"]
+      : ["donut", "cupcake", "ice_cream", "cake", "tree_oak", "bush_large", "flower_red", "carrot"]
+    let scaleOf: [String: Float] = ["donut": 9, "cupcake": 7, "ice_cream": 6, "cake": 6, "tree_oak": 7, "tree_pine": 7, "tree_palm": 7, "bush": 7, "bush_large": 6, "flower_red": 7, "watermelon": 6, "rock_large": 4, "rock_small": 7, "mushroom_red": 18, "pumpkin": 8, "carrot": 7]
+    let deco = SCNNode()
+    var i = 0
+    var s: Float = 5
+    while s < tr.L {
+      for sd in [-1, 1, -2, 2] {
+        i += 1; if (i * 7) % 6 == 0 { continue }
+        let n = names[(i * 3 + (sd > 0 ? 1 : 0)) % names.count]
+        let side: Float = sd > 0 ? 1 : -1
+        let off: Float = abs(sd) == 1 ? FENCE + 3 + Float((i * 13) % 5) : FENCE + 13 + Float((i * 11) % 12)
+        let p = tr.worldPos(s + (abs(sd) == 2 ? 4 : 0), side * off)
+        let sc = (scaleOf[n] ?? 6) * (abs(sd) == 2 ? 1.9 : 1.35) * (0.85 + Float((i * 7) % 5) * 0.08)
+        let m = ModelLib.shared.node(n); m.scale = SCNVector3(sc, sc, sc); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = Float(i) * 1.7
+        deco.addChildNode(m)
+      }
+      s += 9
+    }
+    let flat = deco.flattenedClone(); flat.castsShadow = true; level.addChildNode(flat)
+    // dây cờ nhỏ hai bên đường
+    level.addChildNode(bunting(tr))
+    // đồi xa, cầu vồng, mây, bóng bay
+    for k in 0..<14 { let a = Float(k) / 14 * .pi * 2, d: Float = 330 + Float(k % 3) * 40, r: Float = 40 + Float((k * 7) % 5) * 12
+      let h = SCNNode(geometry: SCNSphere(radius: CGFloat(r))); h.geometry?.materials = [colorMat(theme.hill, rough: 0.9)]
+      h.position = SCNVector3(cx.x + cos(a) * d, -r * 0.45, cx.y + sin(a) * d); h.scale = SCNVector3(1.6, 1, 1.6); h.castsShadow = false; level.addChildNode(h) }
+    rainbow(at: SCNVector3(cx.x + 60, -6, cx.y - 300), R: 110, w: 3)
+    addClouds(center: cx, n: 16, r: 260)
+    addBalloons(center: tr.sample(0).p, radius: 18, n: 10)
+    for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { addBalloons(center: tr.worldPos(q + 30, FENCE + 6), radius: 4, n: 4) }
+    // xe
+    rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); level.addChildNode(r.root); return r }
+    // bong bóng vật phẩm
+    for _ in race.bubbles {
+      let g = SCNNode()
+      let sp = SCNSphere(radius: 1.2); sp.segmentCount = 32
+      let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1); m.roughness.contents = 0.05; m.metalness.contents = 0.1
+      m.transparency = 0.45; m.fresnelExponent = 1.5; m.emission.contents = UIColor(red: 0.2, green: 0.4, blue: 0.7, alpha: 1); m.writesToDepthBuffer = false; sp.materials = [m]
+      let ball = SCNNode(geometry: sp); ball.castsShadow = false; g.addChildNode(ball)
+      let q = SCNNode(geometry: SCNPlane(width: 1.3, height: 1.3)); let qm = SCNMaterial(); qm.diffuse.contents = Art.star; qm.emission.contents = Art.c(0xFFC800); qm.lightingModel = .constant; qm.isDoubleSided = true; q.geometry?.materials = [qm]
+      q.constraints = [SCNBillboardConstraint()]; q.castsShadow = false; g.addChildNode(q)
+      level.addChildNode(g); bubbles.append(g)
+    }
+    cam.fieldOfView = 70
+    sun.light?.orthographicScale = 34
+  }
+
+  private func bunting(_ tr: Track) -> SCNNode {
+    let holder = SCNNode(); let cols: [UInt32] = [0xFF4F8B, 0xFFD21E, 0x3CC8FF, 0x2ED673, 0x9B5CFF]
+    var mats: [SCNMaterial] = cols.map { c in let m = colorMat(c, rough: 0.6); m.isDoubleSided = true; return m }
+    var s: Float = 0; var k = 0
+    let tri = SCNPyramid(width: 0.9, height: 1.1, length: 0.05)
+    while s < tr.L {
+      for side in [Float(-1), 1] {
+        let p = tr.worldPos(s, side * (ROAD_W + 2.4)); let q = tr.sample(s)
+        let post = SCNNode(geometry: SCNCylinder(radius: 0.12, height: 3.2)); post.geometry?.materials = [colorMat(0xFFFFFF)]; post.position = SCNVector3(p.x, 1.6, p.y); holder.addChildNode(post)
+        for f in 0..<4 { let pp = tr.worldPos(s + 2 + Float(f) * 1.6, side * (ROAD_W + 2.4))
+          let flag = SCNNode(geometry: tri.copy() as? SCNGeometry); flag.geometry?.materials = [mats[(k + f) % mats.count]]
+          flag.position = SCNVector3(pp.x, 2.1, pp.y); flag.eulerAngles = SCNVector3(Float.pi, atan2(-q.t.x, -q.t.y), 0); holder.addChildNode(flag) }
+        k += 1
+      }
+      s += 9
+    }
+    mats.removeAll()
+    let f = holder.flattenedClone(); f.castsShadow = false; return f
+  }
+  private func rainbow(at p: SCNVector3, R: CGFloat, w: CGFloat) {
+    let g = SCNNode(); g.position = p
+    for (i, c) in [0xFF3B5C, 0xFF8C1A, 0xFFD60A, 0x2ECC71, 0x1E90FF, 0x8A4FFF].enumerated() {
+      let t = SCNTube(innerRadius: R - CGFloat(i + 1) * w, outerRadius: R - CGFloat(i) * w, height: 1); let m = SCNMaterial(); m.lightingModel = .constant
+      m.diffuse.contents = Art.c(UInt32(c)); m.emission.contents = Art.c(UInt32(c), 0.5); t.materials = [m]
+      let n = SCNNode(geometry: t); n.eulerAngles.x = .pi / 2; n.castsShadow = false; g.addChildNode(n)
+    }
+    g.enumerateHierarchy { n, _ in n.geometry?.firstMaterial?.fillMode = .fill }
+    level.addChildNode(g)
+  }
+  private func addClouds(center: SIMD2<Float>, n: Int, r: Float) {
+    for i in 0..<n {
+      let a = Float(i) / Float(n) * .pi * 2 + 0.3, d = r + Float(i % 3) * 40
+      let pl = SCNNode(geometry: SCNPlane(width: CGFloat(40 + (i % 4) * 14), height: CGFloat(20 + (i % 4) * 7)))
+      let m = SCNMaterial(); m.diffuse.contents = Art.cloud; m.lightingModel = .constant; m.writesToDepthBuffer = false; m.isDoubleSided = true
+      m.emission.contents = UIColor(white: 0.25, alpha: 1)
+      pl.geometry?.materials = [m]; pl.constraints = [SCNBillboardConstraint()]; pl.castsShadow = false
+      pl.position = SCNVector3(center.x + cos(a) * d, 55 + Float(i % 4) * 14, center.y + sin(a) * d)
+      level.addChildNode(pl); clouds.append(pl)
+    }
+  }
+  private func addBalloons(center: SIMD2<Float>, radius: Float, n: Int) {
+    let cols: [UInt32] = [0xFF4F8B, 0xFFD21E, 0x3CC8FF, 0x2ED673, 0x9B5CFF, 0xFF8A1E]
+    for i in 0..<n {
+      let a = Float(i) * 2.4, d = radius * (0.6 + Float(i % 3) * 0.2)
+      let b = SCNNode(); let sp = SCNSphere(radius: 1.1); sp.segmentCount = 28
+      let m = colorMat(cols[i % cols.count], rough: 0.15); m.clearCoat.contents = 1; sp.materials = [m]
+      let ball = SCNNode(geometry: sp); ball.scale = SCNVector3(1, 1.2, 1); b.addChildNode(ball)
+      let str = SCNNode(geometry: SCNCylinder(radius: 0.03, height: 3)); str.geometry?.materials = [colorMat(0xFFFFFF)]; str.position = SCNVector3(0, -2.6, 0); b.addChildNode(str)
+      b.position = SCNVector3(center.x + cos(a) * d, 9 + Float(i % 4) * 2.5, center.y + sin(a) * d)
+      level.addChildNode(b); balloons.append((b, Float(i)))
+    }
+  }
+
+  // ---------- hiệu ứng tức thời ----------
+  func burstAt(_ p: SCNVector3, _ ps: SCNParticleSystem) { scene.addParticleSystem(ps, transform: SCNMatrix4MakeTranslation(p.x, p.y, p.z)) }
+  func shockwave(_ p: SCNVector3, color: UIColor, size: CGFloat = 8, dur: TimeInterval = 0.45) {
+    let pl = SCNNode(geometry: SCNPlane(width: 1, height: 1)); let m = SCNMaterial(); m.diffuse.contents = Art.ring; m.emission.contents = color; m.lightingModel = .constant
+    m.blendMode = .add; m.writesToDepthBuffer = false; m.isDoubleSided = true; m.multiply.contents = color; pl.geometry?.materials = [m]; pl.castsShadow = false
+    pl.position = p; pl.eulerAngles.x = -.pi / 2; level.addChildNode(pl)
+    pl.runAction(.sequence([.group([.scale(to: size, duration: dur), .fadeOut(duration: dur)]), .removeFromParentNode()]))
+  }
+  private func kp(_ k: Kart, y: Float) -> SCNVector3 { let w = race!.tr.worldPos(k.s, k.x); return SCNVector3(w.x, y, w.y) }
+
+  func handle(_ e: RaceEvent) {
+    guard let race, e.id >= 0, e.id < race.karts.count else { return }
+    let k = race.karts[e.id], p = kp(k, y: 1.6)
+    switch e.type {
+    case "pop":
+      burstAt(p, FX.burst(Art.dot, UIColor(red: 0.7, green: 0.9, blue: 1, alpha: 1), count: 26, speed: 9, life: 0.45, size: 0.35))
+      burstAt(p, FX.burst(Art.star, Art.c(0xFFD21E), count: 10, speed: 7, life: 0.7, size: 0.5, spin: true))
+    case "turbo", "miniturbo":
+      if k.human { shake = max(shake, 0.25) }
+      shockwave(kp(k, y: 0.3), color: Art.c(0xFF9A2E), size: e.type == "turbo" ? 9 : 6)
+      burstAt(kp(k, y: 0.8), FX.burst(Art.spark, Art.c(0xFFB43C), count: 30, speed: 14, life: 0.35, size: 0.2, stretch: 0.06))
+    case "splash":
+      burstAt(p, FX.burst(Art.drop, Art.c(0x4AA8FF), count: 40, speed: 10, life: 0.8, size: 0.35, additive: false, gravity: -18))
+      shockwave(kp(k, y: 0.3), color: Art.c(0x4AA8FF), size: 7)
+      if k.human { shake = 0.5 }
+    case "stuck":
+      burstAt(kp(k, y: 0.6), FX.burst(Art.dot, Art.c(0x3CD070), count: 30, speed: 6, life: 0.7, size: 0.5, additive: false, gravity: -12))
+      if k.human { shake = 0.4 }
+    case "boing":
+      shockwave(kp(k, y: 1.2), color: Art.c(0x8FD8FF), size: 7)
+      burstAt(p, FX.burst(Art.star, .white, count: 14, speed: 8, life: 0.5, size: 0.45, spin: true))
+    case "rainCast": break
+    case "achoo": burstAt(kp(k, y: 3), FX.burst(Art.dot, UIColor(white: 1, alpha: 1), count: 18, speed: 5, life: 0.6, size: 0.6, additive: false))
+    case "spring":
+      shockwave(kp(k, y: 0.15), color: .white, size: 10)
+      burstAt(kp(k, y: 0.3), FX.burst(Art.smoke, UIColor(white: 1, alpha: 0.9), count: 18, speed: 7, life: 0.7, size: 1, additive: false))
+    case "magnet": burstAt(kp(k, y: 3.6), FX.burst(Art.spark, Art.c(0xFF5050), count: 24, speed: 10, life: 0.4, size: 0.2, stretch: 0.05))
+    case "giant":
+      shockwave(kp(k, y: 0.3), color: Art.c(0xFFD21E), size: 16, dur: 0.6)
+      burstAt(kp(k, y: 2), FX.burst(Art.star, Art.c(0xFFE14B), count: 34, speed: 12, life: 0.9, size: 0.7, spin: true))
+      if k.human { shake = 0.4 }
+    case "squashed":
+      burstAt(kp(k, y: 0.5), FX.burst(Art.star, .white, count: 16, speed: 8, life: 0.6, size: 0.5, spin: true)); shockwave(kp(k, y: 0.3), color: .white, size: 6)
+    case "confetti":
+      burstAt(kp(k, y: 3), FX.burst(Art.square, .white, count: 90, speed: 16, life: 1.6, size: 0.35, additive: false, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
+      shockwave(kp(k, y: 0.3), color: Art.c(0xFF4F8B), size: 14)
+    case "confused": burstAt(kp(k, y: 3.2), FX.burst(Art.square, .white, count: 26, speed: 5, life: 1.0, size: 0.28, additive: false, gravity: -6, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
+    case "snailed": burstAt(kp(k, y: 1), FX.burst(Art.dot, Art.c(0xA0F0A0), count: 20, speed: 4, life: 0.8, size: 0.5, additive: false))
+    case "throw", "drop", "shield": burstAt(kp(k, y: 1.5), FX.burst(Art.star, .white, count: 10, speed: 5, life: 0.4, size: 0.35, spin: true))
+    case "finish":
+      burstAt(kp(k, y: 3), FX.burst(Art.heart, Art.c(0xFF5A9A), count: 24, speed: 7, life: 1.4, size: 0.7, additive: false, gravity: 2))
+      if k.human { burstAt(kp(k, y: 4), FX.burst(Art.square, .white, count: 120, speed: 18, life: 2.0, size: 0.35, additive: false, gravity: -8, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true)) }
+    case "bump": if k.human { shake = max(shake, 0.12) }
+    default: break
+    }
+  }
+
+  // ---------- cập nhật mỗi khung ----------
+  func update(_ dt: Float, events: [RaceEvent]) {
+    t += dt
+    for (b, ph) in balloons { b.position.y += sin(t * 1.4 + ph) * 0.004; b.eulerAngles.z = sin(t * 0.9 + ph) * 0.08 }
+    if mode == 0, let r = showRig {
+      r.root.eulerAngles.y = sin(t * 0.5) * 0.6
+      r.anim?.update(dt)
+      for w in r.wheels { w.eulerAngles.x += dt * 2 }
+      return
+    }
+    guard let race else { return }
+    for e in events { handle(e) }
+    let tr = race.tr
+    for (i, k) in race.karts.enumerated() {
+      let r = rigs[i], q = tr.sample(k.s), w = q.p + q.n * k.x
+      let jp: Float = k.jumpT > 0 ? sin((1 - k.jumpT / 1.1) * .pi) * 3.2 : 0
+      r.root.position = SCNVector3(w.x, jp, w.y)
+      r.root.eulerAngles.y = atan2(-q.t.x, -q.t.y) - k.yaw
+      let big: Float = k.bigT > 0 ? 1.75 : 1; r.scl += (big - r.scl) * min(1, dt * 6); r.root.scale = SCNVector3(r.scl, r.scl, r.scl)
+      let off = abs(k.x) > ROAD_W + 0.3
+      r.body.position.y = off ? abs(sin(t * 40 + Float(i))) * 0.1 : abs(sin(t * 22 + Float(i))) * 0.03
+      r.body.eulerAngles.z = k.drift != 0 ? -k.drift * 0.12 : -k.steer * 0.06
+      r.body.eulerAngles.x = k.jumpT > 0 ? -sin((1 - k.jumpT / 1.1) * .pi * 2) * 0.25 : 0
+      r.seat.eulerAngles.y = k.steer * 0.3
+      let sq = 1 + sin(t * 14 + Float(i)) * 0.03 * min(1, k.v / 20)
+      r.seat.scale = SCNVector3(1 / sqrt(sq), sq, 1 / sqrt(sq))
+      for wl in r.wheels { wl.eulerAngles.x += k.v * dt / 0.4 }
+      r.anim?.play(k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.confT > 0 ? 2 : k.finished ? 1 : 0)
+      r.anim?.update(dt)
+      let boosting = k.boostT > 0 || k.magT > 0
+      for f in r.flames { f.birthRate = boosting ? 90 : 0 }
+      let lvlCol: [UIColor] = [.white, Art.c(0x4FB4FF), Art.c(0xFF9A2E), Art.c(0xC46BFF)]
+      for s in r.sparks { s.birthRate = k.drift != 0 ? CGFloat(30 + k.level * 70) : 0; s.particleColor = lvlCol[k.level] }
+      r.smoke.birthRate = (k.drift != 0 || (off && k.v > 8)) ? 26 : 0
+      r.smoke.particleColor = off ? Art.c(0xC8B48C, 0.8) : UIColor(white: 1, alpha: 0.7)
+      r.shield.isHidden = !k.shield; if k.shield { r.shield.eulerAngles.y = t; let pz = 1 + sin(t * 6) * 0.03; r.shield.scale = SCNVector3(pz, pz, pz) }
+      r.magnet.isHidden = k.magT <= 0; if k.magT > 0 { r.magnet.eulerAngles.y = sin(t * 8) * 0.4 }
+      r.rainCloud.isHidden = k.rainT <= 0
+      r.stars.isHidden = !(k.spinT > 0 || k.slowT > 0 || k.snailT > 0); if !r.stars.isHidden { r.stars.eulerAngles.y = t * 6 }
+    }
+    for (i, b) in race.bubbles.enumerated() where i < bubbles.count {
+      let n = bubbles[i], w = tr.worldPos(b.s, b.x)
+      n.isHidden = b.t > 0; n.position = SCNVector3(w.x, 1.6 + sin(t * 3 + Float(i)) * 0.25, w.y); n.eulerAngles.y = t * 2
+    }
+    // bóng nước
+    while shotNodes.count < race.shots.count {
+      let g = SCNNode(geometry: SCNSphere(radius: 0.7)); let m = colorMat(0x3C9CFF, rough: 0.1, emission: 0x0A3C80); m.clearCoat.contents = 1; g.geometry?.materials = [m]
+      let trail = FX.base(Art.drop, Art.c(0x8CC8FF), additive: false); trail.birthRate = 40; trail.particleLifeSpan = 0.4; trail.particleSize = 0.2; trail.particleVelocity = 1; trail.spreadingAngle = 180
+      g.addParticleSystem(trail); level.addChildNode(g); shotNodes.append(g)
+    }
+    for (i, g) in shotNodes.enumerated() {
+      guard i < race.shots.count else { g.isHidden = true; continue }
+      let sh = race.shots[i], w = tr.worldPos(sh.s, sh.x); g.isHidden = false
+      g.position = SCNVector3(w.x, 1.3 + sin((2.6 - sh.life) * 8) * 0.35, w.y); g.eulerAngles.x += dt * 10
+    }
+    // kẹo dẻo
+    while hazNodes.count < race.hazards.count {
+      let g = ModelLib.shared.node("slime_green"); g.scale = SCNVector3(2, 2, 2); level.addChildNode(g); hazNodes.append(g)
+      if let a = MorphAnimator(g, name: "slime_green") { hazAnims.append(a) }
+    }
+    for (i, g) in hazNodes.enumerated() {
+      guard i < race.hazards.count else { g.isHidden = true; continue }
+      let h = race.hazards[i], w = tr.worldPos(h.s, h.x); g.isHidden = false; g.position = SCNVector3(w.x, 0.05, w.y)
+    }
+    for a in hazAnims { a.update(dt) }
+    // ốc sên bay
+    while snailNodes.count < race.snails.count { let g = makeSnail(); level.addChildNode(g); snailNodes.append(g) }
+    for (i, g) in snailNodes.enumerated() {
+      guard i < race.snails.count else { g.isHidden = true; continue }
+      let sn = race.snails[i], tk = race.karts[sn.target], ok = race.karts[sn.owner]
+      let tw = tr.worldPos(tk.s, tk.x), ow = tr.worldPos(ok.s, ok.x), u = min(1, sn.t / 0.9)
+      g.isHidden = false; g.position = SCNVector3(ow.x + (tw.x - ow.x) * u, 4.2 + sin(u * .pi) * 5, ow.y + (tw.y - ow.y) * u)
+      g.eulerAngles.y = u < 1 ? t * 8 : atan2(-tr.sample(tk.s).t.x, -tr.sample(tk.s).t.y)
+    }
+    for c in clouds { c.position.x += dt * 1.2 }
+    updateCamera(dt)
+  }
+  private var hazAnims: [MorphAnimator] = []
+  private func makeSnail() -> SCNNode {
+    let g = SCNNode()
+    let shell = SCNNode(geometry: SCNTorus(ringRadius: 0.4, pipeRadius: 0.28)); shell.geometry?.materials = [colorMat(0xFFA05A, rough: 0.35)]; shell.eulerAngles.z = .pi / 2; shell.position = SCNVector3(0, 0.6, 0.1); g.addChildNode(shell)
+    let body = SCNNode(geometry: SCNCapsule(capRadius: 0.25, height: 1.6)); body.geometry?.materials = [colorMat(0x9BE6A0, rough: 0.5)]; body.eulerAngles.x = .pi / 2; body.position = SCNVector3(0, 0.2, 0); g.addChildNode(body)
+    for sd in [Float(-1), 1] { let e = SCNNode(geometry: SCNSphere(radius: 0.12)); e.geometry?.materials = [colorMat(0x222233)]; e.position = SCNVector3(sd * 0.14, 0.75, -0.7); g.addChildNode(e) }
+    g.scale = SCNVector3(1.6, 1.6, 1.6); return g
+  }
+
+  private func updateCamera(_ dt: Float) {
+    guard let race else { return }
+    let tr = race.tr, P = race.player
+    let back = tr.sample(P.s - 7.5), ahead = tr.sample(P.s + 10)
+    let fast = P.boostT > 0 || P.magT > 0
+    let h: Float = 3.6 + (P.bigT > 0 ? 1.8 : 0) + (P.jumpT > 0 ? 1.2 : 0)
+    let side: Float = P.drift * 1.6
+    var target = SIMD3<Float>(back.p.x + back.n.x * (P.x * 0.8 - side), h, back.p.y + back.n.y * (P.x * 0.8 - side))
+    if fast { target += SIMD3<Float>(-ahead.t.x, 0.2, -ahead.t.y) * 1.2 }
+    if camPos == nil { camPos = target }
+    camPos! += (target - camPos!) * (1 - pow(0.002, dt))
+    shake = max(0, shake - dt)
+    let sh = shake * 0.6
+    let jitter = SIMD3<Float>(Float.random(in: -0.5...0.5), Float.random(in: -0.5...0.5), 0) * sh
+    let cp = camPos! + jitter
+    camNode.position = SCNVector3(cp.x, cp.y, cp.z)
+    camNode.look(at: SCNVector3(ahead.p.x + ahead.n.x * P.x * 0.6, 1.4, ahead.p.y + ahead.n.y * P.x * 0.6))
+    roll += ((P.drift != 0 ? -P.drift * 0.07 : -P.steer * 0.025) - roll) * min(1, dt * 5)
+    camNode.eulerAngles.z += roll
+    let fov: Float = (fast ? 92 : 68 + max(0, P.v - 20) * 0.5) + (P.bigT > 0 ? 6 : 0)
+    cam.fieldOfView += CGFloat((fov - Float(cam.fieldOfView)) * min(1, dt * 4))
+    let sp = max(0, min(1, (P.v - 26) / 14))
+    cam.motionBlurIntensity = quality >= 2 ? CGFloat(fast ? 0.55 : sp * 0.2) : 0
+    cam.colorFringeStrength = fast ? 1.2 : 0; cam.colorFringeIntensity = fast ? 0.8 : 0
+    cam.bloomIntensity = quality >= 1 ? (fast ? 1.4 : 0.9) : 0
+    speedLines.birthRate = CGFloat(sp * 60 + (fast ? 140 : 0))
+    // bóng đổ đi theo người chơi
+    let pw = tr.worldPos(P.s, P.x)
+    sun.position = SCNVector3(pw.x + 20, 40, pw.y + 14)
+  }
+
+  func project(_ id: Int, in view: SCNView, y: Float = 3.4) -> CGPoint? {
+    guard let race, id < race.karts.count else { return nil }
+    let k = race.karts[id], w = race.tr.worldPos(k.s, k.x)
+    let p = view.projectPoint(SCNVector3(w.x, y, w.y))
+    if p.z < 0 || p.z > 1 { return nil }
+    return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
+  }
+}

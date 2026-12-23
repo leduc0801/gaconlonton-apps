@@ -1,0 +1,39 @@
+name: ThuCuoi
+options:
+  bundleIdPrefix: com.leduc
+  developmentLanguage: vi
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  ThuCuoi:
+    type: application
+    platform: iOS
+    sources:
+      - path: ThuCuoi
+        excludes: ["Info.plist", "models", "models/**"]
+      - path: ThuCuoi/models
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.thucuoikart
+        PRODUCT_NAME: ThuCuoi
+        INFOPLIST_FILE: ThuCuoi/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  ThuCuoi:
+    build:
+      targets:
+        ThuCuoi: all
+    archive:
+      config: Release
