@@ -1,4 +1,4 @@
-# Bé Nhảy Mây → TestFlight. Chạy trong repo bird-up-ios để dùng chung 4 secret App Store Connect
+# Đua Lên Mây → TestFlight. Chạy trong repo bird-up-ios để dùng chung 4 secret App Store Connect
 # (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
 #  • push nhánh nhaymay/sim        : build thử cho Simulator, chụp màn hình (đẩy lên nhánh nhaymay/shots), thử phòng online
 #  • push nhánh nhaymay/check      : như trên, kèm đăng ký Bundle ID và kiểm tra app record
@@ -16,7 +16,7 @@ concurrency:
 
 env:
   BUNDLE_ID: com.leduc.nhaymay
-  APP_NAME: Be Nhay May
+  APP_NAME: Dua Len May
 
 jobs:
   realtime:

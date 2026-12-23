@@ -7,7 +7,7 @@ struct NhayMayApp: App {
         WindowGroup {
             GameView()
                 .ignoresSafeArea()
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
         }
     }
 }
@@ -15,7 +15,7 @@ struct NhayMayApp: App {
 /// Toàn bộ trò chơi là trang HTML đóng gói sẵn trong app, chơi một mình hoặc 2 bạn 1 máy không cần mạng.
 /// Phòng online dùng kênh Supabase Realtime (WebSocket), chỉ gửi biệt danh, nhân vật và số mét, không lưu lại.
 struct GameView: UIViewRepresentable {
-    static let storeKey = "nhaymay-v1"
+    static let storeKey = "duamay-v2"
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 

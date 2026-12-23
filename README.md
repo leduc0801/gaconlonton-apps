@@ -1,4 +1,4 @@
-# Bé Nhảy Mây (Cloud Hop Math)
+# Đua Lên Mây (Cloud Race Math)
 
 Game luyện Toán Lớp 1–5: trả lời đúng là nhân vật nhảy lên đám mây cao hơn. App iOS = trang web trong `NhayMay/www` gói trong vỏ SwiftUI + WKWebView. Đặt ở repo này để dùng chung khóa App Store Connect.
 
