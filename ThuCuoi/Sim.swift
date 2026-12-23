@@ -54,7 +54,14 @@ final class Track {
     for i in 0..<n {
       let p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n]
       for k in 0..<60 { let t = Float(k) / 60, t2 = t * t, t3 = t2 * t
-        raw.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)) }
+        let c0: SIMD2<Float> = 2 * p1
+        let c1: SIMD2<Float> = p2 - p0
+        let c2a: SIMD2<Float> = 2 * p0 - 5 * p1
+        let c2: SIMD2<Float> = c2a + 4 * p2 - p3
+        let c3a: SIMD2<Float> = 3 * p1 - p0
+        let c3: SIMD2<Float> = c3a - 3 * p2 + p3
+        let sum: SIMD2<Float> = c0 + c1 * t + c2 * t2 + c3 * t3
+        raw.append(0.5 * sum) }
     }
     var cum: [Float] = [0]
     for i in 1...raw.count { cum.append(cum[i - 1] + simd_distance(raw[i - 1], raw[i % raw.count])) }
