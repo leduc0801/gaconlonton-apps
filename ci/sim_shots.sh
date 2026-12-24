@@ -19,7 +19,7 @@ L('#8fd3b4',6,[.5,.95,.5,.62,.49,.45]);L('#8fd3b4',6,[.5,.8,.4,.68,.36,.6]);L('#
 L('#f2799c',6,[.38,.2,.42,.38,.5,.45,.58,.38,.62,.2,.56,.3,.5,.16,.44,.3,.38,.2]);L('#f9c9d9',14,[.44,.32,.5,.38,.56,.32]);
 L('#ffd966',6,[.8,.12,.84,.16,.8,.2,.76,.16,.8,.12]);L('#a9c6ff',6,[.15,.15,.2,.15]);dirty=true})();"
 MOODS="for(var k=1;k<7;k++)moods[dayN-k]=[0,1,0,2,1,0][k-1];moods[dayN]=0;moodUI();"
-shot 01_trang_dau ""
+shot 01_trang_dau "void 0"
 shot 02_dem_ngay "Chill.go('count')"
 shot 03_cau_vui "Chill.go('joke')"
 shot 04_fun_fact "Chill.go('fact')"

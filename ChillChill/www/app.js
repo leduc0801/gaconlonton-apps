@@ -67,7 +67,7 @@ $('questDone').onclick=()=>{if(qd.day==dayN)return;qd.day=dayN;St.set('quest',qd
 const moods=St.get('moods',{});
 $('moods').innerHTML=MOODS.map((m,i)=>`<button aria-pressed="false" data-i="${i}">${m[0]}</button>`).join('');
 function moodUI(){const t=moods[dayN];[...$('moods').children].forEach((x,i)=>x.setAttribute('aria-pressed',t===i));$('moodSay').textContent=t!=null?MOODS[t][1]:'';
- $('week').innerHTML=Array.from({length:7},(_,k)=>{const n=dayN-6+k,dt=new Date(today);dt.setDate(dt.getDate()-6+k);const m=moods[n];return `<span><i style="${m!=null?'background:'+MOODS[m][2]:''}"></i>${k==6?'Nay':WD[dt.getDay()].replace('thứ ','T').replace('Chủ nhật','CN')}</span>`}).join('')}
+ $('week').innerHTML=Array.from({length:7},(_,k)=>{const n=dayN-6+k,dt=new Date(today);dt.setDate(dt.getDate()-6+k);const m=moods[n];return `<span><i style="${m!=null?'background:'+MOODS[m][2]:''}"></i>${k==6?'Nay':['CN','T2','T3','T4','T5','T6','T7'][dt.getDay()]}</span>`}).join('')}
 moodUI();
 $('moods').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;moods[dayN]=i;Object.keys(moods).forEach(k=>{if(k<dayN-60)delete moods[k]});St.set('moods',moods);moodUI();haptic();if(i<2)FX.show(2)};
 
