@@ -7,3 +7,4 @@ App iOS nhỏ màu hồng pastel: lướt từng thẻ mỗi ngày (câu vui, fu
 - Tết Âm: `www/lunar.js`, thuật toán âm lịch Việt Nam (múi giờ +7), đúng cho mọi năm.
 - Font Baloo 2 và Nunito (SIL OFL) đóng gói sẵn trong `www/fonts`.
 - Nhánh: `chill/sim` (build + ảnh Simulator ở `chill/shots`), `chill/check` (Bundle ID + kiểm tra app record), `chill/testflight` (upload TestFlight), `chill/store` (điền hồ sơ), `chill/submit` (gửi duyệt, chỉ khi được đồng ý).
+- App Store: https://apps.apple.com/app/id6851499941 (app id 6851499941).
