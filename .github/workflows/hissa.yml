@@ -1,0 +1,130 @@
+# Hissa (com.leduc.hissa, app Expo/React Native) - build iOS + App Store Connect, thay cho Expo EAS.
+# Code app nằm ở kho riêng tư leduc0801/hissa; workflow này chỉ lấy code về máy build lúc chạy, không lưu lại kho này.
+# Chạy khi đổi file ci/hissa/RUN trên nhánh này. Nội dung file RUN chọn việc:
+#   status : chỉ đọc trạng thái bản 1.0.1, các build, hồ sơ duyệt
+#   build  : prebuild → archive (chưa ký) → ký lúc export → tải lên TestFlight
+#   attach : gắn build 1.0.1 mới nhất vào bản 1.0.1 (không gửi)
+#   submit : gắn build rồi gửi Apple duyệt (chỉ khi anh Đức đồng ý)
+# Secret cần (Settings → Secrets and variables → Actions của kho này):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID (đã có)
+#   HISSA_READ_TOKEN (token chỉ đọc kho hissa), EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY (anh tự nhập)
+name: Hissa
+
+on:
+  push:
+    branches: ["claude/project-thread-47ezrp"]
+    paths: ["ci/hissa/RUN"]
+  workflow_dispatch:
+
+concurrency:
+  group: hissa-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HISSA_REF: release/1.0.1
+  VERSION: 1.0.1
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.r.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "run=$(tr -d '[:space:]' < ci/hissa/RUN)" >> "$GITHUB_OUTPUT"
+
+  store:
+    needs: pick
+    if: needs.pick.outputs.run != 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          STEP: ${{ needs.pick.outputs.run }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/hissa/asc_release.py
+
+  build:
+    needs: pick
+    if: needs.pick.outputs.run == 'build'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-repo
+      - name: Kiểm tra secret
+        env:
+          T: ${{ secrets.HISSA_READ_TOKEN }}
+        run: |
+          miss=""
+          [ -n "$T" ] || miss="$miss HISSA_READ_TOKEN"
+          [ -n "$EXPO_PUBLIC_SUPABASE_URL" ] || miss="$miss EXPO_PUBLIC_SUPABASE_URL"
+          [ -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ] || miss="$miss EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          [ -z "$miss" ] || { echo "::error::Thiếu secret:$miss"; exit 1; }
+      - name: Lấy code Hissa (kho riêng tư)
+        uses: actions/checkout@v4
+        with:
+          repository: leduc0801/hissa
+          ref: ${{ env.HISSA_REF }}
+          token: ${{ secrets.HISSA_READ_TOKEN }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài thư viện
+        working-directory: app
+        run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Số phiên bản + số build
+        working-directory: app
+        run: |
+          v=$(node -p "require('./app.json').expo.version")
+          [ "$v" = "$VERSION" ] || { echo "::error::app.json version $v, cần $VERSION"; exit 1; }
+          node -e "const f='app.json',j=require('./'+f);j.expo.ios.buildNumber=process.env.BUILD_NUMBER;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          echo "Hissa $v ($BUILD_NUMBER)"
+      - name: Expo prebuild (tạo thư mục ios + pod install)
+        working-directory: app
+        run: npx expo prebuild --platform ios --clean > ../prebuild.log 2>&1 || { tail -60 ../prebuild.log; exit 1; }
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký)
+        working-directory: app/ios
+        run: |
+          set -o pipefail
+          xcodebuild archive -workspace Hissa.xcworkspace -scheme Hissa \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Hissa.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            > "$GITHUB_WORKSPACE/archive.log" 2>&1 || { grep -E "error:|BUILD FAILED|ARCHIVE FAILED" "$GITHUB_WORKSPACE/archive.log" | head -40; tail -30 "$GITHUB_WORKSPACE/archive.log"; exit 1; }
+          echo "Archive xong"
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleVersion" "$RUNNER_TEMP/Hissa.xcarchive/Info.plist"
+      - name: Export + tải lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci-repo/ci/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Hissa.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > export.log 2>&1 \
+            || { grep -iE "error|fail" export.log | head -40; exit 1; }
+          grep -iE "upload|EXPORT SUCCEEDED" export.log | tail -5
+      - name: Dọn
+        if: always()
+        run: rm -rf ~/.appstoreconnect app
