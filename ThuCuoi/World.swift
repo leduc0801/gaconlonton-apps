@@ -474,7 +474,7 @@ final class GameWorld: NSObject {
     case "rocket": shockwave(kp(k, y: 0.3), color: Art.c(0xFF8FC0), size: 10)
     case "tornado", "whirled": burstAt(kp(k, y: 1.5), FX.burst(Art.smoke, UIColor(white: 0.9, alpha: 0.8), count: 16, speed: 7, life: 0.8, size: 1.1, spin: true))
     case "bomb":
-      if let rc = race { let bk = rc.karts[e.id], w = rc.tr.worldPos(bk.s + 22, bk.x); let bp = SCNVector3(w.x, 1, w.y)
+      do { let rc = race; let bk = rc.karts[e.id], w = rc.tr.worldPos(bk.s + 22, bk.x); let bp = SCNVector3(w.x, 1, w.y)
         shockwave(bp, color: Art.c(0xFF7A33), size: 18, dur: 0.6)
         burstAt(bp, FX.burst(Art.square, .white, count: 70, speed: 16, life: 1.3, size: 0.4, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
         burstAt(bp, FX.burst(Art.star, Art.c(0xFFD21E), count: 20, speed: 12, life: 0.8, size: 0.7, spin: true)) }
@@ -528,7 +528,7 @@ final class GameWorld: NSObject {
       r.magnet.isHidden = k.magT <= 0; if k.magT > 0 { r.magnet.eulerAngles.y = sin(t * 8) * 0.4 }
       r.rainCloud.isHidden = k.rainT <= 0
       r.ice.isHidden = k.frozenT <= 0
-      r.sprite.opacity = k.invisT > 0 ? 0.35 + abs(sin(t * 6)) * 0.2 : (k.stopT > 0 ? 0.75 : 1)
+      r.sprite.opacity = CGFloat(k.invisT > 0 ? 0.35 + abs(sin(t * 6)) * 0.2 : (k.stopT > 0 ? 0.75 : 1))
       r.trail.birthRate = k.rainbowT > 0 && !OFF.contains("fx") ? 70 : 0
       r.stars.isHidden = !(k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.stopT > 0); if !r.stars.isHidden { r.stars.eulerAngles.y = t * 6 }
     }
