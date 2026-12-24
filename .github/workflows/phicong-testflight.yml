@@ -1,0 +1,74 @@
+# Phi Công Toán Học (Little Pilot Math, Expo/React Native) → TestFlight bằng GitHub Actions, không cần Expo/EAS.
+# Lấy mã ở nhánh ghi trong ci/phicong/BUILD (dòng 1: nhánh mã, dòng 2: số build), prebuild Expo ra Xcode project,
+# archive không ký, ký lúc export (dùng chung khoá ASC như các app khác), upload lên App Store Connect. KHÔNG gửi duyệt.
+name: PhiCong TestFlight
+on:
+  push:
+    branches: ["claude/project-thread-hxc7mh"]
+    paths: ["ci/phicong/BUILD"]
+concurrency:
+  group: phicong-testflight
+  cancel-in-progress: true
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Đọc nhánh mã + số build
+        run: |
+          echo "SRC_REF=$(sed -n 1p ci/phicong/BUILD)" >> $GITHUB_ENV
+          echo "BUILD_NO=$(sed -n 2p ci/phicong/BUILD)" >> $GITHUB_ENV
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          path: src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài thư viện + đặt số build
+        working-directory: src/ios
+        run: |
+          npm ci --no-audit --no-fund
+          node -e 'const f="app.json",j=require("./"+f);j.expo.ios.buildNumber=process.env.BUILD_NO;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          grep -E '"(version|buildNumber)"' app.json
+      - name: Expo prebuild → Xcode project
+        working-directory: src/ios
+        run: |
+          CI=1 npx expo prebuild -p ios --clean --no-install
+          cd ios && pod install
+          ls
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký)
+        working-directory: src/ios/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          echo "SCHEME=$SCHEME" >> $GITHUB_ENV
+          xcodebuild archive -workspace "$WS" -scheme "$SCHEME" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/build/app.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" | tee "$GITHUB_WORKSPACE/archive.log" | xcbeautify
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$GITHUB_WORKSPACE/build/app.xcarchive/Info.plist"
+      - name: Export (ký) + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phicong-testflight-log
+          path: "*.log"

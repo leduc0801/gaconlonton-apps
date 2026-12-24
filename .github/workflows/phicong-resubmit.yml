@@ -3,6 +3,7 @@ name: PhiCong Resubmit
 on:
   push:
     branches: ["claude/project-thread-hxc7mh"]
+    paths: ["ci/phicong/STEP"]
 jobs:
   run:
     runs-on: ubuntu-latest
