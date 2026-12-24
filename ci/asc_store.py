@@ -115,7 +115,7 @@ ref_info = r["data"][0]["id"]
 st, ra = call("GET", f"/v1/appInfos/{ref_info}/ageRatingDeclaration")
 st, rb = call("GET", f"/v1/appInfos/{info}/ageRatingDeclaration")
 if ra.get("data") and rb.get("data"):
-    attrs = {k: v for k, v in ra["data"]["attributes"].items() if v is not None and k != "ageRatingOverride"}
+    attrs = {k: v for k, v in ra["data"]["attributes"].items() if v is not None and k not in ("ageRatingOverride", "kidsAgeBand", "ageRatingOverrideV2")}
     print("age values:", json.dumps(attrs))
     print("age attrs:", sorted(attrs))
     ok(*call("PATCH", f"/v1/ageRatingDeclarations/{rb['data']['id']}", {"data": {"type": "ageRatingDeclarations", "id": rb["data"]["id"], "attributes": attrs}}), "age rating")
