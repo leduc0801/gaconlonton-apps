@@ -179,8 +179,8 @@ final class GameWorld: NSObject {
     let tr = race.tr
     // cỏ
     let cx = tr.S.reduce(SIMD2<Float>(0, 0), +) / Float(tr.N)
-    let grass = SCNNode(geometry: SCNPlane(width: 1400, height: 1400)); grass.eulerAngles.x = -.pi / 2; grass.position = SCNVector3(cx.x, 0, cx.y)
-    grass.geometry?.materials = [mat(Art.grass(theme), (110, 110), rough: 0.9)]; grass.castsShadow = false; level.addChildNode(grass)
+    let grass = SCNNode(geometry: SCNPlane(width: 7000, height: 7000)); grass.eulerAngles.x = -.pi / 2; grass.position = SCNVector3(cx.x, 0, cx.y)
+    grass.geometry?.materials = [mat(Art.grass(theme), (550, 550), rough: 0.9)]; grass.castsShadow = false; level.addChildNode(grass)
     // mặt đường + lề
     let rm = mat(Art.road(theme), (1, 1), rough: 0.55); rm.diffuse.wrapS = .clamp
     level.addChildNode(ribbon(tr, -ROAD_W, ROAD_W, rm, texLen: 24, y: 0.03))
