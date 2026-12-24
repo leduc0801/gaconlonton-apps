@@ -21,15 +21,17 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
 }
 if [ "${SHOTSET:-check}" = "store" ]; then
   # bộ ảnh App Store 6.9" (máy Pro Max): màn đua xoay ngang sau, trang chính/chọn thú để dọc
+  run s9_duong tracks 7
   run s1_dua race:keo 13
   run s2_duong_tat race:keo:cutview 9
   run s3_sam_set item:thunder:hoa 10
-  run s4_dem race:tuyet:night 14
+  run s4_dem race:keo:night 10
+  run s4b_dem race:hoa:night 12
   run s5_bien race:bien 15
   run s6_ket_qua race:nam:lap1 75
   run s7_trang_chinh home 6
   run s8_chon_thu pick 6
-  run s9_duong tracks 6
+  run s9b_duong tracks 8
 else
 run 2_dua race:keo 12
 run 9_bien_bao race:keo:cutsign 9
