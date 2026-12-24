@@ -19,15 +19,28 @@ struct RootView: View {
   @EnvironmentObject var g: Game
   var body: some View {
     ZStack {
-      SceneHost().ignoresSafeArea()
-      if g.bare { EmptyView() } else {
-      switch g.screen {
-      case .home: HomeView()
-      case .pick: PickView()
-      case .tracks: TracksView()
-      case .race: RaceHUD()
-      case .result: ZStack { RaceHUD().allowsHitTesting(false); ResultView() }
-      }
+      if g.screen == .race || g.screen == .result {
+        // màn đua: app tự xoay ngang 90° (cầm máy như vô lăng), máy có xoay thế nào cũng không đổi
+        GeometryReader { geo in
+          ZStack {
+            SceneHost()
+            Group { if g.screen == .race { RaceHUD() } else { ZStack { RaceHUD().allowsHitTesting(false); ResultView() } } }
+              .padding(.horizontal, 34).padding(.vertical, 6)
+          }
+          .frame(width: geo.size.height, height: geo.size.width)
+          .rotationEffect(.degrees(90))
+          .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }.ignoresSafeArea()
+      } else {
+        SceneHost().ignoresSafeArea()
+        if g.bare { EmptyView() } else {
+        switch g.screen {
+        case .home: HomeView()
+        case .pick: PickView()
+        case .tracks: TracksView()
+        default: EmptyView()
+        }
+        }
       }
     }
     .font(.system(.body, design: .rounded))

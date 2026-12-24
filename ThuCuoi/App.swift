@@ -47,7 +47,7 @@ struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item:
 
 final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   enum Screen { case home, pick, tracks, race, result }
-  @Published var screen: Screen = .home { didSet { let land: (Screen) -> Bool = { $0 == .race || $0 == .result }; if land(screen) != land(oldValue) { Orient.set(landscape: land(screen)) } } }
+  @Published var screen: Screen = .home 
   var uiOrient = 0 // 0 dọc, 1 ngang (nút home bên phải), 2 ngang (nút home bên trái)
   private var tiltBase: Float? = nil
   @Published var save = Save.load()
@@ -139,8 +139,8 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     let st = r.state
     let snapshot = makeHUD(r)
     DispatchQueue.main.async {
-      if let ws = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
-        let o = ws.interfaceOrientation; self.uiOrient = o == .landscapeRight ? 1 : o == .landscapeLeft ? 2 : 0; self.world.wide = o.isLandscape }
+      // màn đua luôn vẽ xoay ngang trong app (không phụ thuộc xoay màn hình của máy)
+      let land = self.screen == .race || self.screen == .result; self.uiOrient = land ? 1 : 0; self.world.wide = land
       self.onEvents(evs, r)
       if self.hudT > 0.06 { self.hud = snapshot; self.hudT = 0 }
       if st == .over && self.screen == .race { self.finishRace() }
