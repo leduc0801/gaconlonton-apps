@@ -4,7 +4,7 @@
 name: ASO
 on:
   push:
-    branches: ["aso/read", "aso/analytics"]
+    branches: ["aso/read", "aso/analytics", "aso/kw"]
 jobs:
   read:
     runs-on: ubuntu-latest
@@ -17,4 +17,4 @@ jobs:
           MODE: ${{ github.ref == 'refs/heads/aso/analytics' && 'analytics' || 'read' }}
         run: |
           pip install --quiet pyjwt cryptography
-          python3 ci/aso/asc_read.py
+          if [ "${GITHUB_REF}" = "refs/heads/aso/kw" ]; then python3 ci/aso/kw_research.py; else python3 ci/aso/asc_read.py; fi

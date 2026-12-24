@@ -1,0 +1,7 @@
+{
+ "hissa": {"countries": ["pk", "ae", "gb", "in", "sa"], "terms": ["committee", "committee app", "kameti", "bisi", "bc committee", "rosca", "chit fund", "savings group", "money pool", "committee tracker", "tontine", "jamiya", "جمعية", "کمیٹی"]},
+ "sosao": {"countries": ["vn"], "terms": ["đố vui", "câu đố", "đố vui kiến thức", "trắc nghiệm", "kiến thức", "vũ trụ", "thiên văn", "ai là triệu phú", "hỏi đáp", "quiz", "lịch âm", "đố mẹo", "kiến thức chung", "câu đố hằng ngày", "khoa học"]},
+ "math": {"countries": ["vn"], "terms": ["toán", "toán lớp 1", "toán lớp 2", "toán lớp 3", "toán lớp 4", "toán lớp 5", "học toán", "toán tiểu học", "toán cho bé", "bảng cửu chương", "luyện toán", "toán tư duy", "giải toán", "phép tính"]},
+ "math_en": {"countries": ["us", "gb"], "terms": ["math games", "kids math", "math for kids", "times tables", "1st grade math", "multiplication", "math practice", "plane game kids"]},
+ "birdup": {"countries": ["vn"], "terms": ["game chim bay", "flappy", "game nhẹ", "game offline", "chim"]}
+}
