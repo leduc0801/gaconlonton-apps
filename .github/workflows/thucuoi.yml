@@ -5,7 +5,7 @@ name: ThuCuoi Kart
 
 on:
   push:
-    branches: ["kart/sim", "kart/testflight"]
+    branches: ["kart/sim", "kart/testflight", "kart/storeshots"]
   workflow_dispatch:
 
 concurrency:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   sim-build:
-    if: github.ref == 'refs/heads/kart/sim'
+    if: github.ref == 'refs/heads/kart/sim' || github.ref == 'refs/heads/kart/storeshots'
     runs-on: macos-26
     permissions:
       contents: write
@@ -34,6 +34,8 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
       - name: Chụp ảnh + quay clip trên Simulator
+        env:
+          SHOTSET: ${{ github.ref == 'refs/heads/kart/storeshots' && 'store' || 'check' }}
         run: ci/sim_shots.sh
       - name: Đẩy ảnh lên nhánh kart/shots
         if: success() || failure()

@@ -1,0 +1,22 @@
+# Thú Cười Kart Racing → hồ sơ App Store.
+#  • push nhánh kart/store  : điền hồ sơ (tên, mô tả, ảnh, danh mục Trò chơi/Đua xe, độ tuổi, miễn phí, quốc gia, liên hệ duyệt). KHÔNG gửi.
+#  • push nhánh kart/submit : gửi Apple duyệt (chỉ khi anh Đức đồng ý).
+#  • push nhánh kart/cancel : rút bản đang chờ duyệt.
+name: Kart Store
+on:
+  push:
+    branches: ["kart/store", "kart/submit", "kart/cancel"]
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.leduc.thucuoikart
+          STEP: ${{ github.ref == 'refs/heads/kart/submit' && 'submit' || (github.ref == 'refs/heads/kart/cancel' && 'cancel' || 'prep') }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/kart_store/asc_store.py ci/kart_store/shots
