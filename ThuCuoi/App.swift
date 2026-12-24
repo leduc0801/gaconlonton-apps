@@ -47,7 +47,7 @@ struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item:
 
 final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   enum Screen { case home, pick, tracks, race, result }
-  @Published var screen: Screen = .home { didSet { if (screen == .race) != (oldValue == .race) { Orient.set(landscape: screen == .race) } } }
+  @Published var screen: Screen = .home { didSet { let land: (Screen) -> Bool = { $0 == .race || $0 == .result }; if land(screen) != land(oldValue) { Orient.set(landscape: land(screen)) } } }
   var uiOrient = 0 // 0 dọc, 1 ngang (nút home bên phải), 2 ngang (nút home bên trái)
   private var tiltBase: Float? = nil
   @Published var save = Save.load()
@@ -99,7 +99,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
 
   func startRace(track: String) {
     save.track = track; save.store()
-    let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : 3)
+    let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : (demo.contains("lap1") ? 1 : 3))
     world.night = demo.isEmpty ? save.night : demo.contains("night"); tiltBase = nil
     withWorld { race = r; world.build(r) }; makeMap(r.tr); hud = HUD(); hud.laps = r.laps; pops = []; banner = ""; paused = false
     screen = .race; last = 0; lastCount = 99

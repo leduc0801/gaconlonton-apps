@@ -262,26 +262,39 @@ struct Bit: View { let x, h: CGFloat; let color: Color; let delay: Double; @Stat
 struct ResultView: View {
   @EnvironmentObject var g: Game
   var body: some View {
-    ZStack { Color.black.opacity(0.4).ignoresSafeArea()
-      VStack(spacing: 10) {
-        let me = g.results.first { $0.human }
-        Text(me?.place == 1 ? "VỀ NHẤT!" : "Về thứ \(me?.place ?? 0)").big(38, Color(hex: 0xFFD21E))
-        VStack(spacing: 4) {
-          ForEach(g.results, id: \.id) { r in
-            HStack { Text("\(r.place)").font(.system(size: 16, weight: .black, design: .rounded)).frame(width: 26)
-              Circle().fill(Color(hex: racerDef(r.racer).color)).frame(width: 14, height: 14)
-              Text(racerDef(r.racer).name).fontWeight(r.human ? .black : .semibold); Spacer(); Text(r.time.map(fmt) ?? "—").monospacedDigit() }
-              .padding(.horizontal, 12).padding(.vertical, 6).background(r.human ? Color(hex: 0xFFF3B0) : .clear, in: RoundedRectangle(cornerRadius: 10))
-          }
-        }.foregroundStyle(Color(hex: 0x1C285A)).padding(10).background(.white, in: RoundedRectangle(cornerRadius: 20))
-        Pill(icon: "star.fill", text: "+\(g.earned) sao", tint: Color(hex: 0xFFC800))
-        if g.cupRound >= 0 {
-          Button { g.nextCup() } label: { Text(g.cupRound < TRACKS.count - 1 ? "Đường tiếp theo" : "Xong giải cúp") }.buttonStyle(ChunkyButton())
+    GeometryReader { geo in
+      ZStack { Color.black.opacity(0.4).ignoresSafeArea()
+        if geo.size.width > geo.size.height {
+          // màn ngang: bảng xếp hạng bên trái, nút bên phải
+          HStack(alignment: .center, spacing: 18) {
+            VStack(spacing: 8) { title; table }.frame(maxWidth: 380)
+            VStack(spacing: 10) { Pill(icon: "star.fill", text: "+\(g.earned) sao", tint: Color(hex: 0xFFC800)); buttons }.frame(maxWidth: 260)
+          }.padding(.horizontal, 24).padding(.vertical, 10)
         } else {
-          Button { g.startRace(track: g.race?.tr.def.key ?? "keo") } label: { Label("Đua lại", systemImage: "arrow.counterclockwise") }.buttonStyle(ChunkyButton())
+          VStack(spacing: 10) { title; table; Pill(icon: "star.fill", text: "+\(g.earned) sao", tint: Color(hex: 0xFFC800)); buttons }.padding(20)
         }
-        Button { g.quitRace() } label: { Label("Về trang chính", systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
-      }.padding(20)
+      }.frame(width: geo.size.width, height: geo.size.height)
     }
+  }
+  private var me: Race.Result? { g.results.first { $0.human } }
+  private var title: some View { Text(me?.place == 1 ? "VỀ NHẤT!" : "Về thứ \(me?.place ?? 0)").big(34, Color(hex: 0xFFD21E)) }
+  private var table: some View {
+    VStack(spacing: 2) {
+      ForEach(g.results, id: \.id) { r in
+        HStack { Text("\(r.place)").font(.system(size: 15, weight: .black, design: .rounded)).frame(width: 24)
+          Image(uiImage: Sprites.fan(racerDef(r.racer).model)).resizable().frame(width: 26, height: 26)
+          Text(racerDef(r.racer).name).fontWeight(r.human ? .black : .semibold); Spacer(); Text(r.time.map(fmt) ?? "—").monospacedDigit() }
+          .font(.system(size: 15, design: .rounded))
+          .padding(.horizontal, 12).padding(.vertical, 3).background(r.human ? Color(hex: 0xFFF3B0) : .clear, in: RoundedRectangle(cornerRadius: 10))
+      }
+    }.foregroundStyle(Color(hex: 0x1C285A)).padding(8).background(.white, in: RoundedRectangle(cornerRadius: 20))
+  }
+  @ViewBuilder private var buttons: some View {
+    if g.cupRound >= 0 {
+      Button { g.nextCup() } label: { Text(g.cupRound < TRACKS.count - 1 ? "Đường tiếp theo" : "Xong giải cúp") }.buttonStyle(ChunkyButton())
+    } else {
+      Button { g.startRace(track: g.race?.tr.def.key ?? "keo") } label: { Label("Đua lại", systemImage: "arrow.counterclockwise") }.buttonStyle(ChunkyButton())
+    }
+    Button { g.quitRace() } label: { Label("Về trang chính", systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
   }
 }

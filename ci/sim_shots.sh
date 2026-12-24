@@ -19,16 +19,9 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
   xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"
   kill $LP 2>/dev/null; true
 }
-run 0_trang_chinh home 7
-run 1_duong_dua tracks 6
-run 2a_xuat_phat race:keo 4
-run 2_dua race:keo 12 10
-run 2b_tuyet race:tuyet 12
-run 2c_hoa race:hoa 12
-run 2d_dem race:keo:night 12 8
-run 2e_dem_nam race:nam:night 12
-run 7_turbo item:turbo:bien 10
+run 2_dua race:keo 12
+run 3_ket_qua race:keo:lap1 70
+run 3b_ket_qua_cham race:hoa:lap1 85
 mkdir -p shots/crash; cp ~/Library/Logs/DiagnosticReports/*ThuCuoi* shots/crash/ 2>/dev/null || true
 # bảng 15 bạn thú
 ls -la shots
-run 9_ca_doan critters 8
