@@ -34,6 +34,12 @@ def ok(st, r, what):
 st, r = call("GET", f"/v1/apps?filter[bundleId]={BID}")
 app_id = r["data"][0]["id"]
 print("App", app_id)
+if STEP == "read":
+    st, r = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5")
+    for v in r.get("data", []): print("version", v["attributes"]["versionString"], v["attributes"]["appStoreState"], v["attributes"].get("appVersionState"))
+    st, r = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10")
+    for rs in r.get("data", []): print("reviewSubmission", rs["id"], rs["attributes"]["state"], rs["attributes"].get("submittedDate"))
+    sys.exit(0)
 if STEP == "cancel":
     st, r = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10")
     for rs in r.get("data", []):
