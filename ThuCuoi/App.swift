@@ -159,6 +159,9 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     guard r.state == .race || r.state == .count else { return }
     let P = r.player, q = r.tr.sample(P.s + 6)
     input.steer = max(-1, min(1, -P.x * 0.2 + q.k * P.v * P.v * CENT / STEER))
+    // ảnh kiểm tra: giữ xe đứng yên trong đường tắt / trước biển báo
+    if demo.contains("cutview") && r.tr.hasCut { P.cutU = 0.35; P.cutBase = r.tr.cutS0; P.s = r.tr.cutS0 + 0.35 * r.tr.cutArc; P.x = 0; P.v = 0; return }
+    if demo.contains("cutsign") && r.tr.hasCut { P.cutU = -1; P.s = r.tr.cutS0 - 48; P.x = r.tr.cutSide * 4; P.v = 0; return }
     if demo.contains("cut") && r.tr.hasCut {
       if r.state == .count { P.s = r.tr.cutS0 - 85; P.x = 0 }
       let ahead = r.tr.cutS0 - P.s

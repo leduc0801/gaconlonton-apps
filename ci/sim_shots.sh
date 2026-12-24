@@ -20,9 +20,10 @@ run(){ # tên, demo, giây chờ trước khi chụp, giây quay (0 = không qua
   kill $LP 2>/dev/null; true
 }
 run 2_dua race:keo 12
-run 9_duong_tat race:keo:cut 7.6
-run 9b_duong_tat_ra race:keo:cut 8.6
-run 9c_duong_tat_tuyet race:tuyet:cut 7.6
+run 9_bien_bao race:keo:cutsign 9
+run 9b_trong_duong_tat race:keo:cutview 9
+run 9c_tuyet_duong_tat race:tuyet:cutview 9
+run 9d_vao_duong_tat race:hoa:cut 5 6
 run 10_bien race:bien 16
 run 4_dong_bang item:ice:keo 10
 run 5_sam_set item:thunder:hoa 10
