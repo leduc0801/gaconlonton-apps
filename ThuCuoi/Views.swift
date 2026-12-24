@@ -82,6 +82,7 @@ struct Card: View { let icon: String; let title: String; let sub: String; let ti
 // ----- trang chính -----
 struct HomeView: View {
   @EnvironmentObject var g: Game
+  @State private var cups = false
   var body: some View {
     VStack(spacing: 10) {
       VStack(spacing: 2) {
@@ -94,12 +95,35 @@ struct HomeView: View {
         .padding(.horizontal, 14).padding(.vertical, 7).background(.white.opacity(0.92), in: Capsule())
       Button { g.startRace(track: g.save.track) } label: { Label("Đua nhanh · \(trackDef(g.save.track).name)", systemImage: "play.fill") }.buttonStyle(ChunkyButton())
       LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-        Card(icon: "trophy.fill", title: "Giải Cúp", sub: "3 đường liền", tint: Color(hex: 0xFF8C1A)) { g.startCup() }
+        Card(icon: "trophy.fill", title: "Giải Cúp", sub: "3–5 chặng, tính điểm", tint: Color(hex: 0xFF8C1A)) { cups = true }
         Card(icon: "car.fill", title: "Tay đua & xe", sub: "Chọn bạn thú", tint: Color(hex: 0xFF4F8B)) { g.go(.pick) }
         Card(icon: "flag.checkered", title: "Đường đua", sub: "Chọn đường, số vòng", tint: Color(hex: 0x6A5CFF)) { g.go(.tracks) }
         Card(icon: g.save.sound ? "speaker.wave.2.fill" : "speaker.slash.fill", title: "Âm thanh", sub: g.save.sound ? "Đang bật" : "Đang tắt", tint: Color(hex: 0x2ED673)) { g.save.sound.toggle(); g.sfx.enabled = g.save.sound; g.save.store() }
       }
     }.padding(.horizontal, 18).padding(.bottom, 12)
+    .overlay { if cups { CupPicker(close: { cups = false }) } }
+  }
+}
+
+/// chọn giải: mỗi giải 3–5 chặng, cộng điểm kiểu F1 để tìm nhà vô địch
+struct CupPicker: View { @EnvironmentObject var g: Game; let close: () -> Void
+  var body: some View {
+    ZStack { Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { close() }
+      VStack(spacing: 10) {
+        Text("Chọn giải đua").big(28, Color(hex: 0xFFD21E))
+        ForEach(CUPS, id: \.key) { c in
+          Button { close(); g.startCup(c) } label: {
+            HStack { Image(systemName: "trophy.fill").font(.title2).foregroundStyle(Color(hex: 0xFF8C1A))
+              VStack(alignment: .leading, spacing: 2) { Text(c.name).font(.system(size: 18, weight: .heavy, design: .rounded))
+                Text("\(c.tracks.count) chặng: " + c.tracks.map { trackDef($0).name }.joined(separator: ", ")).font(.system(size: 12, weight: .bold, design: .rounded)).opacity(0.65).lineLimit(2) }
+              Spacer(); Image(systemName: "chevron.right") }
+            .foregroundStyle(Color(hex: 0x1C285A)).padding(12).background(.white, in: RoundedRectangle(cornerRadius: 18))
+          }.buttonStyle(.plain)
+        }
+        Text("Nhất 25 · Nhì 18 · Ba 15 · Tư 12 · Năm 10 · Sáu 8 điểm").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+        Button { close() } label: { Text("Đóng") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
+      }.padding(20)
+    }
   }
 }
 
@@ -178,7 +202,7 @@ struct RaceHUD: View {
             Spacer()
             MiniMap(path: g.mapPath, dots: g.hud.dots).frame(width: 104, height: 104)
             Spacer()
-            VStack(alignment: .trailing, spacing: 0) { Text("VÒNG \(g.hud.lap)/\(g.hud.laps)").big(18); Text(fmt(g.hud.time)).big(16, Color(hex: 0xBFE6FF)) }
+            VStack(alignment: .trailing, spacing: 0) { if let c = g.cup { Text("CHẶNG \(g.cupRound + 1)/\(c.tracks.count)").big(14, Color(hex: 0xFFD21E)) }; Text("VÒNG \(g.hud.lap)/\(g.hud.laps)").big(18); Text(fmt(g.hud.time)).big(16, Color(hex: 0xBFE6FF)) }
           }.padding(.horizontal, 14).padding(.top, 6)
           if !g.banner.isEmpty { Text(g.banner).big(26, Color(hex: 0xFFE14B)).padding(.top, 8).transition(.scale.combined(with: .opacity)) }
           Spacer()
@@ -244,6 +268,16 @@ struct ItemIcon: View { let item: Item
       case .giant: return ("arrow.up.left.and.arrow.down.right", 0xFFB400)
       case .snail: return ("tortoise.fill", 0x2ED673)
       case .confetti: return ("party.popper.fill", 0x9B5CFF)
+      case .ice: return ("snowflake", 0x5AB4FF)
+      case .fire: return ("flame.circle.fill", 0xFF5A2E)
+      case .thunder: return ("bolt.fill", 0xFFC800)
+      case .freeze: return ("clock.fill", 0x9B5CFF)
+      case .rocket: return ("paperplane.fill", 0xFF4F8B)
+      case .tornado: return ("tornado", 0x7A86B4)
+      case .bomb: return ("burst.fill", 0xFF7A33)
+      case .ghost: return ("eye.slash.fill", 0x8E97BE)
+      case .rainbow: return ("rainbow", 0xFF8FC0)
+      case .bees: return ("ladybug.fill", 0xFFB400)
       }
     }()
     Image(systemName: sym).resizable().scaledToFit().foregroundStyle(Color(hex: col)).shadow(color: .black.opacity(0.2), radius: 2, y: 2)
@@ -290,13 +324,17 @@ struct ResultView: View {
     }
   }
   private var me: Race.Result? { g.results.first { $0.human } }
-  private var title: some View { Text(me?.place == 1 ? "VỀ NHẤT!" : "Về thứ \(me?.place ?? 0)").big(34, Color(hex: 0xFFD21E)) }
+  /// trong giải: xếp theo tổng điểm; đua lẻ: theo thứ tự về đích
+  private var rows: [Race.Result] { g.cupRound >= 0 ? g.results.sorted { (g.cupPoints[$0.racer] ?? 0) > (g.cupPoints[$1.racer] ?? 0) } : g.results }
+  private var champ: String? { g.cupLast ? g.cupStandings.first?.racer : nil }
+  private var title: some View { Group { if let c = champ { Text(c == g.save.racer ? "BẠN VÔ ĐỊCH!" : "Vô địch: \(racerDef(c).name)").big(30, Color(hex: 0xFFD21E)) } else { Text(me?.place == 1 ? "VỀ NHẤT!" : "Về thứ \(me?.place ?? 0)").big(34, Color(hex: 0xFFD21E)) } } }
   private var table: some View {
     VStack(spacing: 2) {
-      ForEach(g.results, id: \.id) { r in
-        HStack { Text("\(r.place)").font(.system(size: 15, weight: .black, design: .rounded)).frame(width: 24)
+      ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
+        HStack { Text("\(g.cupRound >= 0 ? i + 1 : r.place)").font(.system(size: 15, weight: .black, design: .rounded)).frame(width: 24)
           Image(uiImage: Sprites.fan(racerDef(r.racer).model)).resizable().frame(width: 26, height: 26)
-          Text(racerDef(r.racer).name).fontWeight(r.human ? .black : .semibold); Spacer(); Text(r.time.map(fmt) ?? "—").monospacedDigit() }
+          Text(racerDef(r.racer).name).fontWeight(r.human ? .black : .semibold); Spacer()
+          if g.cupRound >= 0 { Text("+\(g.lastPoints[r.racer] ?? 0)").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x2ED673)); Text("\(g.cupPoints[r.racer] ?? 0) đ").fontWeight(.black).monospacedDigit().frame(width: 54, alignment: .trailing) } else { Text(r.time.map(fmt) ?? "—").monospacedDigit() } }
           .font(.system(size: 15, design: .rounded))
           .padding(.horizontal, 12).padding(.vertical, 3).background(r.human ? Color(hex: 0xFFF3B0) : .clear, in: RoundedRectangle(cornerRadius: 10))
       }

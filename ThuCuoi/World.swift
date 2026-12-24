@@ -10,6 +10,7 @@ final class KartRig {
   let shield = SCNNode(), magnet = SCNNode(), rainCloud = SCNNode(), stars = SCNNode()
   var scl: Float = 1
   // hình 2D dán đứng, luôn quay về camera; lean nghiêng/nhún, sprite đổi khung khi bẻ lái
+  let ice = SCNNode(); let trail = FX.base(Art.heart, .white, additive: false); let trailNode = SCNNode()
   let bb = SCNNode(), lean = SCNNode(); var sprite = SCNNode(); private var frames: [UIImage] = []; private var frameIdx = 9
   init(racer: String, kart: String, shadow: Bool, front: Bool = false) {
     root.addChildNode(body); body.addChildNode(inner)
@@ -18,6 +19,13 @@ final class KartRig {
     sprite = Sprites.plane(frames[front ? 0 : 1], h: front ? 3.3 : 4.4); lean.addChildNode(sprite)
     let sh = SCNNode(geometry: SCNPlane(width: 4.2, height: 2.2)); let shm = SCNMaterial(); shm.lightingModel = .constant; shm.diffuse.contents = Sprites.blob; shm.writesToDepthBuffer = false
     sh.geometry?.materials = [shm]; sh.eulerAngles.x = -.pi / 2; sh.position.y = 0.06; sh.castsShadow = false; root.addChildNode(sh)
+    // khối băng khi bị đóng băng
+    let ib = SCNBox(width: 4.4, height: 4.4, length: 4.4, chamferRadius: 0.6); let im = SCNMaterial(); im.lightingModel = .constant
+    im.diffuse.contents = UIColor(red: 0.7, green: 0.92, blue: 1, alpha: 1); im.transparency = 0.45; im.writesToDepthBuffer = false; ib.materials = [im]
+    ice.geometry = ib; ice.position = SCNVector3(0, 2.2, 0); ice.isHidden = true; root.addChildNode(ice)
+    // vệt cầu vồng (trái tim nhiều màu)
+    trail.birthRate = 0; trail.particleLifeSpan = 0.9; trail.particleSize = 0.45; trail.particleVelocity = 1.5; trail.spreadingAngle = 60
+    trail.particleColorVariation = SCNVector4(1, 0.5, 0.3, 0); trailNode.position = SCNVector3(0, 1.2, 1.6); trailNode.addParticleSystem(trail); body.addChildNode(trailNode)
     // ống xả: lửa + tia lửa ở bánh sau (toạ độ thân xe: phía sau = +z)
     for (i, sd) in [Float(-1), 1].enumerated() {
       flameNodes[i].position = SCNVector3(sd * 0.45, 0.72, 1.7); flameNodes[i].addParticleSystem(flames[i]); body.addChildNode(flameNodes[i])
@@ -139,7 +147,7 @@ final class GameWorld: NSObject {
     let rig = KartRig(racer: racer, kart: kart, shadow: false, front: true); rig.root.position.y = 0.45; level.addChildNode(rig.root); showRig = rig
     Ink.style(level)
     cam.fieldOfView = 38; cam.motionBlurIntensity = 0; cam.colorFringeStrength = 0
-    eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0))
+    eye.eulerAngles = SCNVector3(0, 0, 0); camNode.position = SCNVector3(0, 5.2, -12.5); camNode.look(at: SCNVector3(0, 1.6, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     sun.position = SCNVector3(0, 0, 0); sun.light?.orthographicScale = 14
   }
 
@@ -152,7 +160,7 @@ final class GameWorld: NSObject {
       let row = i / 3, col = i % 3
       let p = Sprites.plane(Sprites.fan(r.model), h: 1.7); p.position = SCNVector3(Float(col - 1) * 1.55, 0.45 + Float(row) * 1.45, Float(row) * 0.9); level.addChildNode(p)
     }
-    camNode.position = SCNVector3(0, 4.2, 12); camNode.look(at: SCNVector3(0, 3.6, 1.8)); cam.fieldOfView = 52
+    camNode.position = SCNVector3(0, 4.2, 12); camNode.look(at: SCNVector3(0, 3.6, 1.8), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1)); cam.fieldOfView = 52
   }
 
   // ---------- đường đua ----------
@@ -451,6 +459,29 @@ final class GameWorld: NSObject {
     case "confetti":
       burstAt(kp(k, y: 3), FX.burst(Art.square, .white, count: 90, speed: 16, life: 1.6, size: 0.35, additive: false, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
       shockwave(kp(k, y: 0.3), color: Art.c(0xFF4F8B), size: 14)
+    case "frozen":
+      shockwave(kp(k, y: 0.3), color: Art.c(0x9FE0FF), size: 8)
+      burstAt(kp(k, y: 2), FX.burst(Art.star, Art.c(0xC8F0FF), count: 26, speed: 7, life: 0.9, size: 0.5, spin: true))
+    case "burnt":
+      burstAt(kp(k, y: 1.2), FX.burst(Art.dot, Art.c(0xFF6A2E), count: 34, speed: 9, life: 0.7, size: 0.55, gravity: 4, colorVar: SCNVector4(0.1, 0.25, 0, 0)))
+      burstAt(kp(k, y: 1.2), FX.burst(Art.smoke, UIColor(white: 0.85, alpha: 0.7), count: 10, speed: 4, life: 0.9, size: 1.0))
+    case "thunder": shockwave(kp(k, y: 0.3), color: Art.c(0xFFE14B), size: 20, dur: 0.6)
+    case "zapped":
+      burstAt(kp(k, y: 4), FX.burst(Art.spark, Art.c(0xFFE14B), count: 18, speed: 14, life: 0.35, size: 0.3, stretch: 0.08))
+      shockwave(kp(k, y: 0.3), color: Art.c(0xFFE14B), size: 5)
+    case "timestop": shockwave(kp(k, y: 0.3), color: Art.c(0xC9A8FF), size: 24, dur: 0.8)
+    case "stopped": burstAt(kp(k, y: 3.4), FX.burst(Art.ring, Art.c(0xC9A8FF), count: 6, speed: 2, life: 0.9, size: 1.2))
+    case "rocket": shockwave(kp(k, y: 0.3), color: Art.c(0xFF8FC0), size: 10)
+    case "tornado", "whirled": burstAt(kp(k, y: 1.5), FX.burst(Art.smoke, UIColor(white: 0.9, alpha: 0.8), count: 16, speed: 7, life: 0.8, size: 1.1, spin: true))
+    case "bomb":
+      if let rc = race { let bk = rc.karts[e.id], w = rc.tr.worldPos(bk.s + 22, bk.x); let bp = SCNVector3(w.x, 1, w.y)
+        shockwave(bp, color: Art.c(0xFF7A33), size: 18, dur: 0.6)
+        burstAt(bp, FX.burst(Art.square, .white, count: 70, speed: 16, life: 1.3, size: 0.4, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
+        burstAt(bp, FX.burst(Art.star, Art.c(0xFFD21E), count: 20, speed: 12, life: 0.8, size: 0.7, spin: true)) }
+    case "blasted": burstAt(kp(k, y: 2), FX.burst(Art.star, .white, count: 14, speed: 8, life: 0.6, size: 0.5, spin: true))
+    case "ghost": burstAt(kp(k, y: 1.5), FX.burst(Art.smoke, UIColor(white: 1, alpha: 0.8), count: 18, speed: 5, life: 0.8, size: 1.2))
+    case "rainbow": burstAt(kp(k, y: 2), FX.burst(Art.heart, .white, count: 26, speed: 8, life: 1.0, size: 0.6, colorVar: SCNVector4(1, 0.5, 0.4, 0)))
+    case "stung": burstAt(kp(k, y: 2.5), FX.burst(Art.dot, Art.c(0xFFC800), count: 24, speed: 6, life: 0.8, size: 0.35))
     case "confused": burstAt(kp(k, y: 3.2), FX.burst(Art.square, .white, count: 26, speed: 5, life: 1.0, size: 0.28, additive: false, gravity: -6, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
     case "snailed": burstAt(kp(k, y: 1), FX.burst(Art.dot, Art.c(0xA0F0A0), count: 20, speed: 4, life: 0.8, size: 0.5, additive: false))
     case "throw", "drop", "shield": burstAt(kp(k, y: 1.5), FX.burst(Art.star, .white, count: 10, speed: 5, life: 0.4, size: 0.35, spin: true))
@@ -479,7 +510,7 @@ final class GameWorld: NSObject {
       let jp: Float = k.jumpT > 0 ? sin((1 - k.jumpT / 1.1) * .pi) * 3.2 : 0
       r.root.position = SCNVector3(w.x, jp, w.y)
       r.root.eulerAngles.y = atan2(-q.t.x, -q.t.y) - k.yaw
-      let big: Float = k.bigT > 0 ? 1.75 : 1; r.scl += (big - r.scl) * min(1, dt * 6); r.root.scale = SCNVector3(r.scl, r.scl, r.scl)
+      let big: Float = k.bigT > 0 ? 1.75 : (k.tinyT > 0 ? 0.6 : 1); r.scl += (big - r.scl) * min(1, dt * 6); r.root.scale = SCNVector3(r.scl, r.scl, r.scl)
       let off = abs(k.x) > ROAD_W + 0.3
       r.body.position.y = off ? abs(sin(t * 40 + Float(i))) * 0.1 : abs(sin(t * 22 + Float(i))) * 0.03
       let spinning = k.spinT > 0
@@ -496,7 +527,10 @@ final class GameWorld: NSObject {
       r.shield.isHidden = !k.shield; if k.shield { r.shield.eulerAngles.y = t; let pz = 1 + sin(t * 6) * 0.03; r.shield.scale = SCNVector3(pz, pz, pz) }
       r.magnet.isHidden = k.magT <= 0; if k.magT > 0 { r.magnet.eulerAngles.y = sin(t * 8) * 0.4 }
       r.rainCloud.isHidden = k.rainT <= 0
-      r.stars.isHidden = !(k.spinT > 0 || k.slowT > 0 || k.snailT > 0); if !r.stars.isHidden { r.stars.eulerAngles.y = t * 6 }
+      r.ice.isHidden = k.frozenT <= 0
+      r.sprite.opacity = k.invisT > 0 ? 0.35 + abs(sin(t * 6)) * 0.2 : (k.stopT > 0 ? 0.75 : 1)
+      r.trail.birthRate = k.rainbowT > 0 && !OFF.contains("fx") ? 70 : 0
+      r.stars.isHidden = !(k.spinT > 0 || k.slowT > 0 || k.snailT > 0 || k.stopT > 0); if !r.stars.isHidden { r.stars.eulerAngles.y = t * 6 }
     }
     for (i, b) in race.bubbles.enumerated() where i < bubbles.count {
       let n = bubbles[i], w = tr.worldPos(b.s, b.x)
@@ -512,6 +546,7 @@ final class GameWorld: NSObject {
       guard i < race.shots.count else { g.isHidden = true; continue }
       let sh = race.shots[i], w = tr.worldPos(sh.s, sh.x); g.isHidden = false
       g.position = SCNVector3(w.x, 1.3 + sin((2.6 - sh.life) * 8) * 0.35, w.y); g.eulerAngles.x += dt * 10
+      g.geometry?.firstMaterial?.diffuse.contents = sh.kind == 1 ? Art.c(0xFF6A2E) : Art.c(0x6EC2FF)
     }
     // kẹo dẻo
     while hazNodes.count < race.hazards.count {
@@ -559,7 +594,8 @@ final class GameWorld: NSObject {
     let jitter = SIMD3<Float>(Float.random(in: -0.5...0.5), Float.random(in: -0.5...0.5), 0) * sh
     let cp = camPos! + jitter
     camNode.position = SCNVector3(cp.x, cp.y, cp.z)
-    camNode.look(at: SCNVector3(ahead.p.x + ahead.n.x * P.x * 0.6, 1.4, ahead.p.y + ahead.n.y * P.x * 0.6))
+    // luôn lấy trục đứng cố định làm hướng lên: không bao giờ bị nghiêng dần
+    camNode.look(at: SCNVector3(ahead.p.x + ahead.n.x * P.x * 0.6, 1.4, ahead.p.y + ahead.n.y * P.x * 0.6), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     roll += ((P.drift != 0 ? -P.drift * 0.03 : -P.steer * 0.01) - roll) * min(1, dt * 4)
     eye.eulerAngles = SCNVector3(0, 0, roll)
     let fov: Float = ((fast ? 80 : 66 + max(0, P.v - 20) * 0.35) + (P.bigT > 0 ? 6 : 0)) * (wide ? 0.66 : 1)

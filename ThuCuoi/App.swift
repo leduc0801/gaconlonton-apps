@@ -59,6 +59,9 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   @Published var earned = 0
   @Published var cupRound = -1 // -1: đua lẻ
   @Published var cupPoints: [String: Int] = [:]
+  @Published var cup: CupDef? = nil
+  var cupGrid: [String]? = nil
+  @Published var lastPoints: [String: Int] = [:]
   @Published var confettiScreen = 0
   @Published var bare = false
   let world = GameWorld()
@@ -99,13 +102,16 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
 
   func startRace(track: String) {
     save.track = track; save.store()
-    let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : (demo.contains("lap1") ? 1 : 3))
+    let r = Race(track: track, racer: save.racer, kart: save.kart, laps: demo.isEmpty ? save.laps : (demo.contains("lap1") ? 1 : 3), grid: cupRound >= 0 ? cupGrid : nil)
+    if cupRound >= 0 && cupGrid == nil { cupGrid = r.karts.sorted { $0.id < $1.id }.map(\.racer) }
     world.night = demo.isEmpty ? save.night : demo.contains("night"); tiltBase = nil
     withWorld { race = r; world.build(r) }; makeMap(r.tr); hud = HUD(); hud.laps = r.laps; pops = []; banner = ""; paused = false
     screen = .race; last = 0; lastCount = 99
   }
-  func startCup() { cupRound = 0; cupPoints = [:]; startRace(track: TRACKS[0].key) }
-  func nextCup() { cupRound += 1; if cupRound < TRACKS.count { startRace(track: TRACKS[cupRound].key) } else { cupRound = -1; go(.home) } }
+  func startCup(_ c: CupDef = CUPS[0]) { cup = c; cupRound = 0; cupPoints = [:]; cupGrid = nil; startRace(track: c.tracks[0]) }
+  func nextCup() { guard let c = cup else { return }; cupRound += 1; if cupRound < c.tracks.count { startRace(track: c.tracks[cupRound]) } else { cupRound = -1; cup = nil; go(.home) } }
+  var cupStandings: [(racer: String, pts: Int)] { cupPoints.map { ($0.key, $0.value) }.sorted { $0.pts > $1.pts } }
+  var cupLast: Bool { (cup?.tracks.count ?? 0) - 1 == cupRound }
   func quitRace() { withWorld { race = nil }; cupRound = -1; go(.home) }
 
   // ---------- vòng lặp (luồng vẽ của SceneKit) ----------
@@ -208,6 +214,24 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       case "finish": if me { say(e.place == 1 ? "VỀ NHẤT! YEAH!" : "Về đích!", 1.6); sfx.play(.win); haptic(.heavy) }
       case "drift": if me && e.level > 0 { sfx.play(.beep) }
       case "bump": if me { haptic(.light) }
+      case "throwice": if me, e.target >= 0 { say("Đóng băng \(racerDef(r.karts[e.target].racer).name)!") }
+      case "frozen": pop("ĐÓNG BĂNG!", at: e.id, big: true, color: Color(hex: 0x8FD8FF)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "fireball": if me { sfx.play(.boost) }
+      case "burnt": pop("NÓNG QUÁ!", at: e.id, big: true, color: Color(hex: 0xFF6A2E)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "thunder": say(me ? "SẤM SÉT! Cả đoàn bé tí!" : "Sấm sét!", 1.4); sfx.play(.giant); haptic(.heavy)
+      case "zapped": pop("Bé tí!", at: e.id, color: Color(hex: 0xFFE14B))
+      case "timestop": say(me ? "NGƯNG ĐỌNG! Chỉ mình bạn chạy!" : "Ơ, đứng hình rồi!", 1.6); sfx.play(.magnet); haptic(.heavy)
+      case "stopped": pop("Đứng hình!", at: e.id, color: Color(hex: 0xC9A8FF))
+      case "rocket": if me { pop("TÊN LỬA!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFF4F8B)); sfx.play(.boost); haptic(.heavy) }
+      case "tornado": if me { say("Lốc xoáy cuốn phía trước!"); sfx.play(.confetti) }
+      case "whirled": pop("Xoay xoay!", at: e.id, color: Color(hex: 0xB0B8D8))
+      case "bomb": sfx.play(.confetti); haptic(.medium)
+      case "blasted": pop("BÙM!", at: e.id, big: true, color: Color(hex: 0xFF7A33))
+      case "ghost": if me { pop("TÀNG HÌNH!", at: e.id, dy: -50, color: .white); sfx.play(.magnet) }
+      case "steal": if me, let it = e.item { say("Lấy được \(it.name)!") }
+      case "rainbow": if me { pop("CẦU VỒNG!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFF8FC0)); sfx.play(.win); haptic(.medium) }
+      case "bees": if me, e.target >= 0 { say("Đàn ong bay tới \(racerDef(r.karts[e.target].racer).name)!"); sfx.play(.snail) }
+      case "stung": pop("Ối ong!", at: e.id, color: Color(hex: 0xFFC800)); if me { haptic(.heavy) }
       default: break
       }
     }
@@ -222,10 +246,10 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     earned = starsFor(me.place)
     if let t = me.time { let k = r.tr.def.key; if save.best[k] == nil || t < save.best[k]! { save.best[k] = t } }
     if cupRound >= 0 {
-      for (i, x) in results.enumerated() { cupPoints[x.racer, default: 0] += POINTS[min(i, POINTS.count - 1)] }
-      if cupRound == TRACKS.count - 1 {
-        let top = cupPoints.max { $0.value < $1.value }?.key
-        if top == save.racer { save.cups += 1; earned += 100 }
+      lastPoints = [:]
+      for (i, x) in results.enumerated() { let p = POINTS[min(i, POINTS.count - 1)]; cupPoints[x.racer, default: 0] += p; lastPoints[x.racer] = p }
+      if cupLast, let top = cupStandings.first?.racer {
+        if top == save.racer { save.cups += 1; earned += 150; confettiScreen += 1 }
       }
     }
     save.stars += earned; save.store()

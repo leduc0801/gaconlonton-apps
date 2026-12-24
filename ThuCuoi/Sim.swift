@@ -36,7 +36,7 @@ let KARTS: [KartDef] = [
   KartDef(key: "bacha", name: "Kart Bạc Hà", price: 250, model: "kart_d", color: 0x50D2AA),
   KartDef(key: "dao", name: "Kart Đào", price: 350, model: "kart_a", color: 0xFFB48C),
 ]
-enum Item: String, CaseIterable { case turbo, balloon, jelly, shield, rain, spring, magnet, giant, snail, confetti
+enum Item: String, CaseIterable { case turbo, balloon, jelly, shield, rain, spring, magnet, giant, snail, confetti, ice, fire, thunder, freeze, rocket, tornado, bomb, ghost, rainbow, bees
   var name: String {
     switch self {
     case .turbo: return "Cà rốt Turbo"
@@ -49,6 +49,16 @@ enum Item: String, CaseIterable { case turbo, balloon, jelly, shield, rain, spri
     case .giant: return "Bánh phồng to"
     case .snail: return "Ốc sên chậm"
     case .confetti: return "Pháo giấy"
+    case .ice: return "Băng giá"
+    case .fire: return "Cầu lửa"
+    case .thunder: return "Sấm sét"
+    case .freeze: return "Đồng hồ ngưng"
+    case .rocket: return "Tên lửa sao"
+    case .tornado: return "Lốc xoáy"
+    case .bomb: return "Bom kẹo"
+    case .ghost: return "Áo tàng hình"
+    case .rainbow: return "Cầu vồng thần"
+    case .bees: return "Đàn ong"
     }
   }
 }
@@ -62,7 +72,14 @@ let TRACKS: [TrackDef] = [
 func racerDef(_ k: String) -> RacerDef { RACERS.first { $0.key == k } ?? RACERS[0] }
 func kartDef(_ k: String) -> KartDef { KARTS.first { $0.key == k } ?? KARTS[0] }
 func trackDef(_ k: String) -> TrackDef { TRACKS.first { $0.key == k } ?? TRACKS[0] }
-let POINTS = [10, 8, 6, 4, 2, 1]
+/// điểm kiểu F1 cho 6 xe
+let POINTS = [25, 18, 15, 12, 10, 8]
+struct CupDef { let key, name: String; let tracks: [String] }
+let CUPS: [CupDef] = [
+  CupDef(key: "keo", name: "Cúp Kẹo Ngọt", tracks: ["keo", "hoa", "bien"]),
+  CupDef(key: "tuyet", name: "Cúp Băng Tuyết", tracks: ["tuyet", "nam", "keo", "bien"]),
+  CupDef(key: "sao", name: "Cúp Siêu Sao", tracks: ["keo", "bien", "tuyet", "hoa", "nam"]),
+]
 func starsFor(_ place: Int) -> Int { [60, 40, 30, 20, 15, 10][max(0, min(5, place - 1))] }
 
 // ---------- đường đua ----------
@@ -127,6 +144,7 @@ final class Kart {
   var item: Item? = nil
   var boostT: Float = 0, spinT: Float = 0, slowT: Float = 0, rainT: Float = 0, jumpT: Float = 0, magT: Float = 0, bigT: Float = 0, snailT: Float = 0, confT: Float = 0
   var shield = false
+  var frozenT: Float = 0, tinyT: Float = 0, stopT: Float = 0, rocketT: Float = 0, invisT: Float = 0, rainbowT: Float = 0
   var drift: Float = 0, driftT: Float = 0, charge: Float = 0, level = 0
   var finished = false, finishTime: Float = 0, lap = -99
   var aiLane: Float, aiLaneT: Float = 0, aiSkill: Float, aiUseT: Float
@@ -134,10 +152,10 @@ final class Kart {
     self.id = id; self.racer = racer; self.kart = kart; self.human = human; self.s = s; self.x = x; aiLane = x; aiSkill = skill; aiUseT = useT
   }
 }
-struct Shot { var s, x, v, life: Float; let owner: Int }
+struct Shot { var s, x, v, life: Float; let owner: Int; var kind = 0 }
 struct Hazard { var s, x, life: Float; let owner: Int }
 struct Cloud { let target: Int; var t: Float }
-struct SnailShot { let target, owner: Int; var t: Float; var done = false }
+struct SnailShot { let target, owner: Int; var t: Float; var done = false; var kind = 0 }
 struct Bubble { let s, x: Float; var t: Float }
 enum RaceState { case count, race, done, over }
 struct Input { var steer: Float = 0; var item = false; var tap = false }
@@ -151,11 +169,11 @@ final class Race {
   var rng = RNG()
   var player: Kart { karts[playerId] }
 
-  init(track: String, racer: String, kart: String, laps: Int = 3, seed: UInt64 = UInt64(Date().timeIntervalSince1970) % 100000) {
+  init(track: String, racer: String, kart: String, laps: Int = 3, seed: UInt64 = UInt64(Date().timeIntervalSince1970) % 100000, grid fixed: [String]? = nil) {
     tr = Track(trackDef(track)); self.laps = laps; rng.s = seed % 2147483646 + 1
     var others = RACERS.map(\.key).filter { $0 != racer }
     for i in stride(from: others.count - 1, to: 0, by: -1) { let j = Int(rng.next() * Float(i + 1)) % (i + 1); others.swapAt(i, j) }
-    let grid = Array(([racer] + others).prefix(6))
+    let grid = fixed ?? Array(([racer] + others).prefix(6))
     let order = Array(grid.dropFirst()) + [grid[0]]
     for (i, r) in order.enumerated() {
       let isP = r == racer
@@ -177,7 +195,9 @@ final class Race {
 
   private func rollItem(_ k: Kart) -> Item {
     let r = rank(); let back = Float(r.firstIndex { $0 === k } ?? 0) / Float(karts.count - 1)
-    let pool: [(Item, Float)] = [(.turbo, 2 + back * 2), (.balloon, 2.5), (.jelly, 2 - back), (.shield, 1.2), (.rain, back * 2), (.spring, 1.4), (.magnet, 0.5 + back * 2), (.giant, back * 1.8), (.snail, 0.6 + back * 1.2), (.confetti, 1.2)]
+    let ai: Float = k.human ? 1 : 0.35
+    var pool: [(Item, Float)] = [(.turbo, 2 + back * 2), (.balloon, 2.2), (.jelly, 1.6 - back), (.shield, 1.1), (.rain, back * 1.8), (.spring, 1.2), (.magnet, 0.5 + back * 1.6), (.giant, back * 1.6), (.snail, 0.5 + back * 1.1), (.confetti, 1.0)]
+    pool += [(.ice, 1.3), (.fire, 1.6), (.thunder, (0.2 + back * 1.2) * ai), (.freeze, (0.2 + back * 1.0) * ai), (.rocket, back * 1.6), (.tornado, 1.0), (.bomb, 1.3), (.ghost, 0.9), (.rainbow, 0.4 + back), (.bees, 0.5 + back)]
     let sum = pool.reduce(0) { $0 + max(0, $1.1) }; var x = rng.next() * sum
     for (it, w) in pool { x -= max(0, w); if x <= 0 { return it } }
     return .turbo
@@ -186,6 +206,7 @@ final class Race {
   @discardableResult func hit(_ k: Kart, _ kind: String) -> Bool {
     if k.bigT > 0 && kind != "rain" { emit(k, "boing"); return false }
     if k.jumpT > 0 && kind != "rain" && kind != "snail" { emit(k, "dodge"); return false }
+    if k.rocketT > 0 || k.invisT > 0 || k.rainbowT > 0 { emit(k, "dodge"); return false }
     if k.shield { k.shield = false; emit(k, "boing"); return false }
     switch kind {
     case "balloon": k.spinT = 1.3; k.drift = 0; k.charge = 0; emit(k, "splash")
@@ -194,6 +215,13 @@ final class Race {
     case "snail": k.snailT = 3; emit(k, "snailed")
     case "confetti": k.confT = 1.8; emit(k, "confused")
     case "squash": k.spinT = 0.7; emit(k, "squashed")
+    case "fire": k.spinT = 1.4; k.drift = 0; k.charge = 0; emit(k, "burnt")
+    case "ice": k.frozenT = 1.6; k.drift = 0; k.charge = 0; emit(k, "frozen")
+    case "zap": k.tinyT = 3; k.spinT = max(k.spinT, 0.5); k.drift = 0; emit(k, "zapped")
+    case "stop": k.stopT = 2.2; k.drift = 0; k.charge = 0; emit(k, "stopped")
+    case "whirl": k.spinT = 1.1; k.drift = 0; emit(k, "whirled")
+    case "blast": k.spinT = 1.2; k.drift = 0; emit(k, "blasted")
+    case "bees": k.slowT = 1.0; k.spinT = 0.8; emit(k, "stung")
     default: break
     }
     return true
@@ -222,6 +250,23 @@ final class Race {
     case .confetti:
       emit(k, "confetti")
       for o in karts where o !== k && !o.finished && o.s - k.s > -4 && o.s - k.s < 32 { hit(o, "confetti") }
+    case .ice:
+      if let tg = nearestAhead(k) ?? rank().first(where: { $0 !== k && !$0.finished }) { emit(k, "throwice") { $0.target = tg.id }; hit(tg, "ice") }
+    case .fire: shots.append(Shot(s: k.s + 2.5, x: k.x, v: max(k.v, 10) + 45, life: 2.2, owner: k.id, kind: 1)); emit(k, "fireball")
+    case .thunder: emit(k, "thunder"); for o in karts where o !== k && !o.finished { hit(o, "zap") }
+    case .freeze: emit(k, "timestop"); for o in karts where o !== k && !o.finished { hit(o, "stop") }
+    case .rocket: k.rocketT = 2.8; k.boostT = max(k.boostT, 2.8); emit(k, "rocket")
+    case .tornado: emit(k, "tornado"); for o in karts where o !== k && !o.finished && o.s - k.s > -6 && o.s - k.s < 45 { hit(o, "whirl") }
+    case .bomb:
+      emit(k, "bomb"); let bs = k.s + 22
+      for o in karts where o !== k && !o.finished && abs(o.s - bs) < 10 { hit(o, "blast") }
+    case .ghost:
+      k.invisT = 3.2; emit(k, "ghost")
+      if let v = karts.filter({ $0 !== k && $0.item != nil && $0.s > k.s }).min(by: { $0.s < $1.s }) { let got = v.item; k.item = got; v.item = nil; emit(k, "steal") { $0.target = v.id; $0.item = got } }
+    case .rainbow: k.rainbowT = 4; emit(k, "rainbow")
+    case .bees:
+      let r = rank().filter { !$0.finished && $0 !== k }
+      if let tg = r.first { snails.append(SnailShot(target: tg.id, owner: k.id, t: 0, kind: 1)); emit(k, "bees") { $0.target = tg.id } }
     }
   }
 
@@ -275,7 +320,7 @@ final class Race {
       let st = racerDef(k.racer)
       if k.human && !k.finished {
         let wob: Float = k.confT > 0 ? sin(time * 9) * 0.35 : 0
-        k.steer = max(-1, min(1, input.steer + wob))
+        k.steer = k.frozenT > 0 || k.stopT > 0 ? 0 : max(-1, min(1, input.steer + wob))
         if input.item { useItem(k) }
       } else { aiThink(k, dt) }
       var vmax = VMAX * (0.86 + 0.14 * st.speed)
@@ -290,17 +335,22 @@ final class Race {
       if k.confT > 0 { vmax *= 0.88 }
       if k.magT > 0 { vmax *= 1.3 }
       if k.bigT > 0 { vmax *= 1.08 }
+      if k.tinyT > 0 { vmax *= 0.7 }
+      if k.rocketT > 0 { vmax *= 1.15 }
+      if k.rainbowT > 0 { vmax *= 1.22 }
       if k.jumpT > 0 { vmax *= 1.12 }
       let off = abs(k.x) > ROAD_W + 0.3 && k.jumpT <= 0
       if off { vmax *= 0.6 }
-      if k.spinT > 0 { k.v *= pow(0.25, dt) }
+      if k.frozenT > 0 || k.stopT > 0 { k.v *= pow(0.01, dt) }
+      else if k.spinT > 0 { k.v *= pow(0.25, dt) }
       else {
         let acc = (20 + 12 * st.accel) * (k.boostT > 0 ? 2 : 1)
         let d = vmax - k.v
         k.v += (d > 0 ? 1 : -1) * min(abs(d), (k.v > vmax ? 30 : acc) * dt)
       }
       let q = tr.sample(k.s)
-      let ctrl: Float = k.spinT > 0 ? 0 : 1
+      let ctrl: Float = k.spinT > 0 || k.frozenT > 0 || k.stopT > 0 ? 0 : 1
+      if k.rocketT > 0 { k.steer = max(-1, min(1, -k.x * 0.2 + q.k * k.v * k.v * CENT / STEER)); k.drift = 0 }
       let grip = 0.75 + 0.35 * st.grip
       var lat = k.steer * STEER * grip * min(1, k.v / 10) * ctrl
       if k.drift != 0 {
@@ -324,6 +374,7 @@ final class Race {
       k.s += k.v * dt
       k.boostT = max(0, k.boostT - dt); k.spinT = max(0, k.spinT - dt); k.slowT = max(0, k.slowT - dt); k.rainT = max(0, k.rainT - dt)
       k.jumpT = max(0, k.jumpT - dt); k.magT = max(0, k.magT - dt); k.bigT = max(0, k.bigT - dt); k.snailT = max(0, k.snailT - dt); k.confT = max(0, k.confT - dt)
+      k.frozenT = max(0, k.frozenT - dt); k.tinyT = max(0, k.tinyT - dt); k.stopT = max(0, k.stopT - dt); k.rocketT = max(0, k.rocketT - dt); k.invisT = max(0, k.invisT - dt); k.rainbowT = max(0, k.rainbowT - dt)
       if !k.finished && k.s >= Float(laps) * tr.L {
         k.finished = true; k.finishTime = time; finishOrder.append(k.id); let p = finishOrder.count
         emit(k, "finish") { $0.place = p }
@@ -364,7 +415,7 @@ final class Race {
       for k in karts {
         if k.id == shots[si].owner && shots[si].life > 2.3 { continue }
         if abs(k.s - shots[si].s) < 2 && abs(k.x - shots[si].x) < 2.2 && shots[si].life > 0 {
-          shots[si].life = 0; if hit(k, "balloon") { let o = shots[si].owner; emit(k, "ouch") { $0.by = o } }
+          shots[si].life = 0; if hit(k, shots[si].kind == 1 ? "fire" : "balloon") { let o = shots[si].owner; emit(k, "ouch") { $0.by = o } }
         }
       }
     }
@@ -380,7 +431,7 @@ final class Race {
       }
     }
     hazards.removeAll { $0.life <= 0 }
-    for i in snails.indices { snails[i].t += dt; if !snails[i].done && snails[i].t > 0.9 { snails[i].done = true; hit(karts[snails[i].target], "snail") } }
+    for i in snails.indices { snails[i].t += dt; if !snails[i].done && snails[i].t > (snails[i].kind == 1 ? 0.7 : 0.9) { snails[i].done = true; hit(karts[snails[i].target], snails[i].kind == 1 ? "bees" : "snail") } }
     snails.removeAll { $0.t >= 4 }
     for i in clouds.indices { clouds[i].t += dt }
     clouds.removeAll { $0.t >= 3 }
