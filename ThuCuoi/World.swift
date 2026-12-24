@@ -289,7 +289,7 @@ final class GameWorld: NSObject {
     // kéo dài một chút vào lề đường để nối liền
     let a2 = a - t * 2.5, b2 = b + t * 2.5, len = simd_distance(a2, b2), mid = (a2 + b2) / 2, ang = atan2(-t.x, -t.y)
     let dirt = SCNNode(geometry: SCNPlane(width: CGFloat(CUT_W * 2 + 1.2), height: CGFloat(len)))
-    dirt.geometry?.materials = [mat(Art.dirt(theme), (1, CGFloat(len / 10)), rough: 0.8)]
+    dirt.geometry?.materials = [mat(Art.dirt(theme), (1, len / 10), rough: 0.8)]
     dirt.eulerAngles = SCNVector3(-Float.pi / 2, ang, 0); dirt.position = SCNVector3(mid.x, 0.05, mid.y); dirt.castsShadow = false
     level.addChildNode(dirt)
     let edge = SCNNode()
