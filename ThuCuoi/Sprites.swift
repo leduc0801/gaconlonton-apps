@@ -216,9 +216,11 @@ enum Sprites {
   static func cutSign(_ side: Float) -> UIImage {
     cached("cutsign-\(side)") {
       Art.img(256, 256) { g, _ in
+        // tấm phẳng hiển thị ngược trái phải nên vẽ lật sẵn để chữ đọc xuôi
+        g.translateBy(x: 256, y: 0); g.scaleBy(x: -1, y: 1)
         rr(g, CGRect(x: 118, y: 120, width: 20, height: 132), 6, c(0x9C6B42))
         rr(g, CGRect(x: 18, y: 26, width: 220, height: 104), 22, c(0xFFC83C))
-        let dir: CGFloat = side > 0 ? 1 : -1
+        let dir: CGFloat = side > 0 ? -1 : 1
         let cx: CGFloat = 128, cy: CGFloat = 60
         poly(g, [CGPoint(x: cx - 70 * dir, y: cy - 12), CGPoint(x: cx + 20 * dir, y: cy - 12), CGPoint(x: cx + 20 * dir, y: cy - 30), CGPoint(x: cx + 74 * dir, y: cy), CGPoint(x: cx + 20 * dir, y: cy + 30), CGPoint(x: cx + 20 * dir, y: cy + 12), CGPoint(x: cx - 70 * dir, y: cy + 12)], c(0xFF5C8A), lw: 5)
         let txt = "ĐƯỜNG TẮT" as NSString

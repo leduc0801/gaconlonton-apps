@@ -164,6 +164,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     if demo.contains("cutsign") && r.tr.hasCut { P.cutU = -1; P.s = r.tr.cutS0 - 48; P.x = r.tr.cutSide * 4; P.v = 0; return }
     if demo.contains("cut") && r.tr.hasCut {
       if r.state == .count { P.s = r.tr.cutS0 - 85; P.x = 0 }
+      if Int(r.time * 60) % 30 == 0 { print("TCK t=\(r.time) ahead=\(r.tr.cutS0 - P.s) x=\(P.x) cutU=\(P.cutU) v=\(P.v)") }
       let ahead = r.tr.cutS0 - P.s
       if P.cutU >= 0 { input.steer = max(-1, min(1, -P.x * 0.3)) }
       else if ahead > -2 && ahead < 42 { input.steer = max(-1, min(1, (r.tr.cutSide * (ROAD_W + 3) - P.x) * 0.3 + q.k * P.v * P.v * CENT / STEER)) }
@@ -211,7 +212,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       let me = e.id == r.playerId
       switch e.type {
       case "go": sfx.play(.go); haptic(.heavy)
-      case "shortcut": if me { pop("ĐƯỜNG TẮT!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFFC83C)); haptic(.medium) }
+      case "shortcut": if !demo.isEmpty { print("TCK shortcut enter id=\(e.id) me=\(me) t=\(r.time)") }; if me { pop("ĐƯỜNG TẮT!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFFC83C)); haptic(.medium) }
       case "hitby":
         guard e.by >= 0, e.by < r.karts.count else { break }
         let who = racerDef(r.karts[e.by].racer).name, it = e.item?.name ?? ""
