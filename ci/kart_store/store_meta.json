@@ -1,0 +1,39 @@
+{
+ "copyright": "2026 gaconlonton",
+ "supportUrl": "https://docs.google.com/document/d/1FJVmlvSgbdtZkOZ7-K1diXUYl5yjgv_sgHt1KZIi2hU/view",
+ "privacyPolicyUrl": "https://docs.google.com/document/d/1FJVmlvSgbdtZkOZ7-K1diXUYl5yjgv_sgHt1KZIi2hU/view",
+ "primaryCategory": "GAMES",
+ "primarySubcategoryOne": "GAMES_RACING",
+ "primarySubcategoryTwo": "GAMES_FAMILY",
+ "ageOverrides": {
+  "violenceCartoonOrFantasy": "INFREQUENT_OR_MILD"
+ },
+ "screenshots": [
+  "s1_dua.png",
+  "s2_duong_tat.png",
+  "s3_sam_set.png",
+  "s4_dem.png",
+  "s5_bien.png",
+  "s6_ket_qua.png",
+  "s7_trang_chinh.png",
+  "s8_chon_thu.png",
+  "s9_duong.png"
+ ],
+ "reviewNotes": "No account or sign-in is needed and the game works offline. On the home screen, tap the yellow \"Đua nhanh\" (Quick race) button to start a race on the selected track; \"Tay đua & xe\" picks a racer and kart, \"Đường đua\" picks a track, day or night and laps, and \"Giải Cúp\" runs a 3 to 5 race cup with points. A race starts after a 3-2-1 countdown. Steering is by tilting the phone; the race view is drawn in landscape inside the app, so hold the phone sideways during a race. Hold a strong tilt through a corner to drift and charge a turbo. Drive through a question-mark bubble to get an item and tap the round button at the bottom right to use it. Each track has a dirt shortcut across its hairpin, marked by yellow signs; keep tight to that edge to take it. The game's text is in Vietnamese. A screen recording made on a physical iPhone is attached.",
+ "locales": {
+  "vi": {
+   "name": "Thú Cười Kart Racing",
+   "subtitle": "Đua kart vui cùng bạn thú",
+   "promotionalText": "Nghiêng máy lái xe, trượt cua lấy turbo, 20 vật phẩm vui nhộn, 5 đường đua có đường tắt và giải cúp tìm nhà vô địch. Không quảng cáo. By gaconlonton.",
+   "keywords": "đua xe,kart,thú cưng,mèo,cún,game đua,vật phẩm,trượt,giải đua,thiếu nhi,racing,vui",
+   "description": "Thú Cười Kart Racing là game đua xe kart hoạt hình vui nhộn với các bạn thú dễ thương. Nghiêng máy để lái, trượt qua khúc cua để lấy đà, nhặt vật phẩm và về nhất!\n\n• 15 bạn thú tay đua: Mèo Cam, Cún Vàng, Thỏ Hồng, Gấu Nâu, Cánh Cụt và nhiều bạn khác. 9 bạn có sẵn, 6 bạn mở bằng sao kiếm được khi đua.\n• 5 chiếc xe kart nhiều màu để chọn.\n• 5 đường đua: Đồi Kẹo, Biển Kem, Đường Tuyết, Vườn Hoa, Rừng Nấm. Nhiều khúc chữ S, cua gắt, kẹp tóc, và mỗi đường đều giấu một đường tắt.\n• Đua ban ngày hoặc ban đêm có đèn dây lấp lánh, chọn 1 đến 3 vòng.\n• Giải Cúp: 3 đến 5 chặng liên tiếp, tính điểm cộng dồn để tìm nhà vô địch.\n• 20 vật phẩm vui nhộn: bóng nước, kẹo dẻo dính, băng giá, cầu lửa, sấm sét, đồng hồ ngưng đọng cả đoàn, tên lửa sao, lốc xoáy, bom kẹo, cầu vồng thần, đàn ong và hơn thế nữa. Bị ai bắn, trên màn hình hiện ngay mặt bạn thú đó.\n• Trượt qua cua để tích turbo, bấm đúng lúc xuất phát để vọt lên trước.\n• Bản đồ nhỏ hiện mặt từng bạn thú để biết ai đang dẫn đầu.\n\nKhông cần tài khoản, không quảng cáo, không mua trong ứng dụng, không thu thập dữ liệu, chơi được khi không có mạng.\n\nPhát triển bởi gaconlonton."
+  },
+  "en-US": {
+   "name": "Giggle Paws Kart Racing",
+   "subtitle": "Cute animal kart races",
+   "promotionalText": "Tilt to steer, drift for turbo, 20 playful items, 5 tracks with hidden shortcuts and a cup mode to crown a champion. No ads. By gaconlonton.",
+   "keywords": "kart,racing,race,animal,cat,puppy,drift,cartoon,cute,family,items,cup",
+   "description": "Giggle Paws Kart Racing is a cheerful cartoon kart racing game starring cute animal racers. Tilt to steer, drift through corners to build a boost, grab items and race to first place! The game's menus are in Vietnamese.\n\n• 15 animal racers, including a ginger cat, a golden puppy, a pink bunny, a brown bear and a penguin. 9 are ready to race and 6 unlock with the stars you earn.\n• 5 colorful karts to choose from.\n• 5 tracks: Candy Hills, Ice Cream Beach, Snowy Road, Flower Garden and Mushroom Forest, packed with S-bends, sharp corners and hairpins, and every track hides a shortcut.\n• Race by day or by night under twinkling fairy lights, over 1 to 3 laps.\n• Cup mode: 3 to 5 races in a row with points added up to crown a champion.\n• 20 playful items: water balloons, sticky jelly, ice, fireballs, thunder, a stopwatch that freezes everyone else, a star rocket, a tornado, candy bombs, a magic rainbow, a swarm of bees and more. When someone hits you, their face pops up on screen.\n• Drift through corners to charge a turbo, and tap at the right moment for a rocket start.\n• The mini map shows every racer's face, so you always know who is in front.\n\nNo account, no ads, no in-app purchases, no data collection, and it plays offline.\n\nMade by gaconlonton."
+  }
+ }
+}
