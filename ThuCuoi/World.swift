@@ -457,26 +457,26 @@ final class GameWorld: NSObject {
     case "squashed":
       burstAt(kp(k, y: 0.5), FX.burst(Art.star, .white, count: 16, speed: 8, life: 0.6, size: 0.5, spin: true)); shockwave(kp(k, y: 0.3), color: .white, size: 6)
     case "confetti":
-      burstAt(kp(k, y: 3), FX.burst(Art.square, .white, count: 90, speed: 16, life: 1.6, size: 0.35, additive: false, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
-      shockwave(kp(k, y: 0.3), color: Art.c(0xFF4F8B), size: 14)
+      burstAt(kp(k, y: 3), FX.burst(Art.square, .white, count: 45, speed: 11, life: 1.3, size: 0.3, additive: false, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
+      shockwave(kp(k, y: 0.3), color: Art.c(0xFF4F8B), size: 8)
     case "frozen":
       shockwave(kp(k, y: 0.3), color: Art.c(0x9FE0FF), size: 8)
       burstAt(kp(k, y: 2), FX.burst(Art.star, Art.c(0xC8F0FF), count: 26, speed: 7, life: 0.9, size: 0.5, spin: true))
     case "burnt":
       burstAt(kp(k, y: 1.2), FX.burst(Art.dot, Art.c(0xFF6A2E), count: 34, speed: 9, life: 0.7, size: 0.55, gravity: 4, colorVar: SCNVector4(0.1, 0.25, 0, 0)))
       burstAt(kp(k, y: 1.2), FX.burst(Art.smoke, UIColor(white: 0.85, alpha: 0.7), count: 10, speed: 4, life: 0.9, size: 1.0))
-    case "thunder": shockwave(kp(k, y: 0.3), color: Art.c(0xFFE14B), size: 20, dur: 0.6)
+    case "thunder": shockwave(kp(k, y: 0.3), color: Art.c(0xFFE14B), size: 7, dur: 0.5)
     case "zapped":
       burstAt(kp(k, y: 4), FX.burst(Art.spark, Art.c(0xFFE14B), count: 18, speed: 14, life: 0.35, size: 0.3, stretch: 0.08))
       shockwave(kp(k, y: 0.3), color: Art.c(0xFFE14B), size: 5)
-    case "timestop": shockwave(kp(k, y: 0.3), color: Art.c(0xC9A8FF), size: 24, dur: 0.8)
+    case "timestop": shockwave(kp(k, y: 0.3), color: Art.c(0xC9A8FF), size: 8, dur: 0.6)
     case "stopped": burstAt(kp(k, y: 3.4), FX.burst(Art.ring, Art.c(0xC9A8FF), count: 6, speed: 2, life: 0.9, size: 1.2))
-    case "rocket": shockwave(kp(k, y: 0.3), color: Art.c(0xFF8FC0), size: 10)
-    case "tornado", "whirled": burstAt(kp(k, y: 1.5), FX.burst(Art.smoke, UIColor(white: 0.9, alpha: 0.8), count: 16, speed: 7, life: 0.8, size: 1.1, spin: true))
+    case "rocket": shockwave(kp(k, y: 0.3), color: Art.c(0xFF8FC0), size: 6)
+    case "tornado", "whirled": burstAt(kp(k, y: 1.5), FX.burst(Art.smoke, UIColor(white: 0.9, alpha: 0.6), count: 8, speed: 5, life: 0.7, size: 0.8, spin: true))
     case "bomb":
       do { let rc = race; let bk = rc.karts[e.id], w = rc.tr.worldPos(bk.s + 22, bk.x); let bp = SCNVector3(w.x, 1, w.y)
-        shockwave(bp, color: Art.c(0xFF7A33), size: 18, dur: 0.6)
-        burstAt(bp, FX.burst(Art.square, .white, count: 70, speed: 16, life: 1.3, size: 0.4, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
+        shockwave(bp, color: Art.c(0xFF7A33), size: 10, dur: 0.6)
+        burstAt(bp, FX.burst(Art.square, .white, count: 30, speed: 9, life: 1.0, size: 0.4, gravity: -9, colorVar: SCNVector4(1, 0.4, 0.3, 0), spin: true))
         burstAt(bp, FX.burst(Art.star, Art.c(0xFFD21E), count: 20, speed: 12, life: 0.8, size: 0.7, spin: true)) }
     case "blasted": burstAt(kp(k, y: 2), FX.burst(Art.star, .white, count: 14, speed: 8, life: 0.6, size: 0.5, spin: true))
     case "ghost": burstAt(kp(k, y: 1.5), FX.burst(Art.smoke, UIColor(white: 1, alpha: 0.8), count: 18, speed: 5, life: 0.8, size: 1.2))
