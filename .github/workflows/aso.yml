@@ -1,0 +1,20 @@
+# ASO gaconlonton: đọc hồ sơ App Store + số liệu Analytics (kết quả mã hoá trong log).
+#  • push nhánh aso/read      : chỉ đọc hồ sơ.
+#  • push nhánh aso/analytics : đọc hồ sơ + tạo yêu cầu Analytics Reports (nếu chưa có) + tải số liệu có sẵn.
+name: ASO
+on:
+  push:
+    branches: ["aso/read", "aso/analytics"]
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          MODE: ${{ github.ref == 'refs/heads/aso/analytics' && 'analytics' || 'read' }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/aso/asc_read.py
