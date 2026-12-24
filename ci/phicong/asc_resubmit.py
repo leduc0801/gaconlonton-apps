@@ -97,3 +97,12 @@ if STEP == "submit":
     print("Lượt duyệt:", r.get("data", {}).get("attributes", {}).get("state"))
     time.sleep(10)
     print(f"[{now()}] 1.0.3 trạng thái: {target()['attributes']['appStoreState']}")
+
+if STEP == "read":
+    for i in range(30):
+        d = call("GET", f"/v1/builds?filter[app]={AID}&filter[preReleaseVersion.version]=1.0.3&sort=-uploadedDate&limit=5")[1].get("data", [])
+        print(f"[{now()}] build 1.0.3:", [(b["attributes"]["version"], b["attributes"]["processingState"]) for b in d]); sys.stdout.flush()
+        if d and all(b["attributes"]["processingState"] != "PROCESSING" for b in d): break
+        time.sleep(30)
+    b = call("GET", f"/v1/appStoreVersions/{vid}/build")[1].get("data")
+    print("Bản 1.0.3 đang gửi duyệt với build:", b and b["attributes"]["version"])
