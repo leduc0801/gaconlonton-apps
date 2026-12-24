@@ -17,4 +17,4 @@ jobs:
           WANT_BUILD: "5"
         run: |
           pip install --quiet pyjwt cryptography
-          STEP=$(cat ci/phicong/STEP) python3 ci/phicong/asc_resubmit.py
+          STEP=$(head -1 ci/phicong/STEP) python3 ci/phicong/asc_resubmit.py
