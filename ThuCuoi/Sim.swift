@@ -1,5 +1,5 @@
 // Thú Cười Kart Racing — mô phỏng cuộc đua (không phụ thuộc đồ hoạ).
-// Toạ độ đường: s = quãng đường dọc tâm (cộng dồn qua các vòng), x = lệch ngang (âm = trái).
+// Toạ độ đường: s = quãng đường dọc tâm (cộng dồn qua các vòng), x = lệch ngang (dương = phải theo hướng chạy).
 import Foundation
 import simd
 
@@ -327,7 +327,7 @@ final class Race {
     if tr.hasCut && k.cutU < 0 {
       let ahead = ((tr.cutS0 - k.s).truncatingRemainder(dividingBy: tr.L) + tr.L).truncatingRemainder(dividingBy: tr.L)
       if ahead > 60 && ahead < 70 { k.aiCut = rng.next() < 0.35 * k.aiSkill }
-      if k.aiCut && ahead < 24 { tx = tr.cutSide * (ROAD_W + 3) }
+      if k.aiCut && ahead < 40 { tx = tr.cutSide * (ROAD_W + 3) }
     }
     if k.cutU >= 0 { tx = 0 }
     let q = tr.sample(k.s + 6), comp = k.cutU >= 0 ? 0 : q.k * k.v * k.v * CENT / STEER
@@ -432,7 +432,7 @@ final class Race {
         // rẽ vào đường tắt: bám sát mép đúng phía ở cửa vào
         if tr.hasCut && !k.finished {
           let loc = k.s.truncatingRemainder(dividingBy: tr.L), dd = loc - tr.cutS0
-          if dd > -2 && dd < 4.5 && k.x * tr.cutSide > ROAD_W + 0.6 {
+          if dd > -3 && dd < 8 && k.x * tr.cutSide > ROAD_W + 0.4 {
             k.cutU = max(0, dd) / tr.cutLen; k.cutBase = k.s - dd; k.x = 0; k.drift = 0; k.charge = 0; k.level = 0
             emit(k, "shortcut")
           }

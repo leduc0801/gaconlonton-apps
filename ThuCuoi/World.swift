@@ -305,7 +305,7 @@ final class GameWorld: NSObject {
     // biển báo trước cửa vào, đứng ở mép đường phía có đường tắt
     for back: Float in [14, 34] {
       let q = tr.sample(tr.cutS0 - back), p = q.p + q.n * tr.cutSide * (FENCE + 1.5)
-      let sign = Sprites.plane(Sprites.cutSign(tr.cutSide), h: 5); sign.position = SCNVector3(p.x, 0, p.y); sign.eulerAngles.y = atan2(-q.t.x, -q.t.y)
+      let sign = Sprites.plane(Sprites.cutSign(tr.cutSide), h: 5); sign.position = SCNVector3(p.x, 0, p.y); sign.eulerAngles.y = atan2(-q.t.x, -q.t.y) + .pi
       level.addChildNode(sign)
     }
   }

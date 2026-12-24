@@ -23,11 +23,9 @@ run 2_dua race:keo 12
 run 9_bien_bao race:keo:cutsign 9
 run 9b_trong_duong_tat race:keo:cutview 9
 run 9c_tuyet_duong_tat race:tuyet:cutview 9
-run 9d_vao_duong_tat race:hoa:cut 5 6
-run 10_bien race:bien 16
-run 4_dong_bang item:ice:keo 10
-run 5_sam_set item:thunder:hoa 10
-run 3_ket_qua race:keo:lap1 70
+run 9d_vao_duong_tat race:hoa:cut 6.5
+run 9e_vao_duong_tat race:keo:cut 7.2
+run 10_nam race:nam 14
 mkdir -p shots/crash; cp ~/Library/Logs/DiagnosticReports/*ThuCuoi* shots/crash/ 2>/dev/null || true
 # bảng 15 bạn thú
 ls -la shots

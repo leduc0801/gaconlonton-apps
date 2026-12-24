@@ -166,7 +166,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       if r.state == .count { P.s = r.tr.cutS0 - 85; P.x = 0 }
       let ahead = r.tr.cutS0 - P.s
       if P.cutU >= 0 { input.steer = max(-1, min(1, -P.x * 0.3)) }
-      else if ahead > 0 && ahead < 26 { input.steer = max(-1, min(1, (r.tr.cutSide * (ROAD_W + 3) - P.x) * 0.3 + q.k * P.v * P.v * CENT / STEER)) }
+      else if ahead > -2 && ahead < 42 { input.steer = max(-1, min(1, (r.tr.cutSide * (ROAD_W + 3) - P.x) * 0.3 + q.k * P.v * P.v * CENT / STEER)) }
     }
     if demo.hasPrefix("item:"), let it = Item(rawValue: String(demo.dropFirst(5).prefix { $0 != ":" })) {
       if r.time > 2.0 && P.item == nil && Int(r.time * 10) % 40 == 0 { P.item = it }
