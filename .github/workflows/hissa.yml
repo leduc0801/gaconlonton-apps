@@ -61,7 +61,6 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,6 +91,7 @@ jobs:
       - name: Số phiên bản + số build
         working-directory: app
         run: |
+          BUILD_NUMBER=$((100 + GITHUB_RUN_NUMBER)); export BUILD_NUMBER
           v=$(node -p "require('./app.json').expo.version")
           [ "$v" = "$VERSION" ] || { echo "::error::app.json version $v, cần $VERSION"; exit 1; }
           node -e "const f='app.json',j=require('./'+f);j.expo.ios.buildNumber=process.env.BUILD_NUMBER;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
