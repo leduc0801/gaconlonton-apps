@@ -1,5 +1,5 @@
 "use strict";
-// Học Dữ liệu (Data Stars): học phân tích dữ liệu ngân hàng bán lẻ theo khoá.
+// Phân tích Ngân hàng Bán lẻ (Retail Data): học phân tích dữ liệu ngân hàng bán lẻ theo khoá.
 // Học bao nhiêu tuỳ ý. Khoá mở theo thứ tự (xong 5 bài + qua kiểm tra khoá) hoặc thi vượt 5 câu.
 // Tiến độ chỉ lưu trên máy, app không gửi gì ra mạng.
 const KEY = "hocdl-tiendo", PASS = 4, NTEST = 5, NON = 5;
@@ -191,7 +191,7 @@ function test(k, kind) {
     const ok = right >= PASS;
     if (ok) { if (kind === "kt") P.kt[k.id] = 1; else P.vuot[k.id] = 1; save(); }
     const nk = KH[k.so];
-    paint("end", `${moon(ok ? "vui" : "cuoi", false, ok ? "Trăng cười tươi" : "Trăng động viên")}<h1>${ok ? (kind === "kt" ? "Hoàn thành khoá!" : "Đã mở khoá!") : "Chưa đủ, thử lại nhé"}</h1>
+    paint("end", `${moon(ok ? "vui" : "cuoi", false, ok ? "Biểu đồ lấp lánh" : "Biểu đồ cột và ngôi sao")}<h1>${ok ? (kind === "kt" ? "Hoàn thành khoá!" : "Đã mở khoá!") : "Chưa đủ, thử lại nhé"}</h1>
 <p class="score">${right}/${NTEST}</p><p class="sub">${ok ? (kind === "kt" ? (nk ? `Khoá ${nk.so} "${esc(nk.ten)}" đã mở.` : "Bạn đã hoàn thành cả 12 khoá.") : `Bạn có thể học "${esc(k.ten)}" ngay.`) : `Cần đúng từ ${PASS}/${NTEST} câu. ${kind === "kt" ? "Xem lại bài rồi làm lại." : "Câu hỏi đổi mỗi lần thi."}`}</p>
 <div class="grow"></div><button class="cta" id="a">${ok ? (kind === "kt" ? (nk ? "Sang khoá tiếp theo" : "Về trang Học") : "Vào khoá học") : "Làm lại"}</button><button class="ghost" id="b">Về trang Học</button>`, skyOf(k));
     $("#a").onclick = () => ok ? (kind === "kt" ? (nk ? khoa(nk) : home()) : khoa(k)) : test(k, kind);
@@ -244,7 +244,7 @@ function me() {
 <button class="link" id="pv">Quyền riêng tư</button><button class="link" id="ab">Giới thiệu</button><button class="link" id="rs">Học lại từ đầu</button>`, "dem", true);
   $("#kho").onclick = kho;
   $("#pv").onclick = () => info("Quyền riêng tư", ["App không thu thập dữ liệu nào. Không cần tài khoản, không có quảng cáo, không gửi gì ra mạng.", "Tiến độ học chỉ lưu trên máy của bạn và mất khi xoá app."]);
-  $("#ab").onclick = () => info("Giới thiệu", ["Học Dữ liệu (Data Stars) giúp bạn học phân tích dữ liệu kinh doanh ngân hàng bán lẻ qua 12 khoá, 60 bài ngắn.", "Mọi số liệu, tên bảng và ví dụ trong bài đều là minh hoạ, không phải dữ liệu của ngân hàng nào. Nội dung để học tập, không phải tư vấn tài chính.", "Phát triển bởi gaconlonton."]);
+  $("#ab").onclick = () => info("Giới thiệu", ["Phân tích Ngân hàng Bán lẻ (Retail Data) giúp bạn học phân tích dữ liệu kinh doanh ngân hàng bán lẻ qua 12 khoá, 60 bài ngắn.", "Mọi số liệu, tên bảng và ví dụ trong bài đều là minh hoạ, không phải dữ liệu của ngân hàng nào. Nội dung để học tập, không phải tư vấn tài chính.", "Phát triển bởi gaconlonton."]);
   $("#rs").onclick = () => {
     const d = overlay(`<h2>Học lại từ đầu?</h2><p>Mọi sao, huy hiệu và chuỗi ngày sẽ bị xoá. Không khôi phục được.</p><button class="cta" id="y">Xoá tiến độ</button><button class="link" id="n">Giữ lại</button>`);
     d.querySelector("#y").onclick = () => { P = { xong: {}, kt: {}, vuot: {}, sai: {}, dung: 0, tong: 0, streak: 0, last: "", onNgay: "", onLan: 0 }; save(); d.remove(); home(); };

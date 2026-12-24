@@ -1,15 +1,18 @@
-// Hình vẽ của app: trăng soi kính lúp (linh vật, cùng nhà Số & Sao), ngôi sao, huy hiệu, biểu tượng thanh điều hướng.
+// Hình vẽ của app: biểu đồ cột có ngôi sao, ngôi sao, huy hiệu, biểu tượng thanh điều hướng.
 const star5 = (R, r = .55) => "M" + [...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * r : R; return (q * Math.cos(a)).toFixed(1) + " " + (q * Math.sin(a)).toFixed(1); }).join("L") + "Z";
 const GOLD = '<linearGradient id="g" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".5" stop-color="#ffd95e"/><stop offset="1" stop-color="#ffab2e"/></linearGradient>';
 const EYE = "#3a1d5c";
-// mood: vui (cười tươi), cuoi (mỉm), ngu (lim dim); kinh = có kính lúp
-function moon(mood = "cuoi", kinh = true, label = "Linh vật trăng") {
-  const ln = d => `<path d="${d}" fill="none" stroke="${EYE}" stroke-width="5" stroke-linecap="round"/>`;
-  const eyes = mood === "ngu" ? ln("M-42-4Q-32 4-22-4") + ln("M22-4Q32 4 42-4")
-    : `<g class="eyes">${[-32, 32].map(x => `<ellipse cx="${x}" cy="-6" rx="10" ry="13" fill="${EYE}"/><circle cx="${x + 3.5}" cy="-11" r="4" fill="#fff"/>`).join("")}</g>`;
-  const mouth = mood === "vui" ? `<path d="M-15 12Q0 32 15 12Z" fill="${EYE}" stroke="${EYE}" stroke-width="5" stroke-linejoin="round"/>` : ln(mood === "ngu" ? "M-6 18Q0 22 6 18" : "M-12 14Q0 25 12 14");
-  const mag = kinh ? `<g transform="translate(50 52)"><path d="M24 24L52 52" stroke="#3a254f" stroke-width="15" stroke-linecap="round"/><path d="M24 24L50 50" stroke="#8b5a33" stroke-width="8" stroke-linecap="round"/><circle r="34" fill="#bfe9ff" stroke="#3a254f" stroke-width="7"/><g fill="#5a30c4"><rect x="-18" y="2" width="9" height="13" rx="2"/><rect x="-5" y="-8" width="9" height="23" rx="2"/><rect x="8" y="-17" width="9" height="32" rx="2"/></g><circle cx="-12" cy="-15" r="6" fill="#fff" opacity=".8"/></g>` : "";
-  return `<svg class="art" viewBox="-104 -104 214 214" role="img" aria-label="${label}"><defs>${GOLD}</defs><circle r="92" fill="url(#g)" stroke="#3a254f" stroke-width="6"/><g fill="#f5a93a" opacity=".5"><circle cx="-52" cy="-46" r="12"/><circle cx="58" cy="-40" r="8"/><circle cx="-60" cy="44" r="7"/></g>${eyes}${mouth}<g fill="#ff8f6b" opacity=".85"><ellipse cx="-52" cy="16" rx="10" ry="6"/><ellipse cx="52" cy="16" rx="10" ry="6"/></g>${mag}</svg>`;
+// Hình minh hoạ chính (thay linh vật trăng): ba cột vàng tăng dần, ngôi sao ở đỉnh, cùng icon app.
+// mood: vui (có lấp lánh), cuoi/ngu (bình thường); kinh: giữ tham số cũ, không dùng.
+function moon(mood = "cuoi", kinh = true, label = "Biểu đồ cột và ngôi sao") {
+  const O = "#3a254f";
+  const spark = (x, y, r) => `<path transform="translate(${x} ${y})" d="${star5(r, .4)}" fill="#fff3bf"/>`;
+  const sp = mood === "vui" ? spark(-78, -70, 10) + spark(84, 6, 8) + spark(-30, -92, 6) : "";
+  return `<svg class="art" viewBox="-104 -104 214 214" role="img" aria-label="${label}"><defs>${GOLD}</defs>
+<circle r="94" fill="#ffffff1f"/>
+<g stroke="${O}" stroke-width="7" stroke-linejoin="round"><rect x="-66" y="10" width="34" height="58" rx="9" fill="#fff3bf"/><rect x="-14" y="-22" width="34" height="90" rx="9" fill="url(#g)"/><rect x="38" y="-54" width="34" height="122" rx="9" fill="url(#g)"/></g>
+<path d="M-64-10L-4-40L44-66" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+<path transform="translate(58 -82)" d="${star5(24)}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>${sp}</svg>`;
 }
 const bigStar = (s = 120) => `<svg viewBox="-40 -40 80 80" width="${s}" height="${s}" aria-hidden="true"><path d="${star5(26)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="12" stroke-linejoin="round"/></svg>`;
 // Huy hiệu khoá: ngôi sao có số khoá

@@ -1,4 +1,4 @@
-# Học Dữ liệu · Data Stars
+# Phân tích Ngân hàng Bán lẻ · Retail Banking Data Analysis (Retail Data)
 
 App iOS học phân tích dữ liệu kinh doanh ngân hàng bán lẻ, cùng nhà Số & Sao: trang web trong `HocDuLieu/www` gói trong vỏ Swift (WKWebView). Không mạng, không thu thập dữ liệu; tiến độ lưu trên máy.
 

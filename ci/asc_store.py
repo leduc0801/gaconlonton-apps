@@ -34,6 +34,13 @@ def ok(st, r, what):
 st, r = call("GET", f"/v1/apps?filter[bundleId]={BID}")
 app_id = r["data"][0]["id"]
 print("App", app_id)
+if STEP == "cancel":
+    st, r = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10")
+    for rs in r.get("data", []):
+        stt = rs["attributes"]["state"]; print("reviewSubmission", rs["id"], stt)
+        if stt in ("WAITING_FOR_REVIEW", "IN_REVIEW", "READY_FOR_REVIEW"):
+            ok(*call("PATCH", f"/v1/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"canceled": True}}}), "cancel")
+    sys.exit(0)
 if STEP == "submit":
     exec(open(os.path.join(os.path.dirname(__file__), "asc_submit.py"), encoding="utf-8").read()); sys.exit(0)
 
@@ -59,6 +66,7 @@ st, r = call("GET", f"/v1/appInfos/{info}/appInfoLocalizations")
 ilocs = {x["attributes"]["locale"]: x["id"] for x in r["data"]}
 for loc, m in META["locales"].items():
     attrs = {"subtitle": m["subtitle"], "privacyPolicyUrl": META["privacyPolicyUrl"]}
+    if m.get("name"): attrs["name"] = m["name"]
     if loc in ilocs:
         ok(*call("PATCH", f"/v1/appInfoLocalizations/{ilocs[loc]}", {"data": {"type": "appInfoLocalizations", "id": ilocs[loc], "attributes": attrs}}), f"info {loc}")
 

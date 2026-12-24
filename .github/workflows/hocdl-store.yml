@@ -4,7 +4,7 @@
 name: HocDL Store
 on:
   push:
-    branches: ["hocdl/store", "hocdl/submit"]
+    branches: ["hocdl/store", "hocdl/submit", "hocdl/cancel"]
 jobs:
   store:
     runs-on: ubuntu-latest
@@ -15,7 +15,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUNDLE_ID: com.leduc.hocdulieu
-          STEP: ${{ github.ref == 'refs/heads/hocdl/submit' && 'submit' || 'prep' }}
+          STEP: ${{ github.ref == 'refs/heads/hocdl/submit' && 'submit' || (github.ref == 'refs/heads/hocdl/cancel' && 'cancel' || 'prep') }}
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/asc_store.py ci/store_shots
