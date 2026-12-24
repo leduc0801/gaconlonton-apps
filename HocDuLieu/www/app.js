@@ -173,13 +173,13 @@ ${quaCard(b, first)}
 }
 
 
-// ---- Phần thưởng sau mỗi bài: một kiến thức hay, một mẹo, một linh vật ----
+// ---- Phần thưởng sau mỗi bài: một kiến thức hay, một mẹo nghề, một biểu tượng ----
 const QUA = window.QUA || {};
-const quaCard = (b, moi) => { const q = QUA[b.id]; if (!q) return ""; return `<section class="qua">${moi ? `<p class="tag">Phần thưởng bài ${b.so}</p>` : ""}<div class="pet">${cute(q.hinh, 92)}</div><p class="h"><b>Bạn có biết?</b>${esc(q.hay)}</p><p class="h"><b>Mẹo nhỏ</b>${esc(q.meo)}</p></section>`; };
+const quaCard = (b, moi) => { const q = QUA[b.id]; if (!q) return ""; return `<section class="qua">${moi ? `<p class="tag">Phần thưởng bài ${b.so}</p>` : ""}<div class="pet">${cute(q.hinh, 92)}</div><p class="h"><b>Bạn có biết?</b>${esc(q.hay)}</p><p class="h"><b>Mẹo nghề</b>${esc(q.meo)}</p></section>`; };
 function kho() {
   const got = KH.flatMap(k => k.bai).filter(b => P.xong[b.id] !== undefined && QUA[b.id]);
   paint("kho", `<div class="top"><button class="x" aria-label="Quay lại">‹</button><p>Kho phần thưởng · ${got.length}/60</p></div><h1>Kho phần thưởng</h1><p class="sub">Mỗi bài học xong mở một kiến thức hay và một mẹo.</p>
-${got.length ? got.slice().reverse().map(b => `<p class="ktitle">Bài ${b.so} · ${esc(b.ten)}</p>${quaCard(b, false)}`).join("") : `<div class="qua"><div class="pet">${cute("cu", 92)}</div><p class="h">Học xong bài đầu tiên để nhận phần thưởng.</p></div>`}`, "dem");
+${got.length ? got.slice().reverse().map(b => `<p class="ktitle">Bài ${b.so} · ${esc(b.ten)}</p>${quaCard(b, false)}`).join("") : `<div class="qua"><div class="pet">${cute("den", 92)}</div><p class="h">Học xong bài đầu tiên để nhận phần thưởng.</p></div>`}`, "dem");
   $(".x").onclick = me;
 }
 
@@ -240,7 +240,7 @@ function me() {
 <section class="chom"><p>${n ? `Bạn đã thắp ${n}/60 ngôi sao` : "Học xong một bài, thắp một ngôi sao"}</p>${chom()}</section>
 <div class="strip"><span><b>${chuoi()}</b>ngày liên tiếp</span><span><b>${P.tong}</b>câu đã làm</span><span><b>${dung}</b>đúng</span></div>
 <div class="list"><h3>Huy hiệu khoá học</h3></div><div class="badges">${KH.map(k => `<div class="badge ${khoaXong(k) ? "" : "off"}">${badge(k.so, khoaXong(k))}${esc(k.ten)}</div>`).join("")}</div>
-<button class="cont" id="kho"><span class="pet-s">${cute(n ? QUA[Object.keys(P.xong).slice(-1)[0]]?.hinh || "cu" : "cu", 56)}</span><div><small>Kho phần thưởng</small><b>${n} kiến thức hay và mẹo</b></div><span class="go" aria-hidden="true">›</span></button>
+<button class="cont" id="kho"><span class="pet-s">${cute(n ? QUA[Object.keys(P.xong).slice(-1)[0]]?.hinh || "den" : "den", 56)}</span><div><small>Kho phần thưởng</small><b>${n} kiến thức hay và mẹo</b></div><span class="go" aria-hidden="true">›</span></button>
 <button class="link" id="pv">Quyền riêng tư</button><button class="link" id="ab">Giới thiệu</button><button class="link" id="rs">Học lại từ đầu</button>`, "dem", true);
   $("#kho").onclick = kho;
   $("#pv").onclick = () => info("Quyền riêng tư", ["App không thu thập dữ liệu nào. Không cần tài khoản, không có quảng cáo, không gửi gì ra mạng.", "Tiến độ học chỉ lưu trên máy của bạn và mất khi xoá app."]);
