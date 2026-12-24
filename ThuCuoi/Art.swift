@@ -61,6 +61,17 @@ enum Art {
       g.fill(CGRect(x: 6, y: 0, width: 5, height: 512)); g.fill(CGRect(x: 245, y: 0, width: 5, height: 512))
     }
   }
+  /// mặt đường đất của đường tắt
+  static func dirt(_ t: Theme) -> UIImage {
+    img(128, 256, opaque: true) { g, s in
+      let snow = t.grass1 == 0xF6FBFF
+      c(snow ? 0xD9B48C : 0xE2B07A).setFill(); g.fill(CGRect(origin: .zero, size: s))
+      c(snow ? 0xC79F78 : 0xCF9862).setFill(); g.fill(CGRect(x: 0, y: 0, width: 14, height: 256)); g.fill(CGRect(x: 114, y: 0, width: 14, height: 256))
+      var r = SystemRandomNumberGenerator()
+      for _ in 0..<40 { let x = CGFloat.random(in: 16..<112, using: &r), y = CGFloat.random(in: 0..<256, using: &r), z = CGFloat.random(in: 4...9, using: &r)
+        c(snow ? 0xB99470 : 0xC28A55).setFill(); g.fillEllipse(in: CGRect(x: x, y: y, width: z, height: z * 0.7)) }
+    }
+  }
   static func curb(_ t: Theme) -> UIImage {
     img(64, 128, opaque: true) { g, _ in c(t.curbA).setFill(); g.fill(CGRect(x: 0, y: 0, width: 64, height: 64)); c(t.curbB).setFill(); g.fill(CGRect(x: 0, y: 64, width: 64, height: 64)) }
   }

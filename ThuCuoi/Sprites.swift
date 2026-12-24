@@ -205,6 +205,29 @@ enum Sprites {
     }
   }
 
+  /// mặt bạn thú (bản đồ nhỏ, thông báo bị bắn)
+  static func face(_ racer: String) -> UIImage {
+    cached("face-\(racer)") {
+      let d = CRITTERS[racerDef(racer).model] ?? CRITTERS["cat"]!
+      return Art.img(160, 160) { g, _ in headFront(g, d, 80, 92, 56) }
+    }
+  }
+  /// biển gỗ chỉ đường tắt
+  static func cutSign(_ side: Float) -> UIImage {
+    cached("cutsign-\(side)") {
+      Art.img(256, 256) { g, _ in
+        rr(g, CGRect(x: 118, y: 120, width: 20, height: 132), 6, c(0x9C6B42))
+        rr(g, CGRect(x: 18, y: 26, width: 220, height: 104), 22, c(0xFFC83C))
+        let dir: CGFloat = side > 0 ? 1 : -1
+        let cx: CGFloat = 128, cy: CGFloat = 60
+        poly(g, [CGPoint(x: cx - 70 * dir, y: cy - 12), CGPoint(x: cx + 20 * dir, y: cy - 12), CGPoint(x: cx + 20 * dir, y: cy - 30), CGPoint(x: cx + 74 * dir, y: cy), CGPoint(x: cx + 20 * dir, y: cy + 30), CGPoint(x: cx + 20 * dir, y: cy + 12), CGPoint(x: cx - 70 * dir, y: cy + 12)], c(0xFF5C8A), lw: 5)
+        let txt = "ĐƯỜNG TẮT" as NSString
+        let at: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 30, weight: .black), .foregroundColor: INK]
+        let sz = txt.size(withAttributes: at); txt.draw(at: CGPoint(x: 128 - sz.width / 2, y: 92), withAttributes: at)
+      }
+    }
+  }
+
   // ---------- cảnh vật ----------
   static func lollipop(_ col: UInt32) -> UIImage {
     cached("lolli-\(col)") { Art.img(256, 256) { g, _ in

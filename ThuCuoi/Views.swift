@@ -200,11 +200,19 @@ struct RaceHUD: View {
             Button { g.paused = true } label: { Image(systemName: "pause.fill").font(.system(size: 18, weight: .heavy)).foregroundStyle(Color(hex: 0x1C285A)).frame(width: 46, height: 46).background(.white, in: Circle()) }.buttonStyle(.plain)
             HStack(alignment: .firstTextBaseline, spacing: 0) { Text("\(g.hud.place)").big(40, g.hud.place == 1 ? Color(hex: 0xFFD21E) : .white); Text("/\(g.hud.count)").big(18) }
             Spacer()
-            MiniMap(path: g.mapPath, dots: g.hud.dots).frame(width: 104, height: 104)
+            MiniMap(path: g.mapPath, cut: g.mapCut, dots: g.hud.dots).frame(width: 120, height: 120)
             Spacer()
             VStack(alignment: .trailing, spacing: 0) { if let c = g.cup { Text("CHẶNG \(g.cupRound + 1)/\(c.tracks.count)").big(14, Color(hex: 0xFFD21E)) }; Text("VÒNG \(g.hud.lap)/\(g.hud.laps)").big(18); Text(fmt(g.hud.time)).big(16, Color(hex: 0xBFE6FF)) }
           }.padding(.horizontal, 14).padding(.top, 6)
           if !g.banner.isEmpty { Text(g.banner).big(26, Color(hex: 0xFFE14B)).padding(.top, 8).transition(.scale.combined(with: .opacity)) }
+          if let hb = g.hitBy {
+            HStack(spacing: 8) {
+              Image(uiImage: Sprites.face(hb.racer)).resizable().frame(width: 44, height: 44).background(Circle().fill(.white))
+              Text(hb.text).font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x1C285A))
+            }.padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 5)
+            .background(Capsule().fill(.white.opacity(0.92))).overlay(Capsule().stroke(Color(hex: 0xFF5C8A), lineWidth: 3))
+            .padding(.top, 6).transition(.move(edge: .top).combined(with: .opacity))
+          }
           Spacer()
           if g.hud.driftLevel > 0 { Text("TRƯỢT CẤP \(g.hud.driftLevel)").big(20, [Color.white, Color(hex: 0x4FB4FF), Color(hex: 0xFF9A2E), Color(hex: 0xC46BFF)][g.hud.driftLevel]).padding(.bottom, 6) }
           // điều khiển
@@ -223,13 +231,14 @@ struct RaceHUD: View {
     }
     .animation(.spring(response: 0.3, dampingFraction: 0.5), value: g.hud.countdown)
     .animation(.spring(response: 0.3, dampingFraction: 0.55), value: g.banner)
+    .animation(.spring(response: 0.35, dampingFraction: 0.7), value: g.hitBy?.text)
   }
 }
 struct PopText: View { let p: Pop; @State private var on = false
   var body: some View { Text(p.text).big(p.big ? 40 : 26, p.color).rotationEffect(.degrees(on ? -6 : 8)).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
     .offset(y: on ? -36 : 0).position(p.pos).onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.45)) { on = true } } } }
 
-struct MiniMap: View { let path: [CGPoint]; let dots: [MapDot]
+struct MiniMap: View { let path: [CGPoint]; var cut: [CGPoint] = []; let dots: [MapDot]
   var body: some View {
     Canvas { c, sz in
       let pad: CGFloat = 12, w = sz.width - pad * 2
@@ -237,10 +246,13 @@ struct MiniMap: View { let path: [CGPoint]; let dots: [MapDot]
       var line = Path(); if let f = path.first { line.move(to: m(f)); for p in path.dropFirst() { line.addLine(to: m(p)) }; line.closeSubpath() }
       c.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
       c.stroke(line, with: .color(Color(hex: 0xC6BCF2)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+      if cut.count == 2 { var cp = Path(); cp.move(to: m(cut[0])); cp.addLine(to: m(cut[1])); c.stroke(cp, with: .color(Color(hex: 0xE2A45F)), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 3])) }
       if let f = path.first { let q = m(f); c.fill(Path(ellipseIn: CGRect(x: q.x - 4, y: q.y - 4, width: 8, height: 8)), with: .color(Color(hex: 0x1C285A))) }
-      for d in dots { let q = m(d.p), r: CGFloat = d.me ? 7 : 4.5
+      // mỗi tay đua là mặt bạn thú nhỏ, có viền màu riêng; người chơi to hơn
+      for d in dots { let q = m(d.p), r: CGFloat = d.me ? 11 : 8
         let e = Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2))
-        c.fill(e, with: .color(Color(hex: d.color))); c.stroke(e, with: .color(d.me ? Color(hex: 0x1C285A) : .white), lineWidth: d.me ? 2.5 : 1.5) }
+        c.fill(e, with: .color(.white)); c.stroke(e, with: .color(d.me ? Color(hex: 0x1C285A) : Color(hex: d.color)), lineWidth: d.me ? 2.5 : 2)
+        if !d.racer.isEmpty { c.draw(Image(uiImage: Sprites.face(d.racer)), in: CGRect(x: q.x - r * 1.25, y: q.y - r * 1.35, width: r * 2.5, height: r * 2.5)) } }
     }
     .background(RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.55)))
     .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white, lineWidth: 2))

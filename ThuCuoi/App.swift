@@ -42,7 +42,7 @@ struct Save: Codable {
 }
 
 struct Pop: Identifiable { let id = UUID(); let text: String; let pos: CGPoint; let big: Bool; let color: Color }
-struct MapDot { let p: CGPoint; let color: UInt32; let me: Bool }
+struct MapDot { let p: CGPoint; let color: UInt32; let me: Bool; var racer = "" }
 struct HUD { var place = 6, count = 6, lap = 1, laps = 3, time: Float = 0, item: Item? = nil, driftLevel = 0, speed: Float = 0, countdown = "", boost = false, dots: [MapDot] = [] }
 
 final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
@@ -69,6 +69,9 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
   private(set) var race: Race?
   var steerL = false, steerR = false, itemTap = false, startTap = false
   @Published var mapPath: [CGPoint] = []
+  @Published var mapCut: [CGPoint] = []
+  /// ai vừa bắn trúng mình: mặt + lời báo
+  @Published var hitBy: (racer: String, text: String)? = nil
   private var mapBox = (x: Float(0), y: Float(0), k: Float(1))
   let motion = CMMotionManager()
   private var tiltX: Float = 0
@@ -156,6 +159,12 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     guard r.state == .race || r.state == .count else { return }
     let P = r.player, q = r.tr.sample(P.s + 6)
     input.steer = max(-1, min(1, -P.x * 0.2 + q.k * P.v * P.v * CENT / STEER))
+    if demo.contains("cut") && r.tr.hasCut {
+      if r.state == .count { P.s = r.tr.cutS0 - 85; P.x = 0 }
+      let ahead = r.tr.cutS0 - P.s
+      if P.cutU >= 0 { input.steer = max(-1, min(1, -P.x * 0.3)) }
+      else if ahead > 0 && ahead < 26 { input.steer = max(-1, min(1, (r.tr.cutSide * (ROAD_W + 3) - P.x) * 0.3 + q.k * P.v * P.v * CENT / STEER)) }
+    }
     if demo.hasPrefix("item:"), let it = Item(rawValue: String(demo.dropFirst(5).prefix { $0 != ":" })) {
       if r.time > 2.0 && P.item == nil && Int(r.time * 10) % 40 == 0 { P.item = it }
       if P.item != nil && r.time > 2.2 { input.item = true }
@@ -167,6 +176,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     let x0 = xs.min()!, x1 = xs.max()!, y0 = ys.min()!, y1 = ys.max()!, k = 1 / max(x1 - x0, y1 - y0)
     mapBox = (x0 - (max(x1 - x0, y1 - y0) - (x1 - x0)) / 2, y0 - (max(x1 - x0, y1 - y0) - (y1 - y0)) / 2, k)
     mapPath = stride(from: 0, to: tr.N, by: 4).map { mapPt(tr.S[$0]) }
+    mapCut = tr.hasCut ? [mapPt(tr.cutA), mapPt(tr.cutB)] : []
   }
   func toggleTilt() { save.tilt.toggle(); save.store() }
   private func makeHUD(_ r: Race) -> HUD {
@@ -176,7 +186,7 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     h.time = max(0, P.finished ? P.finishTime : r.time); h.item = P.item; h.driftLevel = P.drift != 0 ? P.level : 0
     h.speed = P.v; h.boost = P.boostT > 0 || P.magT > 0
     if r.state == .count { let c = Int(ceil(-r.time)); h.countdown = c >= 1 && c <= 3 ? String(c) : "" }
-    h.dots = r.karts.map { k in let w = r.tr.worldPos(k.s, k.x); return MapDot(p: mapPt(w), color: racerDef(k.racer).color, me: k === P) }.sorted { !$0.me && $1.me }
+    h.dots = r.karts.map { k in let w = r.pos(k); return MapDot(p: mapPt(w), color: racerDef(k.racer).color, me: k === P, racer: k.racer) }.sorted { !$0.me && $1.me }
     return h
   }
 
@@ -186,6 +196,11 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
     let item = Pop(text: text, pos: CGPoint(x: p.x, y: p.y + dy), big: big, color: color)
     pops.append(item); DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.pops.removeAll { $0.id == item.id } }
   }
+  private var hitSeq = 0
+  private func showHitBy(_ racer: String, _ text: String) {
+    hitSeq += 1; let cur = hitSeq; hitBy = (racer, text)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { if self.hitSeq == cur { self.hitBy = nil } }
+  }
   private func say(_ t: String, _ ms: Double = 1.2) { banner = t; let cur = t; DispatchQueue.main.asyncAfter(deadline: .now() + ms) { if self.banner == cur { self.banner = "" } } }
   private func onEvents(_ evs: [RaceEvent], _ r: Race) {
     if r.state == .count { let c = Int(ceil(-r.time)); if c != lastCount && c >= 1 && c <= 3 { lastCount = c; sfx.play(.beep) } }
@@ -193,6 +208,16 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       let me = e.id == r.playerId
       switch e.type {
       case "go": sfx.play(.go); haptic(.heavy)
+      case "shortcut": if me { pop("ĐƯỜNG TẮT!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFFC83C)); haptic(.medium) }
+      case "hitby":
+        guard e.by >= 0, e.by < r.karts.count else { break }
+        let who = racerDef(r.karts[e.by].racer).name, it = e.item?.name ?? ""
+        if me {
+          let t = it.isEmpty ? "\(who) chơi khăm bạn!" : "\(who) dùng \(it) với bạn!"
+          showHitBy(r.karts[e.by].racer, t)
+        } else if e.by == r.playerId {
+          showHitBy(r.karts[e.id].racer, "Bạn hạ \(racerDef(r.karts[e.id].racer).name)!")
+        }
       case "pickup": if me { sfx.play(.pick); haptic(.light) }
       case "turbo": if me { pop(e.start ? "XUẤT PHÁT ĐẸP!" : "VÈOOO!", at: e.id, big: true, color: Color(hex: 0xFFB43C)); sfx.play(.boost); haptic(.medium) }
       case "miniturbo": if me { pop(e.level == 3 ? "SIÊU VÈO!" : "VÈO!", at: e.id, big: e.level == 3, color: e.level == 3 ? Color(hex: 0xC46BFF) : Color(hex: 0xFF9A2E)); sfx.play(.boost); haptic(.medium) }

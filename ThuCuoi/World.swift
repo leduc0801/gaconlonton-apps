@@ -237,6 +237,7 @@ final class GameWorld: NSObject {
         let side: Float = sd > 0 ? 1 : -1
         let off: Float = abs(sd) == 1 ? FENCE + 3 + Float((i * 13) % 5) : FENCE + 13 + Float((i * 11) % 12)
         let ss = s + (abs(sd) == 2 ? 4 : 0), p = tr.worldPos(ss, side * off), q = tr.sample(ss)
+        if tr.cutDist(p) < CUT_W + 5 || tr.nearRoad(p, FENCE + 1) { continue }
         let hm: CGFloat = abs(sd) == 2 ? 1.45 : 1
         let jit = CGFloat(0.85 + Float((i * 7) % 5) * 0.08)
         let h: CGFloat = kinds[ki].1 * hm * jit
@@ -259,7 +260,8 @@ final class GameWorld: NSObject {
     addCrowds(tr)
     addClouds(center: cx, n: 16, r: 260)
     addBalloons(center: tr.sample(0).p, radius: 18, n: 10)
-    for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { addBalloons(center: tr.worldPos(q + 30, FENCE + 6), radius: 4, n: 4) }
+    for q in stride(from: Float(0), to: tr.L, by: tr.L / 6) { let c = tr.worldPos(q + 30, FENCE + 6); if tr.cutDist(c) > 12 && !tr.nearRoad(c, FENCE + 2) { addBalloons(center: c, radius: 4, n: 4) } }
+    if tr.hasCut { addShortcut(tr) }
     // xe
     rigs = race.karts.map { k in let r = KartRig(racer: k.racer, kart: k.kart, shadow: quality >= 1); r.root.name = "rig"; level.addChildNode(r.root); return r }
     Ink.style(level)
@@ -280,6 +282,33 @@ final class GameWorld: NSObject {
     sun.light?.orthographicScale = 34
   }
 
+  private var yawS: [Float] = []
+  /// Đường tắt: dải đất băng qua bãi cỏ, hai hàng nấm/đá viền, biển báo ở cửa vào
+  private func addShortcut(_ tr: Track) {
+    let a = tr.cutA, b = tr.cutB, t = simd_normalize(b - a), n = SIMD2<Float>(-t.y, t.x)
+    // kéo dài một chút vào lề đường để nối liền
+    let a2 = a - t * 2.5, b2 = b + t * 2.5, len = simd_distance(a2, b2), mid = (a2 + b2) / 2, ang = atan2(-t.x, -t.y)
+    let dirt = SCNNode(geometry: SCNPlane(width: CGFloat(CUT_W * 2 + 1.2), height: CGFloat(len)))
+    dirt.geometry?.materials = [mat(Art.dirt(theme), (1, CGFloat(len / 10)), rough: 0.8)]
+    dirt.eulerAngles = SCNVector3(-Float.pi / 2, ang, 0); dirt.position = SCNVector3(mid.x, 0.05, mid.y); dirt.castsShadow = false
+    level.addChildNode(dirt)
+    let edge = SCNNode()
+    var d: Float = 3
+    while d < len - 3 {
+      for sd in [Float(-1), 1] {
+        let p = a2 + t * d + n * sd * (CUT_W + 1.3)
+        let m = Sprites.plane(Int(d / 4) % 2 == 0 ? Sprites.mushroom : Sprites.rock, h: 2.2); m.position = SCNVector3(p.x, 0, p.y); m.eulerAngles.y = ang; edge.addChildNode(m)
+      }
+      d += 4
+    }
+    let f = edge.flattenedClone(); f.castsShadow = false; level.addChildNode(f)
+    // biển báo trước cửa vào, đứng ở mép đường phía có đường tắt
+    for back: Float in [14, 34] {
+      let q = tr.sample(tr.cutS0 - back), p = q.p + q.n * tr.cutSide * (FENCE + 1.5)
+      let sign = Sprites.plane(Sprites.cutSign(tr.cutSide), h: 5); sign.position = SCNVector3(p.x, 0, p.y); sign.eulerAngles.y = atan2(-q.t.x, -q.t.y)
+      level.addChildNode(sign)
+    }
+  }
   /// Mặt trời cười to trên trời, luôn quay về phía camera
   private func addSun(center: SIMD2<Float>) {
     let pl = SCNNode(geometry: SCNPlane(width: 90, height: 90)); let m = SCNMaterial(); m.diffuse.contents = night ? Sprites.moon : Art.sunFace; m.lightingModel = .constant
@@ -295,6 +324,7 @@ final class GameWorld: NSObject {
     while s < tr.L {
       for side in [Float(-1), 1] {
         let p = tr.worldPos(s, side * (ROAD_W + 2.4)), q = tr.sample(s)
+        if tr.cutDist(p) < CUT_W + 1.5 { continue }
         let d = SCNNode(geometry: SCNPlane(width: 0.9, height: 0.9)); d.position = SCNVector3(p.x, 2.6 + sin(s * 0.8) * 0.3, p.y); d.eulerAngles.y = atan2(-q.t.x, -q.t.y)
         groups[k % cols.count].addChildNode(d); k += 1
       }
@@ -338,6 +368,7 @@ final class GameWorld: NSObject {
     for (si, s0) in spots.enumerated() {
       for sd in [Float(-1), 1] where si == 0 || (si % 2 == 1 ? sd > 0 : sd < 0) {
         let q = tr.sample(s0), ang = atan2(-q.t.x, -q.t.y), off = sd * (FENCE + 5.5)
+        do { let c = tr.worldPos(s0, off); if tr.cutDist(c) < 16 || tr.nearRoad(c, FENCE + 2) { continue } }
         let stand = SCNNode(); stand.name = "crowd"; let c = tr.worldPos(s0, off); stand.position = SCNVector3(c.x, 0, c.y); stand.eulerAngles.y = ang + (sd < 0 ? .pi / 2 : -.pi / 2)
         let steps = SCNNode()
         for row in 0..<2 { let b = SCNNode(geometry: SCNBox(width: 15, height: CGFloat(0.9 + Float(row) * 0.9), length: 2.4, chamferRadius: 0.4))
@@ -368,6 +399,7 @@ final class GameWorld: NSObject {
     while s < tr.L {
       for side in [Float(-1), 1] {
         let p = tr.worldPos(s, side * (ROAD_W + 2.4)); let q = tr.sample(s)
+        if tr.cutDist(p) < CUT_W + 9 { continue }
         let post = SCNNode(geometry: SCNCylinder(radius: 0.12, height: 3.2)); post.geometry?.materials = [colorMat(0xFFFFFF)]; post.position = SCNVector3(p.x, 1.6, p.y); holder.addChildNode(post)
         for f in 0..<4 { let pp = tr.worldPos(s + 2 + Float(f) * 1.6, side * (ROAD_W + 2.4))
           let flag = SCNNode(geometry: tri.copy() as? SCNGeometry); flag.geometry?.materials = [mats[(k + f) % mats.count]]
@@ -421,7 +453,7 @@ final class GameWorld: NSObject {
     pl.position = p; pl.eulerAngles.x = -.pi / 2; level.addChildNode(pl)
     pl.runAction(.sequence([.group([.scale(to: size, duration: dur), .fadeOut(duration: dur)]), .removeFromParentNode()]))
   }
-  private func kp(_ k: Kart, y: Float) -> SCNVector3 { let w = race!.tr.worldPos(k.s, k.x); return SCNVector3(w.x, y, w.y) }
+  private func kp(_ k: Kart, y: Float) -> SCNVector3 { let w = race!.pos(k); return SCNVector3(w.x, y, w.y) }
 
   func handle(_ e: RaceEvent) {
     guard let race, e.id >= 0, e.id < race.karts.count else { return }
@@ -506,12 +538,17 @@ final class GameWorld: NSObject {
     for e in events { handle(e) }
     let tr = race.tr
     for (i, k) in race.karts.enumerated() {
-      let r = rigs[i], q = tr.sample(k.s), w = q.p + q.n * k.x
+      let r = rigs[i], q = race.frame(k), w = q.p + q.n * k.x
       let jp: Float = k.jumpT > 0 ? sin((1 - k.jumpT / 1.1) * .pi) * 3.2 : 0
       r.root.position = SCNVector3(w.x, jp, w.y)
-      r.root.eulerAngles.y = atan2(-q.t.x, -q.t.y) - k.yaw
+      // hướng xe xoay mượt (khi rẽ vào/ra đường tắt không bị giật)
+      let want = atan2(-q.t.x, -q.t.y)
+      if i >= yawS.count { yawS.append(want) }
+      var dy = want - yawS[i]; while dy > .pi { dy -= 2 * .pi }; while dy < -.pi { dy += 2 * .pi }
+      yawS[i] += dy * min(1, dt * (k.cutU >= 0 || abs(dy) > 0.6 ? 7 : 30))
+      r.root.eulerAngles.y = yawS[i] - k.yaw
       let big: Float = k.bigT > 0 ? 1.75 : (k.tinyT > 0 ? 0.6 : 1); r.scl += (big - r.scl) * min(1, dt * 6); r.root.scale = SCNVector3(r.scl, r.scl, r.scl)
-      let off = abs(k.x) > ROAD_W + 0.3
+      let off = k.cutU >= 0 || abs(k.x) > ROAD_W + 0.3
       r.body.position.y = off ? abs(sin(t * 40 + Float(i))) * 0.1 : abs(sin(t * 22 + Float(i))) * 0.03
       let spinning = k.spinT > 0
       r.lean.eulerAngles.z = spinning ? sin(t * 18) * 0.5 : (k.drift != 0 ? -k.drift * 0.16 : -k.steer * 0.08)
@@ -562,7 +599,7 @@ final class GameWorld: NSObject {
     for (i, g) in snailNodes.enumerated() {
       guard i < race.snails.count else { g.isHidden = true; continue }
       let sn = race.snails[i], tk = race.karts[sn.target], ok = race.karts[sn.owner]
-      let tw = tr.worldPos(tk.s, tk.x), ow = tr.worldPos(ok.s, ok.x), u = min(1, sn.t / 0.9)
+      let tw = race.pos(tk), ow = race.pos(ok), u = min(1, sn.t / 0.9)
       g.isHidden = false; g.position = SCNVector3(ow.x + (tw.x - ow.x) * u, 4.2 + sin(u * .pi) * 5, ow.y + (tw.y - ow.y) * u)
       g.eulerAngles.y = u < 1 ? t * 8 : atan2(-tr.sample(tk.s).t.x, -tr.sample(tk.s).t.y)
     }
@@ -581,7 +618,7 @@ final class GameWorld: NSObject {
   private func updateCamera(_ dt: Float) {
     guard let race else { return }
     let tr = race.tr, P = race.player
-    let back = tr.sample(P.s - 7.5), ahead = tr.sample(P.s + 10)
+    let back = race.frame(P, -7.5), ahead = race.frame(P, 10)
     let fast = P.boostT > 0 || P.magT > 0
     let h: Float = 3.6 + (P.bigT > 0 ? 1.8 : 0) + (P.jumpT > 0 ? 1.2 : 0)
     let side: Float = P.drift * 1.6
@@ -605,13 +642,13 @@ final class GameWorld: NSObject {
     cam.bloomIntensity = 0
     speedLines.birthRate = OFF.contains("sl") ? 0 : CGFloat(sp * 12 + (fast ? 45 : 0))
     // bóng đổ đi theo người chơi
-    let pw = tr.worldPos(P.s, P.x)
+    let pw = race.pos(P)
     sun.position = SCNVector3(pw.x + 20, 40, pw.y + 14)
   }
 
   func project(_ id: Int, in view: SCNView, y: Float = 3.4) -> CGPoint? {
     guard let race, id < race.karts.count else { return nil }
-    let k = race.karts[id], w = race.tr.worldPos(k.s, k.x)
+    let k = race.karts[id], w = race.pos(k)
     let p = view.projectPoint(SCNVector3(w.x, y, w.y))
     if p.z < 0 || p.z > 1 { return nil }
     return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
