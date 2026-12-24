@@ -1,0 +1,19 @@
+# Phi Công Toán Học: rút bản 1.0.3 khỏi hàng chờ rồi gửi lại. Bước chạy ghi trong ci/phicong/STEP (cancel | submit).
+name: PhiCong Resubmit
+on:
+  push:
+    branches: ["claude/project-thread-hxc7mh"]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_ID: "6840348279"
+          WANT_BUILD: "5"
+        run: |
+          pip install --quiet pyjwt cryptography
+          STEP=$(cat ci/phicong/STEP) python3 ci/phicong/asc_resubmit.py
