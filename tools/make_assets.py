@@ -40,6 +40,7 @@ ICON_SLOTS = [  # (size pt, idiom, scale, platform, px w, px h)
     ("67x50", "ipad", "2x", None, 134, 100),
     ("74x55", "ipad", "2x", None, 148, 110),
     ("1024x768", "ios-marketing", "1x", "ios", 1024, 768),
+    ("1024x1024", "universal", None, "ios", 1024, 1024),   # ô "iOS 1024pt" (app chứa dùng làm icon App Store)
     ("27x20", "universal", "2x", "ios", 54, 40),
     ("27x20", "universal", "3x", "ios", 81, 60),
     ("32x24", "universal", "2x", "ios", 64, 48),
@@ -110,7 +111,9 @@ def build(app):
         fn = f"icon_{w}x{h}.png"
         if not os.path.exists(os.path.join(ic, fn)):
             icon_master(app, w, h).save(os.path.join(ic, fn))  # RGB, không alpha
-        e = {"size": size, "idiom": idiom, "filename": fn, "scale": scale}
+        e = {"size": size, "idiom": idiom, "filename": fn}
+        if scale:
+            e["scale"] = scale
         # đúng mẫu Xcode 26 (Sticker Pack App): platform chỉ ở ô universal và ô Messages App Store 1024x768
         if idiom == "universal" or size == "1024x768":
             e["platform"] = "ios"

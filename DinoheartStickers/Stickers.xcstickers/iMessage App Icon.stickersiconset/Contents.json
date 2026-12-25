@@ -50,6 +50,12 @@
       "platform": "ios"
     },
     {
+      "size": "1024x1024",
+      "idiom": "universal",
+      "filename": "icon_1024x1024.png",
+      "platform": "ios"
+    },
+    {
       "size": "27x20",
       "idiom": "universal",
       "filename": "icon_54x40.png",
