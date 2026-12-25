@@ -1,0 +1,87 @@
+# 2 app sticker iMessage (Gà Con gaconlonton, Dinoheart) → TestFlight. Dùng chung 4 secret App Store Connect của repo.
+#  • push nhánh stk/check      : đăng ký Bundle ID (app + .stickers), kiểm tra app record, archive thử không ký
+#  • push nhánh stk/testflight : archive không ký, ký lúc export, upload TestFlight (KHÔNG gửi duyệt)
+#    file ci/APPS (một dòng: gacon dino | gacon | dino) chọn app cần build
+name: Sticker TestFlight
+
+on:
+  push:
+    branches: ["stk/check", "stk/testflight"]
+  workflow_dispatch:
+
+concurrency:
+  group: stk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.p.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "apps=$(python3 -c "import json;print(json.dumps(open('ci/APPS').read().split()))")" >> $GITHUB_OUTPUT
+
+  build:
+    needs: pick
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.pick.outputs.apps) }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Thông số app
+        run: |
+          if [ "${{ matrix.app }}" = gacon ]; then
+            echo "SCHEME=GaCon" >> $GITHUB_ENV; echo "BUNDLE_ID=com.leduc.gaconsticker" >> $GITHUB_ENV; echo "APP_NAME=Ga Con gaconlonton Stickers" >> $GITHUB_ENV
+          else
+            echo "SCHEME=Dinoheart" >> $GITHUB_ENV; echo "BUNDLE_ID=com.leduc.dinoheart" >> $GITHUB_ENV; echo "APP_NAME=Dinoheart Stickers" >> $GITHUB_ENV
+          fi
+      - name: Bundle ID + app record
+        id: asc
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          set +e; python3 ci/asc_app.py; rc=$?; set -e
+          echo "rc=$rc" >> $GITHUB_OUTPUT
+          if [ $rc = 1 ]; then exit 1; fi
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Archive (chưa ký)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Stickers.xcodeproj -scheme "$SCHEME" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/$SCHEME.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+          find build/$SCHEME.xcarchive/Products -maxdepth 4 | head -40
+          plutil -p build/$SCHEME.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist || true
+      - name: Export + upload lên App Store Connect
+        if: github.ref == 'refs/heads/stk/testflight' && steps.asc.outputs.rc == '0'
+        run: |
+          set -o pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/$SCHEME.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        if: github.ref == 'refs/heads/stk/testflight' && steps.asc.outputs.rc == '0'
+        run: python3 ci/asc_beta.py
+      - name: Lưu log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stk-${{ matrix.app }}-log
+          path: "*.log"

@@ -1,0 +1,83 @@
+name: Stickers
+options:
+  bundleIdPrefix: com.leduc
+  developmentLanguage: vi
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  GaCon:
+    type: application.messages
+    platform: iOS
+    sources:
+      - path: GaConApp
+        excludes: ["Info.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.gaconsticker
+        PRODUCT_NAME: GaCon
+        INFOPLIST_FILE: GaConApp/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - target: GaConStickers
+        embed: true
+  GaConStickers:
+    type: app-extension.messages-sticker-pack
+    platform: iOS
+    sources:
+      - path: GaConStickers
+        excludes: ["Info.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.gaconsticker.stickers
+        PRODUCT_NAME: GaConStickers
+        INFOPLIST_FILE: GaConStickers/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
+  Dinoheart:
+    type: application.messages
+    platform: iOS
+    sources:
+      - path: DinoheartApp
+        excludes: ["Info.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.dinoheart
+        PRODUCT_NAME: Dinoheart
+        INFOPLIST_FILE: DinoheartApp/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - target: DinoheartStickers
+        embed: true
+  DinoheartStickers:
+    type: app-extension.messages-sticker-pack
+    platform: iOS
+    sources:
+      - path: DinoheartStickers
+        excludes: ["Info.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.dinoheart.stickers
+        PRODUCT_NAME: DinoheartStickers
+        INFOPLIST_FILE: DinoheartStickers/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
+schemes:
+  GaCon:
+    build:
+      targets:
+        GaCon: all
+    archive:
+      config: Release
+  Dinoheart:
+    build:
+      targets:
+        Dinoheart: all
+    archive:
+      config: Release

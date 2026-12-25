@@ -1,0 +1,59 @@
+{
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  },
+  "properties": {
+    "grid-size": "regular"
+  },
+  "stickers": [
+    {
+      "filename": "01_chao.sticker"
+    },
+    {
+      "filename": "02_ngu.sticker"
+    },
+    {
+      "filename": "03_tang-tim.sticker"
+    },
+    {
+      "filename": "04_cuoi-lon.sticker"
+    },
+    {
+      "filename": "05_doc-sach.sticker"
+    },
+    {
+      "filename": "06_ca-phe.sticker"
+    },
+    {
+      "filename": "07_viet-nhat-ky.sticker"
+    },
+    {
+      "filename": "08_nhay-mua.sticker"
+    },
+    {
+      "filename": "09_cam-on.sticker"
+    },
+    {
+      "filename": "10_mo-cau-vong.sticker"
+    },
+    {
+      "filename": "11_tiec.sticker"
+    },
+    {
+      "filename": "12_ao-mua.sticker"
+    },
+    {
+      "filename": "13_tang-qua.sticker"
+    },
+    {
+      "filename": "14_hoa-huong-duong.sticker"
+    },
+    {
+      "filename": "15_om-tho.sticker"
+    },
+    {
+      "filename": "16_binh-yen.sticker"
+    }
+  ]
+}
