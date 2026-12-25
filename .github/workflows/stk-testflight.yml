@@ -41,7 +41,7 @@ jobs:
       - name: Thông số app
         run: |
           if [ "${{ matrix.app }}" = gacon ]; then
-            echo "SCHEME=GaCon" >> $GITHUB_ENV; echo "BUNDLE_ID=com.leduc.gaconsticker" >> $GITHUB_ENV; echo "APP_NAME=Ga Con gaconlonton Stickers" >> $GITHUB_ENV
+            echo "SCHEME=GaCon" >> $GITHUB_ENV; echo "BUNDLE_ID=com.leduc.gaconsticker" >> $GITHUB_ENV; echo "APP_NAME=gaconlonton Stickers" >> $GITHUB_ENV
           else
             echo "SCHEME=Dinoheart" >> $GITHUB_ENV; echo "BUNDLE_ID=com.leduc.dinoheart" >> $GITHUB_ENV; echo "APP_NAME=Dinoheart Stickers" >> $GITHUB_ENV
           fi
