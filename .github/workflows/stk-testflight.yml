@@ -71,6 +71,8 @@ jobs:
           codesign -f -s - --identifier "$BUNDLE_ID" "$APP"
           codesign -dv "$APP" 2>&1 | grep -E "Identifier|Format"
           codesign -dv "$APP"/PlugIns/*.appex 2>&1 | grep -E "Identifier|Format"
+          for car in "$APP"/Assets.car "$APP"/PlugIns/*.appex/Assets.car; do echo "== $car"; xcrun --sdk iphoneos assetutil --info "$car" | grep -E '"(Name|RenditionName|Idiom|PixelWidth|PixelHeight|AssetType)"' | paste - - - - - - | head -40 || true; done
+          plutil -p "$APP"/Info.plist | grep -A8 CFBundleIcons || true
       - name: Export + upload lên App Store Connect
         if: github.ref == 'refs/heads/stk/testflight' && steps.asc.outputs.rc == '0'
         run: |

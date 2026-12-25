@@ -1,0 +1,36 @@
+# 2 app sticker → hồ sơ App Store. ci/APPS chọn app (gacon dino).
+#  • stk/store  : điền hồ sơ (mô tả, ảnh iMessage, danh mục, độ tuổi, liên hệ duyệt). Không gửi.
+#  • stk/read   : chỉ đọc trạng thái.
+#  • stk/submit : gửi Apple duyệt (CHỈ khi anh Đức đồng ý).   • stk/cancel : rút bản đang chờ duyệt.
+name: Sticker Store
+on:
+  push:
+    branches: ["stk/store", "stk/read", "stk/submit", "stk/cancel"]
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.p.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "apps=$(python3 -c "import json;print(json.dumps(open('ci/APPS').read().split()))")" >> $GITHUB_OUTPUT
+  store:
+    needs: pick
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.pick.outputs.apps) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP: ${{ matrix.app }}
+          STEP: ${{ github.ref == 'refs/heads/stk/submit' && 'submit' || (github.ref == 'refs/heads/stk/cancel' && 'cancel' || (github.ref == 'refs/heads/stk/read' && 'read' || 'prep')) }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          if [ "$APP" = gacon ]; then export BUNDLE_ID=com.leduc.gaconsticker; else export BUNDLE_ID=com.leduc.dinoheart; fi
+          python3 ci/asc_store.py

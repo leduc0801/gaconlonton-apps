@@ -4,50 +4,43 @@
       "size": "29x29",
       "idiom": "iphone",
       "filename": "icon_58x58.png",
-      "scale": "2x",
-      "platform": "ios"
+      "scale": "2x"
     },
     {
       "size": "29x29",
       "idiom": "iphone",
       "filename": "icon_87x87.png",
-      "scale": "3x",
-      "platform": "ios"
+      "scale": "3x"
     },
     {
       "size": "60x45",
       "idiom": "iphone",
       "filename": "icon_120x90.png",
-      "scale": "2x",
-      "platform": "ios"
+      "scale": "2x"
     },
     {
       "size": "60x45",
       "idiom": "iphone",
       "filename": "icon_180x135.png",
-      "scale": "3x",
-      "platform": "ios"
+      "scale": "3x"
     },
     {
       "size": "29x29",
       "idiom": "ipad",
       "filename": "icon_58x58.png",
-      "scale": "2x",
-      "platform": "ios"
+      "scale": "2x"
     },
     {
       "size": "67x50",
       "idiom": "ipad",
       "filename": "icon_134x100.png",
-      "scale": "2x",
-      "platform": "ios"
+      "scale": "2x"
     },
     {
       "size": "74x55",
       "idiom": "ipad",
       "filename": "icon_148x110.png",
-      "scale": "2x",
-      "platform": "ios"
+      "scale": "2x"
     },
     {
       "size": "1024x1024",
