@@ -6,6 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for v in A F G B; do echo "=== $v"; mkdir -p out/$v
-            xcrun actool "$v/Stickers.xcstickers" --compile out/$v --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" --output-partial-info-plist out/$v/p.plist --output-format human-readable-text --notices --warnings 2>&1 | cut -c150-600 | tail -6
-            xcrun --sdk iphoneos assetutil --info out/$v/Assets.car 2>/dev/null | grep -E '"(Idiom|PixelWidth|PixelHeight|RenditionName)"' | paste - - - - ; ls out/$v | head; done
+          xcrun actool --help 2>&1 | grep -iE "icon|sticker" | head -30
+          for v in A B; do for flag in "" "--include-all-app-icons"; do echo "=== $v $flag"; rm -rf out; mkdir -p out
+            xcrun actool "$v/Stickers.xcstickers" --compile out --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" $flag --include-sticker-content --stickers-icon-role extension --output-partial-info-plist out/p.plist --output-format human-readable-text --notices --warnings 2>&1 | cut -c150-500 | tail -4
+            xcrun --sdk iphoneos assetutil --info out/Assets.car 2>/dev/null | grep -E '"(Idiom|PixelWidth|PixelHeight|RenditionName)"' | paste - - - - ; ls out; cat out/p.plist | grep -A1 -E "Store|Sticker" ; done; done
