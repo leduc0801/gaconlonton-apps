@@ -6,7 +6,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcrun actool --help 2>&1 | grep -iE "icon|sticker" | head -30
-          for v in A B; do for flag in "" "--include-all-app-icons"; do echo "=== $v $flag"; rm -rf out; mkdir -p out
-            xcrun actool "$v/Stickers.xcstickers" --compile out --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" $flag --include-sticker-content --stickers-icon-role extension --output-partial-info-plist out/p.plist --output-format human-readable-text --notices --warnings 2>&1 | cut -c150-500 | tail -4
-            xcrun --sdk iphoneos assetutil --info out/Assets.car 2>/dev/null | grep -E '"(Idiom|PixelWidth|PixelHeight|RenditionName)"' | paste - - - - ; ls out; cat out/p.plist | grep -A1 -E "Store|Sticker" ; done; done
+          for flag in "" "--include-all-app-icons"; do echo "=== $flag"; rm -rf out; mkdir -p out
+            xcrun actool A/Stickers.xcstickers X/Assets.xcassets --compile out --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" $flag --output-partial-info-plist out/p.plist --output-format human-readable-text --notices --warnings 2>&1 | cut -c120-500 | tail -4
+            xcrun --sdk iphoneos assetutil --info out/Assets.car 2>/dev/null | grep -E '"(Name|Idiom|PixelWidth|PixelHeight)"' | paste - - - - ; cat out/p.plist | grep -v "^\s*<string>iMessage App Icon[0-9]" ; done
