@@ -107,14 +107,14 @@ enum ImportParser {
         }
         let full = s + " " + time
         var y = 0, m = 0, d = 0, hh = 0, mm = 0
-        if let r = full.range(of: "[0-9]{1,2}[/.-][0-9]{1,2}[/.-][0-9]{2,4}", options: .regularExpression) {
+        if let r = full.range(of: "[0-9]{4}[-/.][0-9]{1,2}[-/.][0-9]{1,2}", options: .regularExpression) {
+            let parts = full[r].split(whereSeparator: { "/.-".contains($0) }).compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            y = parts[0]; m = parts[1]; d = parts[2]
+        } else if let r = full.range(of: "[0-9]{1,2}[/.-][0-9]{1,2}[/.-][0-9]{2,4}", options: .regularExpression) {
             let parts = full[r].split(whereSeparator: { "/.-".contains($0) }).compactMap { Int($0) }
             guard parts.count == 3 else { return nil }
             d = parts[0]; m = parts[1]; y = parts[2] < 100 ? 2000 + parts[2] : parts[2]
-        } else if let r = full.range(of: "[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}", options: .regularExpression) {
-            let parts = full[r].split(separator: "-").compactMap { Int($0) }
-            guard parts.count == 3 else { return nil }
-            y = parts[0]; m = parts[1]; d = parts[2]
         } else { return nil }
         if let r = full.range(of: "[0-9]{1,2}:[0-9]{2}", options: .regularExpression) {
             let p = full[r].split(separator: ":").compactMap { Int($0) }

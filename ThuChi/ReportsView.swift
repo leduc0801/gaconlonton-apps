@@ -142,7 +142,7 @@ struct ReportsView: View {
         return (0..<12).reversed().map { back in
             let m = cal.addMonths(-back, to: Date())
             let l = store.txns(inMonth: m)
-            return MonthPoint(id: m, label: Fmt.monthShort.string(from: m), thu: store.total(l, .thu), chi: store.total(l, .chi))
+            return MonthPoint(id: m, label: "T\(cal.component(.month, from: m))", thu: store.total(l, .thu), chi: store.total(l, .chi))
         }
     }
 

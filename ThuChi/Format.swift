@@ -31,7 +31,8 @@ enum Fmt {
     }
     static func pct(_ a: Int64, _ b: Int64) -> String {
         guard b != 0 else { return "0%" }
-        return String(format: "%.0f%%", Double(a) * 100 / Double(b))
+        let v = (Double(a) * 100 / Double(b)).rounded()
+        return v == 0 ? "0%" : String(format: "%.0f%%", v)
     }
 }
 

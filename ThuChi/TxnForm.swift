@@ -22,7 +22,7 @@ struct TxnForm: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 Picker("Loại", selection: $kind) {
                     Text("Chi").tag(Kind.chi)
                     Text("Thu").tag(Kind.thu)
@@ -54,7 +54,7 @@ struct TxnForm: View {
                     ForEach(cats) { c in
                         Button { categoryID = c.id } label: {
                             VStack(spacing: 6) {
-                                CatIcon(category: c, size: 46, filled: c.id == categoryID)
+                                CatIcon(category: c, size: 40, filled: c.id == categoryID)
                                     .overlay(Circle().stroke(Color(hex: c.color), lineWidth: c.id == categoryID ? 0 : 1.5))
                                 Text(c.name).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
                             }
@@ -70,12 +70,6 @@ struct TxnForm: View {
 
                 if !noteFocus { Keypad(digits: $digits) }
 
-                Button(action: save) {
-                    Text(isEdit ? "Lưu thay đổi" : "Lưu").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(amount == 0 || categoryID == nil || walletID == nil)
-
                 if isEdit {
                     Button("Xoá khoản này", role: .destructive) { confirmDelete = true }
                         .padding(.top, 4)
@@ -84,6 +78,16 @@ struct TxnForm: View {
             .padding()
         }
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            Button(action: save) {
+                Text(isEdit ? "Lưu thay đổi" : "Lưu").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(amount == 0 || categoryID == nil || walletID == nil)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
         .navigationTitle(isEdit ? "Sửa khoản" : "Ghi nhanh")
         .toolbar {
             if isEdit {
@@ -162,7 +166,7 @@ struct Keypad: View {
                         if k == "⌫" { Image(systemName: "delete.left") } else { Text(k) }
                     }
                     .font(.title3.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: 40)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
