@@ -18,13 +18,15 @@ targets:
     sources:
       - path: GaConApp
         excludes: ["Info.plist"]
+      - path: GaConStickers/Stickers.xcstickers
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.leduc.gaconsticker
         PRODUCT_NAME: GaCon
         INFOPLIST_FILE: GaConApp/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
     dependencies:
       - target: GaConStickers
         embed: true
@@ -47,13 +49,15 @@ targets:
     sources:
       - path: DinoheartApp
         excludes: ["Info.plist"]
+      - path: DinoheartStickers/Stickers.xcstickers
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.leduc.dinoheart
         PRODUCT_NAME: Dinoheart
         INFOPLIST_FILE: DinoheartApp/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
     dependencies:
       - target: DinoheartStickers
         embed: true

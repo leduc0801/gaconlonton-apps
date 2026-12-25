@@ -39,7 +39,6 @@ ICON_SLOTS = [  # (size pt, idiom, scale, platform, px w, px h)
     ("29x29", "ipad", "2x", None, 58, 58),
     ("67x50", "ipad", "2x", None, 134, 100),
     ("74x55", "ipad", "2x", None, 148, 110),
-    ("1024x1024", "ios-marketing", "1x", None, 1024, 1024),
     ("1024x768", "ios-marketing", "1x", "ios", 1024, 768),
     ("27x20", "universal", "2x", "ios", 54, 40),
     ("27x20", "universal", "3x", "ios", 81, 60),
@@ -71,6 +70,7 @@ def icon_master(app, w, h):
     for cx, cy, r in ((0.12, 0.18, 0.05), (0.88, 0.22, 0.035), (0.85, 0.85, 0.06), (0.1, 0.82, 0.03)):
         d.ellipse([W * cx - H * r, H * cy - H * r, W * cx + H * r, H * cy + H * r], fill=(255, 255, 255))
     sub = subject(os.path.join(ROOT, "art", app, art))
+    # (icon 1024x1024 cho App Store do Xcode tự dựng từ ảnh Messages App Store khi app chứa cũng biên dịch Stickers.xcstickers)
     k = min(W * 0.84 / sub.width, H * 0.86 / sub.height)
     sub = sub.resize((round(sub.width * k), round(sub.height * k)), Image.LANCZOS)
     bg.paste(sub, ((W - sub.width) // 2, (H - sub.height) // 2 + round(H * 0.02)), sub)
@@ -111,27 +111,13 @@ def build(app):
         if not os.path.exists(os.path.join(ic, fn)):
             icon_master(app, w, h).save(os.path.join(ic, fn))  # RGB, không alpha
         e = {"size": size, "idiom": idiom, "filename": fn, "scale": scale}
-        # ios-marketing 1024x1024 KHÔNG có platform; không dùng ô 1024x768 vì actool chỉ lấy 1 ảnh marketing
-        # (khi có 1024x768 thì mất ảnh 1024x1024 mà App Store Connect bắt buộc). Khoá MSMessagesExtensionStoreIconName ghi tay trong Info.plist.
+        # đúng mẫu Xcode 26 (Sticker Pack App): platform chỉ ở ô universal và ô Messages App Store 1024x768
         if idiom == "universal" or size == "1024x768":
             e["platform"] = "ios"
         images.append(e)
     wjson(os.path.join(ic, "Contents.json"), {"images": images, "info": INFO})
-    # app chứa: AppIcon kiểu cũ có ios-marketing 1024 (App Store Connect đòi "large app icon" + CFBundleIconName)
-    main = os.path.join(ROOT, {"gacon": "GaConApp", "dino": "DinoheartApp"}[app], "Assets.xcassets")
-    shutil.rmtree(main, ignore_errors=True)
-    ai = os.path.join(main, "AppIcon.appiconset"); os.makedirs(ai)
-    wjson(os.path.join(main, "Contents.json"), {"info": INFO})
-    ims = []
-    for size, idiom, scale, px in (("60x60", "iphone", "2x", 120), ("60x60", "iphone", "3x", 180), ("76x76", "ipad", "2x", 152),
-                                   ("83.5x83.5", "ipad", "2x", 167), ("1024x1024", "ios-marketing", "1x", 1024)):
-        fn = f"app_{px}.png"
-        icon_master(app, px, px).save(os.path.join(ai, fn))
-        ims.append({"size": size, "idiom": idiom, "filename": fn, "scale": scale})
-    wjson(os.path.join(ai, "Contents.json"), {"images": ims, "info": INFO})
-    # bản sao trong phần mở rộng: App Store Connect đòi ảnh 1024x1024 trong Assets.car của phần mở rộng
-    ext = os.path.join(ROOT, folder, "Assets.xcassets")
-    shutil.rmtree(ext, ignore_errors=True); shutil.copytree(main, ext)
+    for d in ({"gacon": "GaConApp", "dino": "DinoheartApp"}[app], folder):
+        shutil.rmtree(os.path.join(ROOT, d, "Assets.xcassets"), ignore_errors=True)
     print(app, len(stickers), "stickers")
 
 
