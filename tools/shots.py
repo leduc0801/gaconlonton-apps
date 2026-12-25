@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-DEV = {"iphone": (1290, 2796), "ipad": (2048, 2732)}
+DEV = {"iphone": (1320, 2868), "ipad": (2064, 2752)}  # iPhone 6.9", iPad 13"
 
 APP = {
     "gacon": dict(bg=((176, 226, 255), (255, 240, 190)), accent=(56, 32, 110), bubble=(86, 140, 245),
@@ -107,7 +107,7 @@ def shot(app, loc, dev, n):
     W, H = DEV[dev]; cfg = APP[app]
     im = grad(W, H, *cfg["bg"]).convert("RGBA"); d = ImageDraw.Draw(im)
     title, sub = cfg["text"][loc][n]
-    k = W / 1290 if dev == "iphone" else 1.25
+    k = W / 1290 if dev == "iphone" else 1.26
     fs = int(92 * k)
     while ImageFont.truetype(FB, fs).getlength(title) > W * 0.9: fs -= 2
     centered(d, W // 2, int(150 * k), title, ImageFont.truetype(FB, fs), cfg["accent"])
