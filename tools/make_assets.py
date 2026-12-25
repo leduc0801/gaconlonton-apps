@@ -40,6 +40,7 @@ ICON_SLOTS = [  # (size pt, idiom, scale, platform, px w, px h)
     ("67x50", "ipad", "2x", None, 134, 100),
     ("74x55", "ipad", "2x", None, 148, 110),
     ("1024x1024", "ios-marketing", "1x", None, 1024, 1024),
+    ("1024x768", "ios-marketing", "1x", "ios", 1024, 768),
     ("27x20", "universal", "2x", "ios", 54, 40),
     ("27x20", "universal", "3x", "ios", 81, 60),
     ("32x24", "universal", "2x", "ios", 64, 48),
@@ -112,7 +113,7 @@ def build(app):
         e = {"size": size, "idiom": idiom, "filename": fn, "scale": scale}
         # ios-marketing 1024x1024 KHÔNG có platform; không dùng ô 1024x768 vì actool chỉ lấy 1 ảnh marketing
         # (khi có 1024x768 thì mất ảnh 1024x1024 mà App Store Connect bắt buộc). Khoá MSMessagesExtensionStoreIconName ghi tay trong Info.plist.
-        if idiom == "universal":
+        if idiom == "universal" or size == "1024x768":
             e["platform"] = "ios"
         images.append(e)
     wjson(os.path.join(ic, "Contents.json"), {"images": images, "info": INFO})
@@ -128,6 +129,9 @@ def build(app):
         icon_master(app, px, px).save(os.path.join(ai, fn))
         ims.append({"size": size, "idiom": idiom, "filename": fn, "scale": scale})
     wjson(os.path.join(ai, "Contents.json"), {"images": ims, "info": INFO})
+    # bản sao trong phần mở rộng: App Store Connect đòi ảnh 1024x1024 trong Assets.car của phần mở rộng
+    ext = os.path.join(ROOT, folder, "Assets.xcassets")
+    shutil.rmtree(ext, ignore_errors=True); shutil.copytree(main, ext)
     print(app, len(stickers), "stickers")
 
 

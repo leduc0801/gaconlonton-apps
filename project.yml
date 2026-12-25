@@ -41,6 +41,7 @@ targets:
         INFOPLIST_FILE: GaConStickers/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
   Dinoheart:
     type: application.messages
     platform: iOS
@@ -70,6 +71,7 @@ targets:
         INFOPLIST_FILE: DinoheartStickers/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
 schemes:
   GaCon:
     build:
