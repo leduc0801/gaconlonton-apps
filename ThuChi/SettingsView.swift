@@ -1,0 +1,252 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct SettingsView: View {
+    @EnvironmentObject var store: Store
+    @AppStorage("lockEnabled") private var lockEnabled = false
+    @State private var importing = false
+    @State private var result: ImportResult?
+    @State private var errorText: String?
+    @State private var exportURL: URL?
+    @State private var confirmWipe = false
+
+    private var types: [UTType] {
+        [UTType(filenameExtension: "xlsx"), UTType(filenameExtension: "xls"), .commaSeparatedText, .plainText, .spreadsheet]
+            .compactMap { $0 }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Button { importing = true } label: {
+                        Label("Nạp từ file Excel hoặc CSV", systemImage: "square.and.arrow.down")
+                    }
+                } header: { Text("Nạp dữ liệu") } footer: {
+                    Text("Dùng file xuất từ ứng dụng sổ thu chi khác. App tự tìm các cột Ngày, Số tiền, Thu/Chi, Danh mục, Ví, Ghi chú. Nạp lại cùng file không bị trùng.")
+                }
+                Section("Danh mục và ví") {
+                    NavigationLink { CategoriesView() } label: { Label("Danh mục", systemImage: "square.grid.2x2") }
+                    NavigationLink { WalletsView() } label: { Label("Ví / tài khoản", systemImage: "wallet.pass") }
+                }
+                Section("Dữ liệu") {
+                    if let u = exportURL {
+                        ShareLink(item: u) { Label("Xuất CSV (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up") }
+                    }
+                    Toggle(isOn: $lockEnabled) { Label("Khoá bằng Face ID", systemImage: "faceid") }
+                    Button(role: .destructive) { confirmWipe = true } label: { Label("Xoá toàn bộ dữ liệu", systemImage: "trash") }
+                }
+                Section {
+                    Label("Dữ liệu chỉ lưu trên iPhone này, không gửi lên máy chủ nào.", systemImage: "lock.shield")
+                        .font(.footnote)
+                    HStack {
+                        Text("Thu Chi Gọn")
+                        Spacer()
+                        Text("by gaconlonton · " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")).foregroundStyle(.secondary)
+                    }
+                    .font(.footnote)
+                }
+            }
+            .navigationTitle("Cài đặt")
+            .task(id: store.data.txns.count) { exportURL = store.writeCSV() }
+            .fileImporter(isPresented: $importing, allowedContentTypes: types) { r in
+                switch r {
+                case .success(let url): load(url)
+                case .failure(let e): errorText = e.localizedDescription
+                }
+            }
+            .sheet(item: $result) { r in
+                NavigationStack { ImportView(result: r) }.environmentObject(store)
+            }
+            .alert("Không nạp được file", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(errorText ?? "") }
+            .confirmationDialog("Xoá toàn bộ ghi chép, danh mục và ví?", isPresented: $confirmWipe, titleVisibility: .visible) {
+                Button("Xoá hết", role: .destructive) { store.wipe() }
+            } message: { Text("Không khôi phục được. Anh nên xuất CSV trước.") }
+        }
+    }
+
+    private func load(_ url: URL) {
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let d = try Data(contentsOf: url)
+            let r = try ImportParser.parse(data: d, fileName: url.lastPathComponent)
+            if r.rows.isEmpty { errorText = "Tìm thấy tiêu đề nhưng không đọc được dòng nào có ngày và số tiền." } else { result = r }
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+}
+
+struct ImportView: View {
+    let result: ImportResult
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var map: [String: UUID] = [:]   // khoá danh mục nguồn -> danh mục app; không có = tạo mới
+    @State private var done: (added: Int, dup: Int)?
+    @State private var ready = false
+
+    var body: some View {
+        Form {
+            Section("File") {
+                Text(result.fileName).font(.headline)
+                if let r = result.dateRange {
+                    Text("\(result.rows.count) khoản · \(Fmt.date.string(from: r.0)) – \(Fmt.date.string(from: r.1))")
+                }
+                let thu = result.rows.filter { $0.kind == .thu }.reduce(Int64(0)) { $0 + $1.amount }
+                let chi = result.rows.filter { $0.kind == .chi }.reduce(Int64(0)) { $0 + $1.amount }
+                Text("Thu \(Fmt.money(thu)) · Chi \(Fmt.money(chi))").font(.subheadline)
+                if result.skipped + result.transfers > 0 {
+                    Text("Bỏ qua \(result.skipped) dòng không có ngày/số tiền" + (result.transfers > 0 ? ", \(result.transfers) dòng chuyển khoản giữa ví" : ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if !result.wallets.isEmpty {
+                    Text("Ví: " + result.wallets.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                }
+                DisclosureGroup("Cột đã nhận ra") {
+                    ForEach(result.columns, id: \.self) { Text($0).font(.caption) }
+                }
+            }
+            Section {
+                ForEach(result.sourceCategories) { sc in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(sc.name).font(.subheadline)
+                            Text("\(sc.kind.title) · \(sc.count) khoản · \(Fmt.short(sc.total))").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Picker("", selection: binding(sc.key)) {
+                            Text("Giữ tên này").tag(UUID?.none)
+                            ForEach(store.categories(sc.kind)) { c in Text(c.name).tag(UUID?.some(c.id)) }
+                        }
+                        .labelsHidden()
+                        .frame(maxWidth: 160)
+                    }
+                }
+            } header: { Text("Ghép danh mục") } footer: {
+                Text("\"Giữ tên này\" sẽ tạo danh mục mới đúng như trong file của anh.")
+            }
+            Section {
+                if let d = done {
+                    Label("Đã nạp \(d.added) khoản" + (d.dup > 0 ? ", bỏ \(d.dup) khoản trùng" : ""), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(Color.thuGreen)
+                    Button("Xong") { dismiss() }
+                } else {
+                    Button {
+                        done = store.applyImport(result, map: map)
+                    } label: {
+                        Text("Nạp \(result.rows.count) khoản").bold().frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Nạp dữ liệu")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
+        .onAppear {
+            guard !ready else { return }
+            ready = true
+            for sc in result.sourceCategories {
+                if let c = store.categories(sc.kind).first(where: { ImportParser.norm($0.name) == ImportParser.norm(sc.name) }) { map[sc.key] = c.id }
+            }
+        }
+    }
+
+    private func binding(_ key: String) -> Binding<UUID?> {
+        Binding(get: { map[key] }, set: { map[key] = $0 })
+    }
+}
+
+struct CategoriesView: View {
+    @EnvironmentObject var store: Store
+    @State private var kind: Kind = .chi
+    @State private var newName = ""
+
+    var body: some View {
+        List {
+            Picker("Loại", selection: $kind) { Text("Chi").tag(Kind.chi); Text("Thu").tag(Kind.thu) }
+                .pickerStyle(.segmented)
+            Section {
+                ForEach(store.categories(kind)) { c in
+                    HStack(spacing: 12) {
+                        CatIcon(category: c, size: 30)
+                        TextField("Tên", text: nameBinding(c.id))
+                    }
+                }
+                .onDelete { idx in
+                    let ids = idx.map { store.categories(kind)[$0].id }
+                    ids.forEach { store.deleteCategory($0) }
+                }
+            } footer: { Text("Xoá danh mục thì các khoản của nó chuyển sang \"Khác\".") }
+            Section("Thêm danh mục") {
+                HStack {
+                    TextField("Tên danh mục mới", text: $newName)
+                    Button("Thêm") {
+                        _ = store.addCategory(newName, kind); store.save(); newName = ""
+                    }
+                    .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .navigationTitle("Danh mục")
+        .onDisappear { store.save() }
+    }
+
+    private func nameBinding(_ id: UUID) -> Binding<String> {
+        Binding(get: { store.category(id)?.name ?? "" }, set: { v in
+            if let i = store.data.categories.firstIndex(where: { $0.id == id }) {
+                store.data.categories[i].name = v
+                store.data.categories[i].symbol = Defaults.symbol(for: v) == "circle.grid.2x2.fill" ? store.data.categories[i].symbol : Defaults.symbol(for: v)
+            }
+        })
+    }
+}
+
+struct WalletsView: View {
+    @EnvironmentObject var store: Store
+    @State private var newName = ""
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(store.data.wallets) { w in
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField("Tên ví", text: nameBinding(w.id)).font(.headline)
+                        HStack {
+                            Text("Số dư đầu").font(.caption).foregroundStyle(.secondary)
+                            TextField("0", value: openingBinding(w.id), format: .number)
+                                .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                        }
+                        Text("Số dư hiện tại: " + Fmt.money(store.balance(w))).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .onDelete { idx in
+                    let ids = idx.map { store.data.wallets[$0].id }
+                    ids.forEach { store.deleteWallet($0) }
+                }
+            } footer: { Text("Xoá ví thì các khoản của nó chuyển sang ví còn lại đầu tiên.") }
+            Section("Thêm ví") {
+                HStack {
+                    TextField("Tên ví mới", text: $newName)
+                    Button("Thêm") { _ = store.addWallet(newName); store.save(); newName = "" }
+                        .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .navigationTitle("Ví / tài khoản")
+        .onDisappear { store.save() }
+    }
+
+    private func nameBinding(_ id: UUID) -> Binding<String> {
+        Binding(get: { store.wallet(id)?.name ?? "" }, set: { v in
+            if let i = store.data.wallets.firstIndex(where: { $0.id == id }) { store.data.wallets[i].name = v }
+        })
+    }
+    private func openingBinding(_ id: UUID) -> Binding<Int64> {
+        Binding(get: { store.wallet(id)?.opening ?? 0 }, set: { v in
+            if let i = store.data.wallets.firstIndex(where: { $0.id == id }) { store.data.wallets[i].opening = v }
+        })
+    }
+}

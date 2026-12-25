@@ -1,0 +1,53 @@
+import SwiftUI
+
+enum Fmt {
+    static let num: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.groupingSeparator = "."
+        f.decimalSeparator = ","
+        f.usesGroupingSeparator = true
+        f.maximumFractionDigits = 0
+        return f
+    }()
+    static func plain(_ v: Int64) -> String { num.string(from: NSNumber(value: v)) ?? "\(v)" }
+    static func money(_ v: Int64) -> String { plain(v) + " đ" }
+    static func signed(_ v: Int64, _ k: Kind) -> String { (k == .thu ? "+" : "-") + plain(v) }
+    /// 14,3 tr · 850 k
+    static func short(_ v: Int64) -> String {
+        let a = Double(abs(v)); let sign = v < 0 ? "-" : ""
+        if a >= 1_000_000_000 { return sign + String(format: "%.1f tỷ", a / 1_000_000_000).replacingOccurrences(of: ".", with: ",") }
+        if a >= 1_000_000 { return sign + String(format: "%.1f tr", a / 1_000_000).replacingOccurrences(of: ".", with: ",") }
+        if a >= 1_000 { return sign + String(format: "%.0f k", a / 1_000) }
+        return sign + String(format: "%.0f", a)
+    }
+    static let vi = Locale(identifier: "vi_VN")
+    static let day: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "EEEE, dd/MM"; return f }()
+    static let date: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "dd/MM/yyyy"; return f }()
+    static let monthShort: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "M/yy"; return f }()
+    static func monthTitle(_ d: Date) -> String {
+        let c = Calendar.current.dateComponents([.month, .year], from: d)
+        return "Tháng \(c.month ?? 1)/\(c.year ?? 2000)"
+    }
+    static func pct(_ a: Int64, _ b: Int64) -> String {
+        guard b != 0 else { return "0%" }
+        return String(format: "%.0f%%", Double(a) * 100 / Double(b))
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        var v: UInt64 = 0
+        Scanner(string: s).scanHexInt64(&v)
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+    static let thuGreen = Color(hex: "#1FA971")
+    static let chiRed = Color(hex: "#E5484D")
+}
+
+extension Calendar {
+    func monthStart(_ d: Date) -> Date { dateInterval(of: .month, for: d)?.start ?? d }
+    func addMonths(_ n: Int, to d: Date) -> Date { date(byAdding: .month, value: n, to: monthStart(d)) ?? d }
+}

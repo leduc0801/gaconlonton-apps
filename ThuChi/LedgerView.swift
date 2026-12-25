@@ -1,0 +1,88 @@
+import SwiftUI
+
+struct LedgerView: View {
+    @EnvironmentObject var store: Store
+    @State private var month = Date()
+    @State private var query = ""
+    @State private var editing: Txn?
+
+    private struct DayGroup: Identifiable { let id: Date; let items: [Txn] }
+
+    private var list: [Txn] {
+        let q = ImportParser.norm(query)
+        if q.isEmpty { return store.txns(inMonth: month) }
+        return store.data.txns.filter { t in
+            ImportParser.norm(t.note).contains(q) || ImportParser.norm(store.category(t.categoryID)?.name ?? "").contains(q)
+        }
+    }
+    private var groups: [DayGroup] {
+        let cal = Calendar.current
+        let d = Dictionary(grouping: list) { cal.startOfDay(for: $0.date) }
+        return d.keys.sorted(by: >).map { DayGroup(id: $0, items: d[$0]!.sorted { $0.date > $1.date }) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if query.isEmpty {
+                    Section {
+                        MonthSwitcher(month: $month)
+                        SummaryRow(thu: store.total(list, .thu), chi: store.total(list, .chi))
+                    }
+                }
+                ForEach(groups.prefix(400)) { g in
+                    Section {
+                        ForEach(g.items) { t in
+                            TxnRow(t: t)
+                                .contentShape(Rectangle())
+                                .onTapGesture { editing = t }
+                        }
+                        .onDelete { idx in store.delete(idx.map { g.items[$0].id }) }
+                    } header: {
+                        HStack {
+                            Text(dayTitle(g.id))
+                            Spacer()
+                            let net = store.total(g.items, .thu) - store.total(g.items, .chi)
+                            Text((net >= 0 ? "+" : "") + Fmt.plain(net))
+                        }
+                    }
+                }
+                if groups.isEmpty {
+                    Text(query.isEmpty ? "Chưa có ghi chép trong tháng này." : "Không tìm thấy khoản nào.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .searchable(text: $query, prompt: "Tìm ghi chú, danh mục")
+            .navigationTitle("Sổ thu chi")
+            .sheet(item: $editing) { t in
+                NavigationStack { TxnForm(mode: .edit(t)) }
+                    .environmentObject(store)
+            }
+        }
+    }
+
+    private func dayTitle(_ d: Date) -> String {
+        let s = query.isEmpty ? Fmt.day.string(from: d) : Fmt.day.string(from: d) + "/" + String(Calendar.current.component(.year, from: d))
+        return s.prefix(1).uppercased() + s.dropFirst()
+    }
+}
+
+struct TxnRow: View {
+    @EnvironmentObject var store: Store
+    let t: Txn
+    var body: some View {
+        let c = store.category(t.categoryID)
+        HStack(spacing: 12) {
+            CatIcon(category: c)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(c?.name ?? "Không rõ").font(.subheadline.weight(.semibold))
+                Text(t.note.isEmpty ? (store.wallet(t.walletID)?.name ?? "") : t.note)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Text(Fmt.signed(t.amount, t.kind))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(t.kind == .thu ? Color.thuGreen : Color.primary)
+        }
+    }
+}

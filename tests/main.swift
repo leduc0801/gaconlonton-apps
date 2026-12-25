@@ -1,0 +1,28 @@
+import Foundation
+// Chạy trên macOS trong CI: swiftc Models.swift XLSXReader.swift ImportParser.swift tests/main.swift
+// Dữ liệu thử là dữ liệu bịa (tests/*.xlsx, *.csv), không phải dữ liệu thật của ai.
+var failed = false
+for path in CommandLine.arguments.dropFirst() {
+    let parts = path.split(separator: "=", maxSplits: 1).map(String.init)
+    let file = parts[0], expect = parts.count > 1 ? Int(parts[1]) ?? -1 : -1
+    do {
+        let d = try Data(contentsOf: URL(fileURLWithPath: file))
+        let r = try ImportParser.parse(data: d, fileName: (file as NSString).lastPathComponent)
+        let thu = r.rows.filter { $0.kind == .thu }.reduce(Int64(0)) { $0 + $1.amount }
+        let chi = r.rows.filter { $0.kind == .chi }.reduce(Int64(0)) { $0 + $1.amount }
+        print("== \(file): sheet \(r.sheet), \(r.rows.count) dòng, bỏ \(r.skipped), chuyển \(r.transfers), thu \(thu), chi \(chi)")
+        print("   cột: " + r.columns.joined(separator: " | "))
+        for p in r.rows.prefix(4) { print("   \(p.date) \(p.kind.rawValue) \(p.amount) [\(p.category)] [\(p.wallet)] \(p.note)") }
+        print("   danh mục: " + r.sourceCategories.map { "\($0.name)(\($0.kind.rawValue))" }.joined(separator: ", "))
+        if expect >= 0 && r.rows.count != expect { print("   SAI: mong \(expect) dòng"); failed = true }
+    } catch {
+        print("== \(file): LỖI \(error.localizedDescription)"); failed = true
+    }
+}
+for (s, v) in [("85.000", 85000), ("1.234.000", 1234000), ("-1,500,000", -1500000), ("12500000", 12500000), ("85,000.00", 85000), ("(200.000)", -200000)] {
+    let m = ImportParser.money(s); if m != Int64(v) { print("money(\(s)) = \(m) SAI"); failed = true }
+}
+for s in ["25/12/2026", "25/12/2026 08:30", "2026-12-25", "46016", "Thứ năm, 25/12/2026"] {
+    let d = ImportParser.parseDate(s); print("date(\(s)) = \(String(describing: d))"); if d == nil { failed = true }
+}
+exit(failed ? 1 : 0)

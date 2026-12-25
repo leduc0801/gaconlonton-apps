@@ -1,0 +1,123 @@
+# Thu Chi Gọn → TestFlight. Dùng chung 4 secret App Store Connect của repo.
+#  • push nhánh thuchi/sim        : kiểm thử bộ đọc file, build cho Simulator, chụp màn hình (ảnh ở nhánh thuchi/shots)
+#  • push nhánh thuchi/check      : đăng ký Bundle ID, kiểm tra app record, như thuchi/sim
+#  • push nhánh thuchi/testflight : archive không ký, ký lúc export, upload lên TestFlight (KHÔNG gửi duyệt)
+name: ThuChi TestFlight
+
+on:
+  push:
+    branches: ["thuchi/sim", "thuchi/check", "thuchi/testflight"]
+  workflow_dispatch:
+
+concurrency:
+  group: thuchi-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: com.leduc.thuchigon
+  APP_NAME: Thu Chi Gon
+
+jobs:
+  asc:
+    if: github.ref == 'refs/heads/thuchi/check' || github.ref == 'refs/heads/thuchi/testflight'
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.ref != 'refs/heads/thuchi/testflight' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  sim-build:
+    if: github.ref != 'refs/heads/thuchi/testflight'
+    runs-on: macos-26
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm thử bộ đọc file (macOS)
+        run: |
+          swiftc -O -o parsertest ThuChi/Models.swift ThuChi/XLSXReader.swift ThuChi/ImportParser.swift tests/main.swift
+          ./parsertest tests/misa_kieu_1.xlsx=7 tests/misa_kieu_2.xlsx=3 tests/kieu_3.csv=3 | tee parser.log
+      - name: Tạo Xcode project (XcodeGen)
+        if: success() || failure()
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build cho Simulator (không ký)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          xcodebuild build -project ThuChi.xcodeproj -scheme ThuChi \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Chụp màn hình trên Simulator
+        run: ci/sim_shots.sh
+      - name: Đẩy ảnh màn hình lên nhánh thuchi/shots
+        if: success()
+        run: |
+          cd shots
+          git init -q -b thuchi/shots
+          git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "Ảnh màn hình ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" thuchi/shots
+      - name: Lỗi build (rút gọn)
+        if: failure()
+        run: grep -E "error:|warning: unre" sim.log | head -60 || true
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thuchi-sim-log
+          path: "*.log"
+
+  testflight:
+    needs: asc
+    if: github.ref == 'refs/heads/thuchi/testflight'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký, ký ở bước export)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ThuChi.xcodeproj -scheme ThuChi \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/ThuChi.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Export + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/ThuChi.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_beta.py
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thuchi-testflight-log
+          path: "*.log"
