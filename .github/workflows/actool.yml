@@ -6,6 +6,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for v in A B C D E; do echo "=== $v"; mkdir -p out/$v
-            xcrun actool "$v/Stickers.xcstickers" --compile out/$v --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" --output-partial-info-plist out/$v/p.plist --output-format human-readable-text --notices --warnings 2>&1 | tail -8
+          for v in A F G B; do echo "=== $v"; mkdir -p out/$v
+            xcrun actool "$v/Stickers.xcstickers" --compile out/$v --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" --output-partial-info-plist out/$v/p.plist --output-format human-readable-text --notices --warnings 2>&1 | cut -c150-600 | tail -6
             xcrun --sdk iphoneos assetutil --info out/$v/Assets.car 2>/dev/null | grep -E '"(Idiom|PixelWidth|PixelHeight|RenditionName)"' | paste - - - - ; ls out/$v | head; done
