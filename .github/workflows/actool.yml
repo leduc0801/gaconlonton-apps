@@ -4,9 +4,9 @@ jobs:
   t:
     runs-on: macos-26
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          T="/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Library/Xcode/Templates/Project Templates/iOS"
-          for d in "$T/Application/Sticker Pack App.xctemplate" "$T/Application Extension/Sticker Pack Extension Component.xctemplate" "$T/Application Extension/Sticker Pack Base Extension.xctemplate"; do echo "##### $d"; find "$d" -type f | sed "s#$T##"; done
-          echo "#### ICONSET"; cat "$T/Application Extension/Sticker Pack Extension Component.xctemplate/Stickers.xcstickers/iMessage App Icon.stickersiconset/Contents.json" | tr -d ' \n'; echo
-          for d in "$T/Application/Sticker Pack App.xctemplate" "$T/Application Extension/Sticker Pack Extension Component.xctemplate" "$T/Application Extension/Sticker Pack Base Extension.xctemplate"; do echo "##### PLIST $d"; plutil -convert json -o - "$d/TemplateInfo.plist" | head -c 6000; echo; done
-          find "$T/Application/Sticker Pack App.xctemplate" -name "*.json" -exec sh -c 'echo "== $1"; tr -d " \n" < "$1"; echo' _ {} \;
+          xcrun actool --help 2>&1 | grep -iE "sticker|icon" 
+          for v in U M MP; do for role in host extension; do echo "=== $v $role"; rm -rf out; mkdir -p out
+            xcrun actool $v/Stickers.xcstickers --compile out --platform iphoneos --minimum-deployment-target 16.0 --target-device iphone --target-device ipad --app-icon "iMessage App Icon" --stickers-icon-role $role --include-sticker-content --output-partial-info-plist out/p.plist --output-format human-readable-text --notices --warnings 2>&1 | sed 's#.*stickersiconset/##' | grep -v "^/" | sort -u | head -4
+            xcrun --sdk iphoneos assetutil --info out/Assets.car 2>/dev/null | grep -E '"(Name|Idiom|PixelWidth|PixelHeight|AssetType)"' | paste - - - - - ; plutil -convert json -o - out/p.plist | head -c 600; echo; done; done

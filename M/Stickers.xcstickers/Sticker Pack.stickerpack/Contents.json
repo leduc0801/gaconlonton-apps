@@ -1,0 +1,83 @@
+{
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  },
+  "properties": {
+    "grid-size": "regular"
+  },
+  "stickers": [
+    {
+      "filename": "01_hi.sticker"
+    },
+    {
+      "filename": "02_vui.sticker"
+    },
+    {
+      "filename": "03_cuoi-lon.sticker"
+    },
+    {
+      "filename": "04_yeu.sticker"
+    },
+    {
+      "filename": "05_cam-on.sticker"
+    },
+    {
+      "filename": "06_ok.sticker"
+    },
+    {
+      "filename": "07_buon.sticker"
+    },
+    {
+      "filename": "08_khoc.sticker"
+    },
+    {
+      "filename": "09_gian.sticker"
+    },
+    {
+      "filename": "10_ngac-nhien.sticker"
+    },
+    {
+      "filename": "11_ngu.sticker"
+    },
+    {
+      "filename": "12_suy-nghi.sticker"
+    },
+    {
+      "filename": "13_bay.sticker"
+    },
+    {
+      "filename": "14_chuc-mung.sticker"
+    },
+    {
+      "filename": "15_xin-loi.sticker"
+    },
+    {
+      "filename": "16_ngon.sticker"
+    },
+    {
+      "filename": "17_co-len.sticker"
+    },
+    {
+      "filename": "18_ngai.sticker"
+    },
+    {
+      "filename": "19_bye.sticker"
+    },
+    {
+      "filename": "20_ca-phe.sticker"
+    },
+    {
+      "filename": "21_hoc.sticker"
+    },
+    {
+      "filename": "22_wow.sticker"
+    },
+    {
+      "filename": "23_li-xi.sticker"
+    },
+    {
+      "filename": "24_bay-tim.sticker"
+    }
+  ]
+}
