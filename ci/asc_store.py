@@ -65,9 +65,10 @@ ok(*call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVers
     "copyright": META["copyright"], "releaseType": "AFTER_APPROVAL"}}}), "copyright")
 
 # build mới nhất đã xử lý xong
-st, r = call("GET", f"/v1/builds?filter[app]={app_id}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")
+st, r = call("GET", f"/v1/builds?filter[app]={app_id}&filter[processingState]=VALID&limit=20")
 if r.get("data"):
-    bid = r["data"][0]["id"]; print("Build", r["data"][0]["attributes"]["version"])
+    top = max(r["data"], key=lambda b: int(b["attributes"]["version"]))  # bản số lớn nhất
+    bid = top["id"]; print("Build", top["attributes"]["version"])
     ok(*call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": bid}}), "attach build")
 
 # app info: danh mục + bản địa hoá
