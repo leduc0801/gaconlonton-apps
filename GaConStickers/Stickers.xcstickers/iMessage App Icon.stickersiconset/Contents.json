@@ -49,13 +49,6 @@
       "scale": "1x"
     },
     {
-      "size": "1024x768",
-      "idiom": "ios-marketing",
-      "filename": "icon_1024x768.png",
-      "scale": "1x",
-      "platform": "ios"
-    },
-    {
       "size": "27x20",
       "idiom": "universal",
       "filename": "icon_54x40.png",

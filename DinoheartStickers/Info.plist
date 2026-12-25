@@ -11,6 +11,9 @@
 	<key>CFBundlePackageType</key><string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>IMStickerPackPath</key><string>Sticker Pack.stickerpack</string>
+	<key>LSApplicationIsStickerProvider</key><true/>
+	<key>MSMessagesExtensionStoreIconName</key><string>iMessage App Icon</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key><string>com.apple.message-payload-provider</string>

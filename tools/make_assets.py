@@ -40,7 +40,6 @@ ICON_SLOTS = [  # (size pt, idiom, scale, platform, px w, px h)
     ("67x50", "ipad", "2x", None, 134, 100),
     ("74x55", "ipad", "2x", None, 148, 110),
     ("1024x1024", "ios-marketing", "1x", None, 1024, 1024),
-    ("1024x768", "ios-marketing", "1x", "ios", 1024, 768),
     ("27x20", "universal", "2x", "ios", 54, 40),
     ("27x20", "universal", "3x", "ios", 81, 60),
     ("32x24", "universal", "2x", "ios", 64, 48),
@@ -111,7 +110,9 @@ def build(app):
         if not os.path.exists(os.path.join(ic, fn)):
             icon_master(app, w, h).save(os.path.join(ic, fn))  # RGB, không alpha
         e = {"size": size, "idiom": idiom, "filename": fn, "scale": scale}
-        if idiom == "universal" or size == "1024x768":  # ios-marketing 1024x1024 KHÔNG có platform
+        # ios-marketing 1024x1024 KHÔNG có platform; không dùng ô 1024x768 vì actool chỉ lấy 1 ảnh marketing
+        # (khi có 1024x768 thì mất ảnh 1024x1024 mà App Store Connect bắt buộc). Khoá MSMessagesExtensionStoreIconName ghi tay trong Info.plist.
+        if idiom == "universal":
             e["platform"] = "ios"
         images.append(e)
     wjson(os.path.join(ic, "Contents.json"), {"images": images, "info": INFO})
