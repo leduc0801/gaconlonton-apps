@@ -51,9 +51,9 @@
     },
     {
       "size": "1024x1024",
-      "idiom": "universal",
+      "idiom": "ios-marketing",
       "filename": "icon_1024x1024.png",
-      "platform": "ios"
+      "scale": "1x"
     },
     {
       "size": "27x20",

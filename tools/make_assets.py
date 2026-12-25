@@ -40,7 +40,7 @@ ICON_SLOTS = [  # (size pt, idiom, scale, platform, px w, px h)
     ("67x50", "ipad", "2x", None, 134, 100),
     ("74x55", "ipad", "2x", None, 148, 110),
     ("1024x768", "ios-marketing", "1x", "ios", 1024, 768),
-    ("1024x1024", "universal", None, "ios", 1024, 1024),   # ô "iOS 1024pt" (app chứa dùng làm icon App Store)
+    ("1024x1024", "ios-marketing", "1x", None, 1024, 1024),  # ô "iOS 1024pt": KHÔNG platform; app chứa (host-app) biên dịch thành icon App Store
     ("27x20", "universal", "2x", "ios", 54, 40),
     ("27x20", "universal", "3x", "ios", 81, 60),
     ("32x24", "universal", "2x", "ios", 64, 48),
