@@ -106,7 +106,8 @@ for loc, m in META["locales"].items():
     ok(st, rr, f"version {loc}")
 
 # ảnh chụp màn hình iMessage (thay bộ cũ)
-SETS = {"IMESSAGE_APP_IPHONE_67": "iphone", "IMESSAGE_APP_IPAD_PRO_3GEN_129": "ipad"}
+SETS = {"IMESSAGE_APP_IPHONE_67": "iphone", "IMESSAGE_APP_IPAD_PRO_3GEN_129": "ipad",
+        "APP_IPHONE_67": "iphone", "APP_IPAD_PRO_3GEN_129": "ipad"}  # Apple đòi cả bộ ảnh thường khi nộp
 for loc, lid in vlocs.items():
     st, r = call("GET", f"/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets")
     sets = {s_["attributes"]["screenshotDisplayType"]: s_["id"] for s_ in r.get("data", [])}
