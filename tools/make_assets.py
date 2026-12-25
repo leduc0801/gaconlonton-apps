@@ -44,7 +44,6 @@ ICON_SLOTS = [  # (size pt, idiom, scale, platform, px w, px h)
     ("27x20", "universal", "3x", "ios", 81, 60),
     ("32x24", "universal", "2x", "ios", 64, 48),
     ("32x24", "universal", "3x", "ios", 96, 72),
-    ("1024x768", "ios-marketing", "1x", "ios", 1024, 768),
 ]
 
 
@@ -111,17 +110,10 @@ def build(app):
         if not os.path.exists(os.path.join(ic, fn)):
             icon_master(app, w, h).save(os.path.join(ic, fn))  # RGB, không alpha
         e = {"size": size, "idiom": idiom, "filename": fn, "scale": scale}
-        if idiom in ("universal", "ios-marketing"):
+        if idiom == "universal":  # ios-marketing 1024x1024 KHÔNG có platform, nếu có actool bỏ qua
             e["platform"] = "ios"
         images.append(e)
     wjson(os.path.join(ic, "Contents.json"), {"images": images, "info": INFO})
-    # danh mục ảnh cho app chứa: AppIcon 1024 (App Store Connect đòi "large app icon" với app chỉ có iMessage)
-    main = os.path.join(ROOT, {"gacon": "GaConApp", "dino": "DinoheartApp"}[app], "Assets.xcassets")
-    shutil.rmtree(main, ignore_errors=True)
-    ai = os.path.join(main, "AppIcon.appiconset"); os.makedirs(ai)
-    wjson(os.path.join(main, "Contents.json"), {"info": INFO})
-    shutil.copy(os.path.join(ic, "icon_1024x1024.png"), os.path.join(ai, "icon_1024.png"))
-    wjson(os.path.join(ai, "Contents.json"), {"images": [{"filename": "icon_1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}], "info": INFO})
     print(app, len(stickers), "stickers")
 
 
