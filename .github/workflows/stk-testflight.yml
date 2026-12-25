@@ -64,6 +64,13 @@ jobs:
             CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
           find build/$SCHEME.xcarchive/Products -maxdepth 4 | head -40
           plutil -p build/$SCHEME.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist || true
+      - name: Ký tạm (ad-hoc) với đúng định danh, để bước export ký lại giữ đúng Bundle ID
+        run: |
+          APP=$(ls -d build/$SCHEME.xcarchive/Products/Applications/*.app)
+          codesign -f -s - --identifier "$BUNDLE_ID.stickers" "$APP"/PlugIns/*.appex
+          codesign -f -s - --identifier "$BUNDLE_ID" "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Identifier|Format"
+          codesign -dv "$APP"/PlugIns/*.appex 2>&1 | grep -E "Identifier|Format"
       - name: Export + upload lên App Store Connect
         if: github.ref == 'refs/heads/stk/testflight' && steps.asc.outputs.rc == '0'
         run: |

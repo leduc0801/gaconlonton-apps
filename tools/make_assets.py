@@ -111,8 +111,7 @@ def build(app):
         if not os.path.exists(os.path.join(ic, fn)):
             icon_master(app, w, h).save(os.path.join(ic, fn))  # RGB, không alpha
         e = {"size": size, "idiom": idiom, "filename": fn, "scale": scale}
-        if plat:
-            e["platform"] = plat
+        e["platform"] = "ios"
         images.append(e)
     wjson(os.path.join(ic, "Contents.json"), {"images": images, "info": INFO})
     print(app, len(stickers), "stickers")
