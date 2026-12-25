@@ -67,7 +67,8 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" thuchi/shots
       - name: Lỗi build (rút gọn)
         if: failure()
-        run: grep -E "error:|warning: unre" sim.log | head -60 || true
+        run: |
+          grep -E "error:" sim.log | head -60 || true
       - name: Lưu log khi lỗi
         if: failure()
         uses: actions/upload-artifact@v4
