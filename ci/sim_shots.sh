@@ -9,7 +9,7 @@ xcrun simctl install "$DEV" "$APP"
 mkdir -p shots
 shot(){ # tên, tab, scope, extra
   xcrun simctl terminate "$DEV" com.leduc.lichgon 2>/dev/null
-  SIMCTL_CHILD_LICH_DEMO=1 SIMCTL_CHILD_LICH_TAB="$2" SIMCTL_CHILD_LICH_SCOPE="${3:-0}" SIMCTL_CHILD_LICH_SHEET="${4:-}" xcrun simctl launch "$DEV" com.leduc.lichgon >/dev/null
+  SIMCTL_CHILD_LICH_DEMO=1 SIMCTL_CHILD_LICH_TAB="$2" SIMCTL_CHILD_LICH_SCOPE="${3:-0}" SIMCTL_CHILD_LICH_SHEET="${4:-}" SIMCTL_CHILD_LICH_ONBOARD="${5:-0}" xcrun simctl launch "$DEV" com.leduc.lichgon >/dev/null
   sleep 6; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
 shot 1_hom_nay 0
 shot 2_lich_thang 1
@@ -20,4 +20,9 @@ shot 6_ngay_gio 3
 shot 7_cai_dat 4
 shot 8_chon_ngay 1 0 goodDays
 shot 9_doi_ngay 1 0 convert
+shot 0_chao 0 0 "" 1
+xcrun simctl ui "$DEV" appearance dark
+shot d1_hom_nay_toi 0
+shot d2_lich_toi 1
+xcrun simctl ui "$DEV" appearance light
 ls -la shots

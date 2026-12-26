@@ -180,7 +180,7 @@ final class Store: ObservableObject {
             Anniversary(name: "mẹ", relation: "Mẹ", kind: .sinhNhat, lunarDay: 8, lunarMonth: 3, year: 1965),
             Anniversary(name: "Lễ chùa đầu năm", kind: .khac, lunarDay: 15, lunarMonth: 1)
         ]
-        d.settings.onboarded = true
+        d.settings.onboarded = ProcessInfo.processInfo.environment["LICH_ONBOARD"] != "1"
         return d
     }
 }

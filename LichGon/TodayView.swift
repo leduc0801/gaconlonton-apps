@@ -96,6 +96,7 @@ struct TodayView: View {
             }
             if let p = store.profile {
                 let secs = Insights.build(profile: p, date: now, scope: .day, systems: store.data.settings.systems)
+                ScoreBadge(score: Insights.score(secs))
                 ForEach(secs) { s in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: s.system.icon).foregroundStyle(Theme.gold).frame(width: 22)

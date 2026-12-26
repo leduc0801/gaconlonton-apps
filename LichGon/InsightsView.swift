@@ -18,7 +18,9 @@ struct InsightsView: View {
                     dateBar
                     if let p = store.profile {
                         profileChip(p)
-                        ForEach(Insights.build(profile: p, date: date, scope: scope, systems: store.data.settings.systems)) { s in
+                        let secs = Insights.build(profile: p, date: date, scope: scope, systems: store.data.settings.systems)
+                        Card { ScoreBadge(score: Insights.score(secs), noun: scope.label) }
+                        ForEach(secs) { s in
                             sectionCard(s)
                         }
                         Text("Nội dung tổng hợp theo các phương pháp truyền thống và phổ biến, chỉ mang tính tham khảo, không thay cho lời khuyên chuyên môn.")

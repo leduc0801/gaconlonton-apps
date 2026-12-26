@@ -173,6 +173,24 @@ struct LunarInfoCard: View {
     }
 }
 
+struct ScoreBadge: View {
+    let score: DayScore
+    var noun = "Ngày"
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 2) {
+                ForEach(0..<5, id: \.self) { i in
+                    Image(systemName: i < score.stars ? "star.fill" : "star").font(.caption)
+                }
+            }
+            .foregroundStyle(Theme.gold)
+            Text(score.label(noun)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.tone(score.tone))
+            Spacer(minLength: 0)
+            Text("\(score.good) thuận · \(score.careful) lưu ý").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
 struct EventRow: View {
     let e: CalEvent
     var body: some View {

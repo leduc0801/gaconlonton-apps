@@ -63,6 +63,8 @@ struct AnniversaryListView: View {
 
 struct AnniversaryForm: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject var cal: CalendarService
+    @State private var addedMsg: String?
     @Environment(\.dismiss) var dismiss
     @State var item: Anniversary
     let isNew: Bool
@@ -108,6 +110,17 @@ struct AnniversaryForm: View {
                 Section {
                     Toggle("Nhắc nhở", isOn: $item.enabled)
                     TextField("Ghi chú (mâm cỗ, ai lo việc...)", text: $item.note, axis: .vertical)
+                }
+                if cal.granted && !cal.demo && !item.name.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Section {
+                        Button("Ghi 5 năm tới vào lịch iPhone") {
+                            let n = cal.addToCalendar(item)
+                            addedMsg = n > 0 ? "Đã thêm \(n) ngày vào lịch \(cal.defaultCalendarName)." : "Các ngày này đã có trong lịch \(cal.defaultCalendarName)."
+                        }
+                        if let m = addedMsg { Text(m).font(.footnote).foregroundStyle(.secondary) }
+                    } footer: {
+                        Text("Ghi vào lịch mặc định (có thể là Google hoặc iCloud) để cả nhà cùng xem nếu lịch được chia sẻ.")
+                    }
                 }
                 if !isNew {
                     Section {

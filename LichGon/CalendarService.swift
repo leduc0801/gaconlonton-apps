@@ -69,6 +69,33 @@ final class CalendarService: ObservableObject {
         return events(from: s, to: Lunar.vnCalendar.date(byAdding: .day, value: 1, to: s)!, hidden: hidden)
     }
 
+    /// Ghi các lần tới của một ngày âm vào lịch mặc định (bỏ qua ngày đã có sự kiện trùng tên).
+    func addToCalendar(_ a: Anniversary, years: Int = 5) -> Int {
+        guard granted, !demo, let calendar = store.defaultCalendarForNewEvents else { return 0 }
+        let c = Lunar.vnCalendar
+        var from = Date()
+        var added = 0
+        for _ in 0..<years {
+            guard let day = a.next(from: from) else { break }
+            from = c.date(byAdding: .day, value: 1, to: day)!
+            let pred = store.predicateForEvents(withStart: day, end: from, calendars: [calendar])
+            if store.events(matching: pred).contains(where: { $0.title == a.title }) { continue }
+            let e = EKEvent(eventStore: store)
+            e.title = a.title
+            e.isAllDay = true
+            e.startDate = day
+            e.endDate = day
+            e.notes = "\(a.lunarText)\(a.note.isEmpty ? "" : "\n" + a.note)\nTạo từ Lịch Gọn"
+            e.calendar = calendar
+            e.addAlarm(EKAlarm(relativeOffset: -16 * 3600))
+            if (try? store.save(e, span: .thisEvent, commit: false)) != nil { added += 1 }
+        }
+        try? store.commit()
+        return added
+    }
+
+    var defaultCalendarName: String { store.defaultCalendarForNewEvents?.title ?? "lịch mặc định" }
+
     /// Các ngày (startOfDay) có sự kiện trong khoảng.
     func busyDays(from start: Date, to end: Date, hidden: [String]) -> Set<Date> {
         var set = Set<Date>()

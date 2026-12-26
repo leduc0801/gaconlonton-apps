@@ -4,6 +4,8 @@ struct InsightLine: Identifiable {
     let id = UUID()
     let text: String
     let tone: Tone
+    /// dòng có tính vào điểm tổng quan
+    var scored = false
 }
 
 struct InsightSection: Identifiable {
@@ -103,7 +105,23 @@ enum Numerology {
     }
 }
 
+struct DayScore {
+    let good: Int
+    let careful: Int
+    func label(_ noun: String) -> String {
+        let d = good - careful
+        return d >= 3 ? "\(noun) tốt cho bạn" : d >= 1 ? "\(noun) khá thuận" : d == 0 ? "\(noun) bình thường" : "\(noun) nên thận trọng"
+    }
+    var stars: Int { max(1, min(5, 3 + good - careful)) }
+    var tone: Tone { good > careful ? .good : good < careful ? .careful : .neutral }
+}
+
 enum Insights {
+    static func score(_ secs: [InsightSection]) -> DayScore {
+        let all = secs.flatMap { $0.lines }.filter { $0.scored }
+        return DayScore(good: all.filter { $0.tone == .good }.count, careful: all.filter { $0.tone == .careful }.count)
+    }
+
     static func napAmHanh(_ s: String) -> Int {
         let last = s.split(separator: " ").last.map(String.init) ?? ""
         return ["Kim": 0, "Mộc": 1, "Thủy": 2, "Hỏa": 3, "Thổ": 4][last] ?? 4
@@ -184,8 +202,9 @@ enum Insights {
             let t = Lunar.trucIndex(dn)
             headline = "Ngày \(Lunar.name(cc)) · \(hd.good ? "Hoàng đạo" : "Hắc đạo") (\(hd.name))"
             let rel = Texts.dayRelText(Texts.chiRel(cc.chi, tuoi.chi), tuoi: tuoiName)
-            lines.append(.init(text: rel.0, tone: rel.1))
-            lines.append(.init(text: "Trực \(Texts.trucTot[t])", tone: Texts.trucGood.contains(t) ? .good : ([6, 7, 11].contains(t) ? .careful : .neutral)))
+            lines.append(.init(text: rel.0, tone: rel.1, scored: true))
+            lines.append(.init(text: hd.good ? "Ngày hoàng đạo (\(hd.name)): thuận cho việc quan trọng." : "Ngày hắc đạo (\(hd.name)): việc lớn nên chọn giờ hoàng đạo.", tone: hd.good ? .good : .careful, scored: true))
+            lines.append(.init(text: "Trực \(Texts.trucTot[t])", tone: Texts.trucGood.contains(t) ? .good : ([6, 7, 11].contains(t) ? .careful : .neutral), scored: true))
             let gio = Lunar.gioHoangDao(dayChi: cc.chi).map { "\(Lunar.chi[$0]) (\(Lunar.gioRange($0)))" }.joined(separator: ", ")
             lines.append(.init(text: "Giờ hoàng đạo: \(gio).", tone: .neutral))
             lines.append(.init(text: "Ngày này xung với tuổi \(Lunar.chi[(cc.chi + 6) % 12]).", tone: .neutral))
@@ -195,9 +214,9 @@ enum Insights {
             let mcc = Lunar.monthCanChi(month: l.month, year: l.year)
             headline = "\(l.monthName) âm lịch (\(Lunar.name(mcc)))"
             let rel = Texts.monthRelText(Texts.chiRel(mcc.chi, tuoi.chi))
-            lines.append(.init(text: rel.0, tone: rel.1))
+            lines.append(.init(text: rel.0, tone: rel.1, scored: true))
             let h = hanhRelText(period: "tháng", of: napAmHanh(Lunar.napAm(can: mcc.can, chi: mcc.chi)), menh: menhH)
-            lines.append(.init(text: h.0, tone: h.1))
+            lines.append(.init(text: h.0, tone: h.1, scored: true))
             let gd = goodDays(in: date, tuoiChi: tuoi.chi)
             if !gd.isEmpty {
                 lines.append(.init(text: "Ngày tốt trong tháng hợp tuổi bạn: \(gd.map(dm).joined(separator: ", ")).", tone: .good))
@@ -208,13 +227,13 @@ enum Insights {
             let tuoiMu = y - p.lunarBirth.year + 1
             headline = "Năm \(Lunar.name(ycc)) · tuổi \(tuoiName), \(tuoiMu) tuổi mụ"
             let rel = Texts.yearRelText(Texts.chiRel(ycc.chi, tuoi.chi))
-            lines.append(.init(text: rel.0, tone: rel.1))
+            lines.append(.init(text: rel.0, tone: rel.1, scored: true))
             lines.append(.init(text: "Mệnh \(menh) (\(Lunar.hanh[menhH])).", tone: .neutral))
             let h = hanhRelText(period: "năm", of: napAmHanh(Lunar.napAm(can: ycc.can, chi: ycc.chi)), menh: menhH)
-            lines.append(.init(text: h.0, tone: h.1))
+            lines.append(.init(text: h.0, tone: h.1, scored: true))
             if p.gender > 0 && tuoiMu > 0 {
                 let sao = (p.gender == 1 ? Texts.saoNam : Texts.saoNu)[tuoiMu % 9]
-                if let t = Texts.saoText[sao] { lines.append(.init(text: "Sao chiếu mệnh \(sao): \(t.0)", tone: t.1)) }
+                if let t = Texts.saoText[sao] { lines.append(.init(text: "Sao chiếu mệnh \(sao): \(t.0)", tone: t.1, scored: true)) }
             }
         }
         return InsightSection(system: .tuVi, headline: headline, lines: lines)
@@ -237,11 +256,11 @@ enum Insights {
         }
         let tt = Texts.thapThan(dm: dm, other: Lunar.hanhOfCan(target.can))
         let headline = "Nhật chủ \(Lunar.can[c.day.can]) \(Lunar.hanh[dm]) gặp \(label) \(Lunar.name(target)): \(tt.name)"
-        lines.append(.init(text: "\(label.capitalized) \(Lunar.name(target)) mang khí \(tt.name): \(tt.text)", tone: tt.tone))
+        lines.append(.init(text: "\(label.capitalized) \(Lunar.name(target)) mang khí \(tt.name): \(tt.text)", tone: tt.tone, scored: true))
         let rel = Texts.chiRel(target.chi, c.day.chi)
         switch rel {
-        case .xung: lines.append(.init(text: "Chi \(label) xung chi ngày sinh: dễ thay đổi kế hoạch, nên dự phòng thời gian.", tone: .careful))
-        case .tamHop, .lucHop: lines.append(.init(text: "Chi \(label) hợp chi ngày sinh: quan hệ thuận, dễ gặp người hợp ý.", tone: .good))
+        case .xung: lines.append(.init(text: "Chi \(label) xung chi ngày sinh: dễ thay đổi kế hoạch, nên dự phòng thời gian.", tone: .careful, scored: true))
+        case .tamHop, .lucHop: lines.append(.init(text: "Chi \(label) hợp chi ngày sinh: quan hệ thuận, dễ gặp người hợp ý.", tone: .good, scored: true))
         default: break
         }
         let counts = c.counts
@@ -266,9 +285,9 @@ enum Insights {
         let headline: String
         func harmonyLine(_ other: Int, _ what: String) {
             switch Texts.elementHarmony(Astro.element(other), el) {
-            case 2: lines.append(.init(text: "\(what) ở \(Astro.signs[other]), cùng nguyên tố \(Astro.elements[el]): bạn dễ thể hiện đúng con người mình.", tone: .good))
-            case 1: lines.append(.init(text: "\(what) ở \(Astro.signs[other]) (\(Astro.elements[Astro.element(other)])), hợp với \(Astro.elements[el]): thuận cho giao tiếp và hợp tác.", tone: .good))
-            default: lines.append(.init(text: "\(what) ở \(Astro.signs[other]) (\(Astro.elements[Astro.element(other)])), khác nhịp với \(Astro.elements[el]): nên mềm mỏng, đừng vội phản ứng.", tone: .neutral))
+            case 2: lines.append(.init(text: "\(what) ở \(Astro.signs[other]), cùng nguyên tố \(Astro.elements[el]): bạn dễ thể hiện đúng con người mình.", tone: .good, scored: true))
+            case 1: lines.append(.init(text: "\(what) ở \(Astro.signs[other]) (\(Astro.elements[Astro.element(other)])), hợp với \(Astro.elements[el]): thuận cho giao tiếp và hợp tác.", tone: .good, scored: true))
+            default: lines.append(.init(text: "\(what) ở \(Astro.signs[other]) (\(Astro.elements[Astro.element(other)])), khác nhịp với \(Astro.elements[el]): nên mềm mỏng, đừng vội phản ứng.", tone: .neutral, scored: true))
             }
         }
         switch scope {
