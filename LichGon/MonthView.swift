@@ -150,7 +150,7 @@ struct MonthView: View {
         let evs = cal.events(on: selected, hidden: store.data.settings.hiddenCalendars)
         let anns = store.anniversaries(on: selected)
         return VStack(spacing: 14) {
-            LunarInfoCard(date: selected)
+            LunarInfoCard(date: selected, compact: true)
             Card {
                 HStack {
                     Label("Sự kiện", systemImage: "calendar").font(.headline)
@@ -179,10 +179,10 @@ struct MonthView: View {
 struct ConverterView: View {
     @Environment(\.dismiss) var dismiss
     @State private var solar = Date()
-    @State private var lDay = 1
-    @State private var lMonth = 1
+    @State private var lDay = Lunar.lunar(Date()).day
+    @State private var lMonth = Lunar.lunar(Date()).month
     @State private var lYear = Lunar.lunar(Date()).year
-    @State private var lLeap = false
+    @State private var lLeap = Lunar.lunar(Date()).leap
 
     var body: some View {
         NavigationStack {

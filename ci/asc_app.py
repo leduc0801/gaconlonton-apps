@@ -20,16 +20,18 @@ def call(method, path, body=None):
     except urllib.error.HTTPError as e:
         return e.code, {"body": e.read().decode()[:500]}
 
-st, r = call("GET", f"/v1/bundleIds?filter[identifier]={BID}")
-ids = [b for b in r.get("data", []) if b["attributes"]["identifier"] == BID]
-if ids:
-    print(f"Bundle ID {BID} đã có (id {ids[0]['id']})")
-else:
-    st, r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {
-        "identifier": BID, "name": os.environ.get("APP_NAME", "App"), "platform": "IOS"}}})
-    print(f"Tạo Bundle ID {BID}: HTTP {st} {json.dumps(r)[:300]}")
-    if st >= 300:
-        sys.exit(1)
+EXTRA = [x for x in os.environ.get("EXTRA_BUNDLES", "").split() if x]
+for ident, nm in [(BID, os.environ.get("APP_NAME", "App"))] + [(BID + "." + x, os.environ.get("APP_NAME", "App") + " " + x) for x in EXTRA]:
+    st, r = call("GET", f"/v1/bundleIds?filter[identifier]={ident}")
+    ids = [b for b in r.get("data", []) if b["attributes"]["identifier"] == ident]
+    if ids:
+        print(f"Bundle ID {ident} đã có (id {ids[0]['id']})")
+    else:
+        st, r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {
+            "identifier": ident, "name": nm, "platform": "IOS"}}})
+        print(f"Tạo Bundle ID {ident}: HTTP {st} {json.dumps(r)[:300]}")
+        if st >= 300:
+            sys.exit(1)
 
 wait = int(os.environ.get("WAIT_MINUTES", "0"))
 deadline = time.time() + wait * 60

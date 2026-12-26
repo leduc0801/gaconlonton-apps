@@ -16,6 +16,7 @@ concurrency:
 env:
   BUNDLE_ID: com.leduc.lichgon
   APP_NAME: Lich Gon
+  EXTRA_BUNDLES: widget
 
 jobs:
   asc:
@@ -45,6 +46,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Kiểm thử âm lịch và nội dung lưu ý (macOS)
         run: |
+          set -o pipefail
           swiftc -O -o lunartest LichGon/Lunar.swift LichGon/Astro.swift LichGon/Texts.swift LichGon/Insights.swift LichGon/Store.swift tests/main.swift
           ./lunartest | tee test.log
       - name: Tạo Xcode project (XcodeGen)
@@ -104,6 +106,12 @@ jobs:
             -archivePath build/LichGon.xcarchive \
             CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Ký tạm (ad-hoc) với đúng định danh, để bước export ký lại giữ đúng Bundle ID
+        run: |
+          APP=$(ls -d build/LichGon.xcarchive/Products/Applications/*.app)
+          ls "$APP"/PlugIns
+          codesign -f -s - --identifier "$BUNDLE_ID.widget" "$APP"/PlugIns/*.appex
+          codesign -f -s - --identifier "$BUNDLE_ID" "$APP"
       - name: Export + upload lên App Store Connect
         run: |
           set -o pipefail

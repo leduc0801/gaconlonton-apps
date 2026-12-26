@@ -231,7 +231,7 @@ enum Lunar {
 
     /// Tiết khí của ngày (0 = Xuân phân).
     static func tietKhiIndex(_ dn: Int) -> Int {
-        Int(sunLongitudeRad(Double(dn) - 0.5 - tz / 24) / Double.pi * 12)
+        Int(sunLongitudeRad(Double(dn) + 0.5 - tz / 24) / Double.pi * 12) % 24
     }
 
     /// Chi của tháng theo tiết khí (Lập xuân bắt đầu tháng Dần).

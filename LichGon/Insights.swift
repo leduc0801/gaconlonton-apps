@@ -11,6 +11,9 @@ struct InsightSection: Identifiable {
     let system: InsightSystem
     let headline: String
     let lines: [InsightLine]
+    /// Dòng tóm tắt cho màn Hôm nay
+    var summaryIndex: Int = 0
+    var summary: String { lines.indices.contains(summaryIndex) ? lines[summaryIndex].text : headline }
 }
 
 enum Scope: Int, CaseIterable, Identifiable {
@@ -122,6 +125,14 @@ enum Insights {
         return (s, e)
     }
 
+    /// Ngày 15 của tháng dương chứa `date`.
+    static func mid(_ date: Date) -> Date {
+        let cal = Lunar.vnCalendar
+        var c = cal.dateComponents([.year, .month], from: date)
+        c.day = 15; c.hour = 12
+        return cal.date(from: c) ?? date
+    }
+
     static func dm(_ d: Date) -> String {
         let c = Lunar.vnCalendar.dateComponents([.day, .month], from: d)
         return "\(c.day!)/\(c.month!)"
@@ -179,7 +190,7 @@ enum Insights {
             lines.append(.init(text: "Giờ hoàng đạo: \(gio).", tone: .neutral))
             lines.append(.init(text: "Ngày này xung với tuổi \(Lunar.chi[(cc.chi + 6) % 12]).", tone: .neutral))
         case .month:
-            let ref = Lunar.vnCalendar.date(bySetting: .day, value: 15, of: date) ?? date
+            let ref = Insights.mid(date)
             let l = Lunar.lunar(ref)
             let mcc = Lunar.monthCanChi(month: l.month, year: l.year)
             headline = "\(l.monthName) âm lịch (\(Lunar.name(mcc)))"
@@ -213,7 +224,7 @@ enum Insights {
     static func batTu(_ p: Profile, _ date: Date, _ scope: Scope) -> InsightSection {
         let c = BaZi.chart(p)
         let dm = c.dayMaster
-        let pil = BaZi.pillars(at: scope == .month ? (Lunar.vnCalendar.date(bySetting: .day, value: 15, of: date) ?? date) : date)
+        let pil = BaZi.pillars(at: scope == .month ? (Insights.mid(date)) : date)
         var lines: [InsightLine] = [.init(text: "Tứ trụ: \(c.text)\(p.hasTime ? "" : " (chưa có giờ sinh)").", tone: .neutral)]
         let target: (can: Int, chi: Int)
         let label: String
@@ -244,7 +255,7 @@ enum Insights {
             let support = [0: 4, 1: 2, 2: 0, 3: 1, 4: 3][dm]! // hành sinh nhật chủ
             lines.append(.init(text: "Màu hỗ trợ bản mệnh: \(Texts.mauHanh[support]) (\(Lunar.hanh[support])) hoặc \(Texts.mauHanh[dm]).", tone: .neutral))
         }
-        return InsightSection(system: .batTu, headline: headline, lines: lines)
+        return InsightSection(system: .batTu, headline: headline, lines: lines, summaryIndex: 1)
     }
 
     // MARK: Cung hoàng đạo
@@ -268,7 +279,7 @@ enum Insights {
             harmonyLine(m, "Hôm nay Mặt Trăng")
             lines.append(.init(text: Texts.signTraits[s], tone: .neutral))
         case .month:
-            let ref = Lunar.vnCalendar.date(bySetting: .day, value: 15, of: date) ?? date
+            let ref = Insights.mid(date)
             let t = Astro.sign(ofLongitude: Astro.sunLongitude(ref))
             headline = "\(Astro.signs[s]) \(Astro.signSymbols[s]) · mùa \(Astro.signs[t])"
             if t == s {
@@ -329,7 +340,7 @@ enum Insights {
             lines.append(.init(text: Texts.phaseTip(a), tone: .neutral))
             lines.append(.init(text: "Mặt Trăng ở \(Astro.signs[m]), nhà \(house) tính từ cung \(Astro.signs[s]): để ý chuyện \(Texts.houses[house - 1]).", tone: .good))
         case .month:
-            let ref = cal.date(bySetting: .day, value: 15, of: date) ?? date
+            let ref = Insights.mid(date)
             let t = Astro.sign(ofLongitude: Astro.sunLongitude(ref))
             let house = (t - s + 12) % 12 + 1
             headline = "Mặt Trời ở nhà \(house) của bạn"

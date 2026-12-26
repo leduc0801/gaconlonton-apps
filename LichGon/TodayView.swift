@@ -101,7 +101,7 @@ struct TodayView: View {
                         Image(systemName: s.system.icon).foregroundStyle(Theme.gold).frame(width: 22)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.system.title).font(.caption).foregroundStyle(.secondary)
-                            Text(s.lines.first?.text ?? s.headline).font(.subheadline)
+                            Text(s.summary).font(.subheadline)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

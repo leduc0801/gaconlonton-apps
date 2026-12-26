@@ -98,6 +98,7 @@ enum Fmt {
 /// Thông tin âm lịch của một ngày.
 struct LunarInfoCard: View {
     let date: Date
+    var compact = false
     var body: some View {
         let dn = Lunar.jd(date)
         let l = Lunar.lunar(dayNumber: dn)
@@ -105,7 +106,15 @@ struct LunarInfoCard: View {
         let hd = Lunar.hoangDao(lunarMonth: l.month, dayChi: cc.chi)
         let mcc = Lunar.monthCanChi(month: l.month, year: l.year)
         let day = Lunar.vnCalendar.component(.day, from: date)
+        let t = Lunar.trucIndex(dn)
+        let trucParts = Texts.trucTot[t].split(separator: ":", maxSplits: 1).last.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
         Card {
+            if compact {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Fmt.full(date)).font(.headline)
+                    Text("Âm lịch: \(l.day) \(l.monthName.lowercased()) năm \(l.yearName)").font(.subheadline).foregroundStyle(.secondary)
+                }
+            } else {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Fmt.weekday(date)).font(.headline).foregroundStyle(.secondary)
@@ -120,6 +129,7 @@ struct LunarInfoCard: View {
                     Text("Năm \(l.yearName)").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
+            }
             Divider()
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                 GridRow {
@@ -133,8 +143,12 @@ struct LunarInfoCard: View {
                             .padding(.horizontal, 8).padding(.vertical, 2)
                             .background((hd.good ? Theme.good : Color.gray).opacity(0.15), in: Capsule())
                             .foregroundStyle(hd.good ? Theme.good : .secondary)
-                        Text("\(hd.name) · Trực \(Lunar.truc[Lunar.trucIndex(dn)])").foregroundStyle(.secondary)
+                        Text("\(hd.name) · Trực \(Lunar.truc[t])").foregroundStyle(.secondary)
                     }
+                }
+                GridRow(alignment: .top) {
+                    Text("Việc").foregroundStyle(.secondary)
+                    Text(trucParts.prefix(1).uppercased() + trucParts.dropFirst()).fixedSize(horizontal: false, vertical: true)
                 }
                 GridRow {
                     Text("Tiết").foregroundStyle(.secondary)

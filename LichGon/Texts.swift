@@ -22,7 +22,7 @@ enum Texts {
     // MARK: Quan hệ địa chi với tuổi
     enum ChiRel { case trung, tamHop, lucHop, xung, hai, hinh, binh }
     static func chiRel(_ a: Int, _ b: Int) -> ChiRel {
-        if a == b { return [4, 6, 9, 11].contains(a) ? .hinh : .trung }
+        if a == b { return .trung }
         if (a - b + 12) % 12 == 6 { return .xung }
         if (a % 4) == (b % 4) { return .tamHop }
         if (a + b) % 12 == 1 { return .lucHop }

@@ -70,7 +70,7 @@ struct InsightsView: View {
             let l = Lunar.lunar(date)
             return "\(l.day) \(l.monthName.lowercased()) năm \(l.yearName)"
         case .month:
-            let l = Lunar.lunar(c.date(bySetting: .day, value: 15, of: date) ?? date)
+            let l = Lunar.lunar(Insights.mid(date))
             return "Khoảng \(l.monthName.lowercased()) âm lịch"
         case .year:
             return "Năm \(Lunar.name(Lunar.yearCanChi(c.component(.year, from: date)))) (từ Tết âm lịch)"
@@ -137,7 +137,9 @@ struct GoodDaysView: View {
     ]
 
     var results: [Date] {
-        let (s, e) = Insights.monthRange(month)
+        let (ms, _) = Insights.monthRange(month)
+        let s = max(ms, c.startOfDay(for: Date()))
+        let e = c.date(byAdding: .day, value: -1, to: c.date(byAdding: .month, value: 2, to: ms)!)!
         let tuoi = store.profile?.yearCanChi.chi
         let okTruc = Self.tasks[task].1
         var r: [Date] = []
@@ -169,7 +171,7 @@ struct GoodDaysView: View {
                             .buttonStyle(.borderless)
                         Spacer()
                         let comps = c.dateComponents([.month, .year], from: month)
-                        Text("Tháng \(comps.month!), \(comps.year!)").font(.headline)
+                        Text("Tháng \(comps.month!)/\(String(comps.year!)) và tháng sau").font(.headline)
                         Spacer()
                         Button { month = c.date(byAdding: .month, value: 1, to: month)! } label: { Image(systemName: "chevron.right") }
                             .buttonStyle(.borderless)
@@ -183,7 +185,7 @@ struct GoodDaysView: View {
                 Section("Ngày phù hợp") {
                     let r = results
                     if r.isEmpty {
-                        Text("Tháng này không còn ngày phù hợp. Thử tháng sau.").foregroundStyle(.secondary)
+                        Text("Không có ngày phù hợp trong hai tháng này. Thử tháng khác.").foregroundStyle(.secondary)
                     }
                     ForEach(r, id: \.self) { d in
                         let dn = Lunar.jd(d)
