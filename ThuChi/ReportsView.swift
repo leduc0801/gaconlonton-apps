@@ -7,24 +7,22 @@ struct ReportsView: View {
     @State private var year = Date()
     @State private var mode = Int(ProcessInfo.processInfo.environment["THUCHI_REPORT"] ?? "0") ?? 0
     @State private var catKind: Kind = .chi
-    @State private var catByYear = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     Picker("Báo cáo", selection: $mode) {
-                        Text("Tháng").tag(0); Text("Năm").tag(1); Text("Danh mục").tag(2); Text("Xu hướng").tag(3)
+                        Text("Tháng").tag(0); Text("Năm").tag(1); Text("Danh mục").tag(2)
                     }
                     .pickerStyle(.segmented)
-                    if mode == 0 || (mode == 2 && !catByYear) { MonthSwitcher(month: $month) }
-                    if mode == 1 || (mode == 2 && catByYear) { YearSwitcher(year: $year) }
+                    if mode == 0 || mode == 2 { MonthSwitcher(month: $month) }
+                    if mode == 1 { YearSwitcher(year: $year) }
                 }
                 switch mode {
                 case 0: monthReport
                 case 1: yearReport
-                case 2: categoryReport
-                default: trendReport
+                default: categoryReport
                 }
             }
             .navigationTitle("Báo cáo")
@@ -120,6 +118,11 @@ struct ReportsView: View {
             }
         }
         topSpend(list)
+        if yearly.count > 1 {
+            Section("Các năm") {
+                ForEach(yearly, id: \.0) { y in tripleRow("Năm \(y.0)", y.1, y.2) }
+            }
+        }
     }
 
     private func barChart(_ t: [MonthPoint]) -> some View {
@@ -156,14 +159,11 @@ struct ReportsView: View {
 
     @ViewBuilder private var categoryReport: some View {
         let cal = Calendar.current
-        let cur = catByYear ? store.txns(inYear: year) : store.txns(inMonth: month)
-        let prev = catByYear ? store.txns(inYear: cal.date(byAdding: .year, value: -1, to: year) ?? year)
-                             : store.txns(inMonth: cal.addMonths(-1, to: month))
+        let cur = store.txns(inMonth: month)
+        let prev = store.txns(inMonth: cal.addMonths(-1, to: month))
         let s = slices(cur, catKind, prevList: prev)
         let total = s.reduce(0) { $0 + $1.amount }
         Section {
-            Picker("Kỳ", selection: $catByYear) { Text("Theo tháng").tag(false); Text("Theo năm").tag(true) }
-                .pickerStyle(.segmented)
             Picker("Loại", selection: $catKind) { Text("Chi").tag(Kind.chi); Text("Thu").tag(Kind.thu) }
                 .pickerStyle(.segmented)
             if s.isEmpty {
@@ -185,7 +185,7 @@ struct ReportsView: View {
             }
         }
         if !s.isEmpty {
-            Section(catByYear ? "Chi tiết và so với năm trước" : "Chi tiết và so với tháng trước") {
+            Section("Chi tiết và so với tháng trước") {
                 ForEach(s) { it in
                     if it.subs.isEmpty {
                         sliceRow(it, total)
@@ -228,33 +228,11 @@ struct ReportsView: View {
         return up ? .thuGreen : .chiRed
     }
 
-    // MARK: Xu hướng
-    private var trend: [MonthPoint] {
-        let cal = Calendar.current
-        return (0..<12).reversed().map { back in
-            let m = cal.addMonths(-back, to: Date())
-            let l = store.txns(inMonth: m)
-            return MonthPoint(id: m, label: "T\(cal.component(.month, from: m))", thu: store.total(l, .thu), chi: store.total(l, .chi))
-        }
-    }
-
+    // MARK: Các năm
     private var yearly: [(Int, Int64, Int64)] {
         let cal = Calendar.current
         let g = Dictionary(grouping: store.data.txns, by: { cal.component(.year, from: $0.date) })
         return g.keys.sorted(by: >).map { y in (y, store.total(g[y]!, .thu), store.total(g[y]!, .chi)) }
-    }
-
-    @ViewBuilder private var trendReport: some View {
-        let t = trend
-        Section("12 tháng gần nhất (triệu đồng)") { barChart(t) }
-        Section("Theo tháng") {
-            ForEach(t.reversed()) { p in tripleRow(Fmt.monthTitle(p.id), p.thu, p.chi) }
-        }
-        if yearly.count > 1 {
-            Section("Theo năm") {
-                ForEach(yearly, id: \.0) { y in tripleRow("Năm \(y.0)", y.1, y.2) }
-            }
-        }
     }
 
     private func tripleRow(_ title: String, _ thu: Int64, _ chi: Int64) -> some View {

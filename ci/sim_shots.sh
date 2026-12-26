@@ -16,7 +16,6 @@ shot 2_so 1
 shot 3_bao_cao_thang 2 0
 shot 4_bao_cao_nam 2 1
 shot 5_bao_cao_danh_muc 2 2
-shot 6_xu_huong 2 3
 shot 7_cai_dat 3
 shot 8_chuyen_vi 0 0 2
 ls -la shots
