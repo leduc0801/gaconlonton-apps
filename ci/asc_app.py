@@ -31,8 +31,18 @@ else:
     if st >= 300:
         sys.exit(1)
 
-st, r = call("GET", f"/v1/apps?filter[bundleId]={BID}")
-apps = r.get("data", [])
+wait = int(os.environ.get("WAIT_MINUTES", "0"))
+deadline = time.time() + wait * 60
+while True:
+    now = int(time.time())
+    TOK = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"},
+                     os.environ["ASC_KEY_P8"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+    st, r = call("GET", f"/v1/apps?filter[bundleId]={BID}")
+    apps = r.get("data", [])
+    if apps or time.time() >= deadline:
+        break
+    print("Chưa có app record, chờ 60 giây...", flush=True)
+    time.sleep(60)
 if apps:
     a = apps[0]["attributes"]
     print(f"App record: {a.get('name')} | id {apps[0]['id']} | locale {a.get('primaryLocale')} | sku {a.get('sku')}")

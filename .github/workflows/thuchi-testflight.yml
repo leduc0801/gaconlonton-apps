@@ -19,6 +19,7 @@ env:
 
 jobs:
   asc:
+    timeout-minutes: 330
     if: github.ref == 'refs/heads/thuchi/check' || github.ref == 'refs/heads/thuchi/testflight'
     runs-on: ubuntu-latest
     continue-on-error: ${{ github.ref != 'refs/heads/thuchi/testflight' }}
@@ -29,6 +30,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WAIT_MINUTES: ${{ github.ref == 'refs/heads/thuchi/testflight' && '300' || '0' }}
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/asc_app.py
