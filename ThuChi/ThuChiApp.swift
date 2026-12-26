@@ -44,7 +44,7 @@ struct LockView: View {
     var body: some View {
         VStack(spacing: 18) {
             Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(.tint)
-            Text("Thu Chi Gọn đang khoá").font(.title3.bold())
+            Text("Sổ Gọn đang khoá").font(.title3.bold())
             Button("Mở khoá", action: unlock).buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,6 +86,7 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer()
             Image(systemName: "lock.shield.fill").font(.system(size: 52)).foregroundStyle(Color.hEmerald)
+            Text("Sổ Gọn").font(.headline).foregroundStyle(Color.hEmeraldDeep)
             Text("Sổ thu chi của bạn,\nchỉ nằm trên máy của bạn").font(.system(size: 30, weight: .heavy)).foregroundStyle(Color.hInk)
             VStack(alignment: .leading, spacing: 12) {
                 point("iphone", "Mọi khoản thu chi, ví, khoản vay bạn nhập đều lưu trên iPhone này.")

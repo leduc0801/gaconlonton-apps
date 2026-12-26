@@ -311,7 +311,7 @@ final class Store: ObservableObject {
 
     func writeExcel() -> URL? {
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd"
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent("ThuChiGon_\(f.string(from: Date())).xlsx")
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("SoGon_\(f.string(from: Date())).xlsx")
         do { try XLSXWriter.data(exportSheets()).write(to: u, options: .atomic); return u } catch { return nil }
     }
 }

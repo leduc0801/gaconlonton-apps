@@ -88,7 +88,7 @@ struct SettingsView: View {
                     Label("Dữ liệu chỉ lưu trên iPhone này. Không tài khoản, không máy chủ, không quảng cáo, không theo dõi.", systemImage: "lock.shield.fill")
                         .font(.footnote).foregroundStyle(Color.hEmeraldDeep)
                     HStack {
-                        Text("Thu Chi Gọn")
+                        Text("Sổ Gọn")
                         Spacer()
                         Text("by gaconlonton · " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")).foregroundStyle(.secondary)
                     }
@@ -334,7 +334,7 @@ enum Reminder {
         center.requestAuthorization(options: [.alert, .sound]) { ok, _ in
             guard ok else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Thu Chi Gọn"
+            content.title = "Sổ Gọn"
             content.body = "Hôm nay bạn đã ghi chép thu chi chưa?"
             var dc = DateComponents(); dc.hour = minutes / 60; dc.minute = minutes % 60
             let req = UNNotificationRequest(identifier: "daily", content: content,
