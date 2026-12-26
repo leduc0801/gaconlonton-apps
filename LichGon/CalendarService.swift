@@ -1,0 +1,171 @@
+import Foundation
+import EventKit
+import SwiftUI
+import UserNotifications
+
+struct CalEvent: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let start: Date
+    let end: Date
+    let allDay: Bool
+    let calendar: String
+    let color: Color
+    let location: String?
+}
+
+@MainActor
+final class CalendarService: ObservableObject {
+    let store = EKEventStore()
+    @Published var status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
+    @Published var calendars: [EKCalendar] = []
+    @Published var version = 0
+    let demo = ProcessInfo.processInfo.environment["LICH_DEMO"] == "1"
+
+    init() {
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.reload() }
+        }
+        reload()
+    }
+
+    var granted: Bool { demo || status == .fullAccess || status == .authorized }
+
+    func request() async {
+        _ = try? await store.requestFullAccessToEvents()
+        status = EKEventStore.authorizationStatus(for: .event)
+        reload()
+    }
+
+    func reload() {
+        status = EKEventStore.authorizationStatus(for: .event)
+        if granted && !demo {
+            store.refreshSourcesIfNecessary()
+            calendars = store.calendars(for: .event).sorted { ($0.source.title, $0.title) < ($1.source.title, $1.title) }
+        }
+        version += 1
+    }
+
+    /// Nhóm lịch theo tài khoản (Google, Exchange, iCloud...)
+    var groups: [(String, [EKCalendar])] {
+        Dictionary(grouping: calendars) { $0.source.title }.map { ($0.key, $0.value) }.sorted { $0.0 < $1.0 }
+    }
+
+    func events(from start: Date, to end: Date, hidden: [String]) -> [CalEvent] {
+        if demo { return DemoEvents.events(from: start, to: end) }
+        guard granted else { return [] }
+        let cals = calendars.filter { !hidden.contains($0.calendarIdentifier) }
+        guard !cals.isEmpty else { return [] }
+        let pred = store.predicateForEvents(withStart: start, end: end, calendars: cals)
+        return store.events(matching: pred).map {
+            CalEvent(id: ($0.eventIdentifier ?? UUID().uuidString) + "\($0.startDate.timeIntervalSince1970)",
+                     title: $0.title ?? "(Không tên)", start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay,
+                     calendar: $0.calendar.title, color: Color(cgColor: $0.calendar.cgColor), location: $0.location)
+        }.sorted { ($0.allDay ? 0 : 1, $0.start) < ($1.allDay ? 0 : 1, $1.start) }
+    }
+
+    func events(on day: Date, hidden: [String]) -> [CalEvent] {
+        let s = Lunar.vnCalendar.startOfDay(for: day)
+        return events(from: s, to: Lunar.vnCalendar.date(byAdding: .day, value: 1, to: s)!, hidden: hidden)
+    }
+
+    /// Các ngày (startOfDay) có sự kiện trong khoảng.
+    func busyDays(from start: Date, to end: Date, hidden: [String]) -> Set<Date> {
+        var set = Set<Date>()
+        let cal = Lunar.vnCalendar
+        for e in events(from: start, to: end, hidden: hidden) {
+            var d = cal.startOfDay(for: max(e.start, start))
+            let last = e.allDay ? e.end.addingTimeInterval(-1) : e.end
+            while d <= last && d < end {
+                set.insert(d)
+                d = cal.date(byAdding: .day, value: 1, to: d)!
+            }
+        }
+        return set
+    }
+}
+
+enum DemoEvents {
+    static func events(from start: Date, to end: Date) -> [CalEvent] {
+        let cal = Lunar.vnCalendar
+        var r: [CalEvent] = []
+        var d = cal.startOfDay(for: start)
+        let items: [(Int, Int, Int, String, String, Color)] = [
+            (0, 9, 60, "Họp giao ban tuần", "Công việc", .blue),
+            (0, 14, 90, "Review dự án dữ liệu", "Công việc", .blue),
+            (1, 19, 120, "Ăn tối cùng gia đình", "Cá nhân", .green),
+            (2, 8, 30, "Đưa con đi học", "Cá nhân", .green),
+            (3, 10, 60, "Gặp đối tác", "Công việc", .blue),
+            (4, 7, 60, "Chạy bộ hồ Tây", "Cá nhân", .orange)
+        ]
+        while d < end {
+            let wd = (cal.component(.weekday, from: d) + 5) % 7 // 0 = Thứ 2
+            for it in items where it.0 == wd % 5 && !(wd >= 5 && it.4 == "Công việc") {
+                let s = cal.date(bySettingHour: it.1, minute: 0, second: 0, of: d)!
+                r.append(CalEvent(id: "\(it.3)\(s)", title: it.3, start: s, end: s.addingTimeInterval(Double(it.2) * 60),
+                                  allDay: false, calendar: it.4, color: it.5, location: nil))
+            }
+            d = cal.date(byAdding: .day, value: 1, to: d)!
+        }
+        return r
+    }
+}
+
+enum Reminders {
+    static func requestPermission() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    /// Xếp lại toàn bộ thông báo cục bộ (tối đa 60 cái gần nhất).
+    static func reschedule(_ data: AppData) {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        let cal = Lunar.vnCalendar
+        let now = Date()
+        var items: [(Date, String, String)] = []
+        let st = data.settings
+        for a in data.anniversaries where a.enabled {
+            var from = now
+            for _ in 0..<2 {
+                guard let day = a.next(from: from) else { break }
+                for off in st.remindOffsets {
+                    guard let d0 = cal.date(byAdding: .day, value: -off, to: day),
+                          let fire = cal.date(bySettingHour: st.remindHour, minute: 0, second: 0, of: d0), fire > now else { continue }
+                    let when = off == 0 ? "Hôm nay" : off == 1 ? "Ngày mai" : "Còn \(off) ngày nữa là"
+                    var body = "\(a.title) (\(a.lunarText), \(Insights.dm(day)))"
+                    if let n = a.count(at: day), a.kind == .gio { body += ", giỗ lần thứ \(n)" }
+                    items.append((fire, off == 0 ? a.title : "\(when) \(a.title.lowercasedFirst)", body + "."))
+                }
+                from = cal.date(byAdding: .day, value: 1, to: day)!
+            }
+        }
+        if st.remindMung1 || st.remindRam {
+            var d = cal.startOfDay(for: now)
+            for _ in 0..<75 {
+                let next = cal.date(byAdding: .day, value: 1, to: d)!
+                let l = Lunar.lunar(next)
+                if (l.day == 1 && st.remindMung1) || (l.day == 15 && st.remindRam),
+                   let fire = cal.date(bySettingHour: 19, minute: 0, second: 0, of: d), fire > now {
+                    let what = l.day == 1 ? "mùng 1" : "rằm"
+                    items.append((fire, "Ngày mai là \(what) \(l.monthName.lowercased())", "\(Insights.dm(next)) dương lịch. Nhớ chuẩn bị hương hoa nếu nhà bạn có thắp hương."))
+                }
+                d = next
+            }
+        }
+        items.sort { $0.0 < $1.0 }
+        for (i, it) in items.prefix(60).enumerated() {
+            let c = UNMutableNotificationContent()
+            c.title = it.1
+            c.body = it.2
+            c.sound = .default
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: it.0)
+            let req = UNNotificationRequest(identifier: "lich-\(i)", content: c,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
+            center.add(req)
+        }
+    }
+}
+
+extension String {
+    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+}

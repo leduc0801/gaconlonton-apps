@@ -1,0 +1,93 @@
+import SwiftUI
+
+struct OnboardingView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var cal: CalendarService
+    @State private var page = 0
+    @State private var p = Profile()
+    @State private var birth = Lunar.vnCalendar.date(from: DateComponents(year: 1990, month: 1, day: 1))!
+    @State private var time = Lunar.vnCalendar.date(from: DateComponents(year: 2000, month: 1, day: 1, hour: 12))!
+    @State private var notifDone = false
+
+    var body: some View {
+        VStack {
+            TabView(selection: $page) {
+                welcome.tag(0)
+                profile.tag(1)
+                permissions.tag(2)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .indexViewStyle(.page(backgroundDisplayMode: .always))
+        }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    var welcome: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "calendar.badge.clock").font(.system(size: 64)).foregroundStyle(Theme.accent)
+            Text("Lịch Gọn").font(.largeTitle.bold())
+            VStack(alignment: .leading, spacing: 14) {
+                feature("calendar", "Gom lịch Google, Outlook, iCloud trên iPhone, kèm âm lịch")
+                feature("flame", "Nhắc ngày giỗ theo âm lịch, tự đổi sang dương lịch mỗi năm")
+                feature("sparkles", "Lưu ý ngày, tháng, năm theo tử vi, bát tự, hoàng đạo, thần số học, chiêm tinh")
+                feature("lock.shield", "Không quảng cáo, dữ liệu chỉ lưu trên máy")
+            }
+            .padding(.horizontal, 28)
+            Spacer()
+            Button { withAnimation { page = 1 } } label: { Text("Bắt đầu").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).controlSize(.large).padding(.horizontal, 28)
+            Spacer().frame(height: 50)
+        }
+    }
+
+    func feature(_ icon: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
+            Text(text).font(.body)
+        }
+    }
+
+    var profile: some View {
+        VStack(spacing: 0) {
+            Text("Hồ sơ của bạn").font(.title2.bold()).padding(.top, 30)
+            Text("Dùng để tính phần lưu ý. Có thể nhập sau.").font(.subheadline).foregroundStyle(.secondary)
+            Form { ProfileFields(p: $p, birth: $birth, time: $time) }
+                .scrollContentBackground(.hidden)
+            HStack {
+                Button("Để sau") { withAnimation { page = 2 } }.buttonStyle(.bordered)
+                Spacer()
+                Button("Lưu và tiếp tục") {
+                    store.data.profile = ProfileFields.merged(p, birth, time)
+                    withAnimation { page = 2 }
+                }.buttonStyle(.borderedProminent)
+            }
+            .padding(.horizontal, 28).padding(.bottom, 50)
+        }
+    }
+
+    var permissions: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            Text("Cho phép để app làm việc").font(.title2.bold())
+            Card {
+                Label("Đọc lịch trên iPhone", systemImage: "calendar").font(.headline)
+                Text("Để hiện lịch Google, Outlook, iCloud mà bạn đã thêm trong Cài đặt iPhone. App không đăng nhập tài khoản của bạn.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button(cal.granted ? "Đã cho phép" : "Cho phép") { Task { await cal.request() } }
+                    .buttonStyle(.bordered).disabled(cal.granted)
+            }
+            Card {
+                Label("Thông báo nhắc nhở", systemImage: "bell.badge").font(.headline)
+                Text("Để nhắc ngày giỗ, mùng 1, rằm đúng lúc.").font(.subheadline).foregroundStyle(.secondary)
+                Button(notifDone ? "Đã xong" : "Cho phép") { Task { _ = await Reminders.requestPermission(); notifDone = true } }
+                    .buttonStyle(.bordered).disabled(notifDone)
+            }
+            Spacer()
+            Button { store.data.settings.onboarded = true } label: { Text("Vào app").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+            Spacer().frame(height: 50)
+        }
+        .padding(.horizontal, 24)
+    }
+}

@@ -1,0 +1,127 @@
+# Lịch Gọn → TestFlight. Dùng chung 4 secret App Store Connect của repo.
+#  • push nhánh lich/sim        : kiểm thử âm lịch + nội dung, build Simulator, chụp màn hình (ảnh ở nhánh lich/shots)
+#  • push nhánh lich/check      : đăng ký Bundle ID, kiểm tra app record, như lich/sim
+#  • push nhánh lich/testflight : archive không ký, ký lúc export, upload lên TestFlight (KHÔNG gửi duyệt)
+name: Lich TestFlight
+
+on:
+  push:
+    branches: ["lich/sim", "lich/check", "lich/testflight"]
+  workflow_dispatch:
+
+concurrency:
+  group: lich-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: com.leduc.lichgon
+  APP_NAME: Lich Gon
+
+jobs:
+  asc:
+    timeout-minutes: 330
+    if: github.ref == 'refs/heads/lich/check' || github.ref == 'refs/heads/lich/testflight'
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.ref != 'refs/heads/lich/testflight' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WAIT_MINUTES: ${{ github.ref == 'refs/heads/lich/testflight' && '300' || '0' }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  sim-build:
+    if: github.ref != 'refs/heads/lich/testflight'
+    runs-on: macos-26
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm thử âm lịch và nội dung lưu ý (macOS)
+        run: |
+          swiftc -O -o lunartest LichGon/Lunar.swift LichGon/Astro.swift LichGon/Texts.swift LichGon/Insights.swift LichGon/Store.swift tests/main.swift
+          ./lunartest | tee test.log
+      - name: Tạo Xcode project (XcodeGen)
+        if: success() || failure()
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build cho Simulator (không ký)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          xcodebuild build -project LichGon.xcodeproj -scheme LichGon \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Chụp màn hình trên Simulator
+        run: ci/sim_shots.sh
+      - name: Đẩy ảnh màn hình lên nhánh lich/shots
+        if: success()
+        run: |
+          cp test.log shots/ || true
+          cd shots
+          git init -q -b lich/shots
+          git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "Ảnh màn hình ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lich/shots
+      - name: Lỗi build (rút gọn)
+        if: failure()
+        run: |
+          grep -E "error:" sim.log | head -60 || true
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lich-sim-log
+          path: "*.log"
+
+  testflight:
+    needs: asc
+    if: github.ref == 'refs/heads/lich/testflight'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký, ký ở bước export)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project LichGon.xcodeproj -scheme LichGon \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/LichGon.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Export + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/LichGon.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_beta.py
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lich-testflight-log
+          path: "*.log"
