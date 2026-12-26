@@ -16,6 +16,11 @@ struct MonthView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Card { grid }
+                    HStack(spacing: 10) {
+                        Button { showGoodDays = true } label: { Label("Chọn ngày tốt", systemImage: "checkmark.seal").frame(maxWidth: .infinity) }
+                        Button { showConvert = true } label: { Label("Đổi ngày", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity) }
+                    }
+                    .buttonStyle(.bordered)
                     dayDetail
                 }
                 .padding(.horizontal)
@@ -26,10 +31,6 @@ struct MonthView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Hôm nay") { anchor = c.startOfDay(for: Date()); selected = anchor }
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showGoodDays = true } label: { Image(systemName: "checkmark.seal") }
-                    Button { showConvert = true } label: { Image(systemName: "arrow.left.arrow.right") }
                 }
             }
             .sheet(isPresented: $showConvert) { ConverterView() }

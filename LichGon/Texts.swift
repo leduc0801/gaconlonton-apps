@@ -152,38 +152,38 @@ enum Texts {
     ]
     static func phaseTip(_ a: Double) -> String {
         switch a {
-        case ..<45, 315...: return "Trăng non: hợp đặt mục tiêu mới, viết ra điều muốn làm."
-        case ..<135: return "Trăng tăng dần: hợp bắt đầu, xây dựng và đẩy nhanh việc đang làm."
-        case ..<225: return "Trăng tròn: hợp hoàn tất, tổng kết; cảm xúc dễ dâng cao, nên bình tĩnh."
-        default: return "Trăng giảm dần: hợp dọn dẹp, rút kinh nghiệm, buông việc không cần."
+        case ..<22.5, 337.5...: return "Trăng non: hợp đặt mục tiêu mới, viết ra điều muốn làm."
+        case ..<157.5: return "Trăng đang tròn dần: hợp bắt đầu, xây dựng và đẩy nhanh việc đang làm."
+        case ..<202.5: return "Trăng tròn: hợp hoàn tất, tổng kết; cảm xúc dễ dâng cao, nên bình tĩnh."
+        default: return "Trăng đang khuyết dần: hợp dọn dẹp, rút kinh nghiệm, buông việc không cần."
         }
     }
 
     // MARK: Thần số học
     static let lifePath: [Int: String] = [
-        1: "Người tiên phong: độc lập, quyết đoán, thích tự mở đường.",
-        2: "Người kết nối: tinh tế, hợp tác, giỏi hòa giải.",
-        3: "Người truyền cảm hứng: sáng tạo, vui vẻ, giỏi diễn đạt.",
-        4: "Người xây nền: kỷ luật, thực tế, đáng tin cậy.",
-        5: "Người tự do: thích trải nghiệm, linh hoạt, thích nghi nhanh.",
-        6: "Người chăm sóc: trách nhiệm, yêu thương, coi trọng gia đình.",
-        7: "Người tìm hiểu: sâu sắc, thích phân tích, cần không gian riêng.",
-        8: "Người điều hành: tham vọng, giỏi quản lý tiền bạc và nguồn lực.",
-        9: "Người cống hiến: nhân ái, bao dung, hướng tới cộng đồng.",
-        11: "Số chủ đạo 11: trực giác mạnh, giàu cảm hứng, dễ nhạy cảm.",
-        22: "Số chủ đạo 22: người kiến tạo lớn, biến ý tưởng thành hiện thực.",
-        33: "Số chủ đạo 33: người thầy, giàu lòng trắc ẩn và tinh thần phục vụ."
+        1: "Người tiên phong, độc lập, quyết đoán, thích tự mở đường.",
+        2: "Người kết nối, tinh tế, hợp tác, giỏi hòa giải.",
+        3: "Người truyền cảm hứng, sáng tạo, vui vẻ, giỏi diễn đạt.",
+        4: "Người xây nền, kỷ luật, thực tế, đáng tin cậy.",
+        5: "Người tự do, thích trải nghiệm, linh hoạt, thích nghi nhanh.",
+        6: "Người chăm sóc, trách nhiệm, yêu thương, coi trọng gia đình.",
+        7: "Người tìm hiểu, sâu sắc, thích phân tích, cần không gian riêng.",
+        8: "Người điều hành, tham vọng, giỏi quản lý tiền bạc và nguồn lực.",
+        9: "Người cống hiến, nhân ái, bao dung, hướng tới cộng đồng.",
+        11: "Trực giác mạnh, giàu cảm hứng, dễ nhạy cảm.",
+        22: "Người kiến tạo lớn, biến ý tưởng thành hiện thực.",
+        33: "Người thầy, giàu lòng trắc ẩn và tinh thần phục vụ."
     ]
     static let personalYear: [Int: String] = [
-        1: "Năm khởi đầu: gieo hạt cho chu kỳ 9 năm mới, mạnh dạn bắt đầu.",
-        2: "Năm kiên nhẫn: vun đắp quan hệ, hợp tác, để mọi thứ chín dần.",
-        3: "Năm thể hiện: sáng tạo, giao lưu, lan tỏa ý tưởng.",
-        4: "Năm xây nền: làm việc chăm chỉ, sắp xếp tài chính và nề nếp.",
-        5: "Năm thay đổi: đón cơ hội mới, đi lại nhiều, linh hoạt.",
-        6: "Năm trách nhiệm: gia đình, nhà cửa, chăm sóc người thân.",
-        7: "Năm chiêm nghiệm: học sâu, nghỉ ngơi, nhìn lại bản thân.",
-        8: "Năm gặt hái: sự nghiệp, tài chính, quyền hạn tăng.",
-        9: "Năm khép lại: hoàn tất, buông bỏ cái cũ, chuẩn bị chu kỳ mới."
+        1: "Năm khởi đầu, gieo hạt cho chu kỳ 9 năm mới, mạnh dạn bắt đầu.",
+        2: "Năm kiên nhẫn, vun đắp quan hệ, hợp tác, để mọi thứ chín dần.",
+        3: "Năm thể hiện, sáng tạo, giao lưu, lan tỏa ý tưởng.",
+        4: "Năm xây nền, làm việc chăm chỉ, sắp xếp tài chính và nề nếp.",
+        5: "Năm thay đổi, đón cơ hội mới, đi lại nhiều, linh hoạt.",
+        6: "Năm trách nhiệm, gia đình, nhà cửa, chăm sóc người thân.",
+        7: "Năm chiêm nghiệm, học sâu, nghỉ ngơi, nhìn lại bản thân.",
+        8: "Năm gặt hái, sự nghiệp, tài chính, quyền hạn tăng.",
+        9: "Năm khép lại, hoàn tất, buông bỏ cái cũ, chuẩn bị chu kỳ mới."
     ]
     static let personalMonth: [Int: String] = [
         1: "Tháng bắt đầu việc mới, chủ động đề xuất.",

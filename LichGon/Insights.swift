@@ -109,10 +109,22 @@ struct DayScore {
     let good: Int
     let careful: Int
     func label(_ noun: String) -> String {
-        let d = good - careful
-        return d >= 3 ? "\(noun) tốt cho bạn" : d >= 1 ? "\(noun) khá thuận" : d == 0 ? "\(noun) bình thường" : "\(noun) nên thận trọng"
+        switch good - careful {
+        case 4...: return "\(noun) tốt cho bạn"
+        case 2...3: return "\(noun) khá thuận"
+        case 0...1: return "\(noun) bình thường"
+        default: return "\(noun) nên thận trọng"
+        }
     }
-    var stars: Int { max(1, min(5, 3 + good - careful)) }
+    var stars: Int {
+        switch good - careful {
+        case 4...: return 5
+        case 2...3: return 4
+        case 0...1: return 3
+        case -2 ... -1: return 2
+        default: return 1
+        }
+    }
     var tone: Tone { good > careful ? .good : good < careful ? .careful : .neutral }
 }
 
@@ -265,10 +277,12 @@ enum Insights {
         }
         let counts = c.counts
         if scope == .year {
-            let strong = counts.indices.max { counts[$0] < counts[$1] }!
-            let weak = counts.indices.min { counts[$0] < counts[$1] }!
+            let strong = counts.indices.filter { counts[$0] == counts.max()! }.map { Lunar.hanh[$0] }.joined(separator: ", ")
+            let weakIdx = counts.indices.filter { counts[$0] == counts.min()! }
+            let weak = weakIdx.map { Lunar.hanh[$0] }.joined(separator: ", ")
+            let colors = weakIdx.map { Texts.mauHanh[$0] }.joined(separator: "; ")
             lines.append(.init(text: "Ngũ hành trong lá số: " + counts.indices.map { "\(Lunar.hanh[$0]) \(counts[$0])" }.joined(separator: ", ") + ".", tone: .neutral))
-            lines.append(.init(text: "Mạnh nhất: \(Lunar.hanh[strong]). Yếu nhất: \(Lunar.hanh[weak]), có thể bồi bằng màu \(Texts.mauHanh[weak]).", tone: .neutral))
+            lines.append(.init(text: "Mạnh: \(strong). Yếu: \(weak), có thể bồi bằng màu \(colors).", tone: .neutral))
             lines.append(.init(text: Texts.hanhTinhChat[dm], tone: .neutral))
         } else {
             let support = [0: 4, 1: 2, 2: 0, 3: 1, 4: 3][dm]! // hành sinh nhật chủ
@@ -330,15 +344,15 @@ enum Insights {
         case .day:
             headline = "Ngày cá nhân số \(pd)"
             lines.append(.init(text: Texts.personalDay[pd] ?? "", tone: .good))
-            lines.append(.init(text: "Nằm trong tháng cá nhân số \(pm): \(Texts.personalMonth[pm] ?? "")", tone: .neutral))
+            lines.append(.init(text: "Nằm trong tháng cá nhân số \(pm): \((Texts.personalMonth[pm] ?? "").lowercasedFirst)", tone: .neutral))
         case .month:
             headline = "Tháng cá nhân số \(pm)"
             lines.append(.init(text: Texts.personalMonth[pm] ?? "", tone: .good))
-            lines.append(.init(text: "Năm cá nhân số \(py): \(Texts.personalYear[py] ?? "")", tone: .neutral))
+            lines.append(.init(text: "Năm cá nhân số \(py): \((Texts.personalYear[py] ?? "").lowercasedFirst)", tone: .neutral))
         case .year:
             headline = "Năm cá nhân số \(py) · số chủ đạo \(lp)"
             lines.append(.init(text: Texts.personalYear[py] ?? "", tone: .good))
-            lines.append(.init(text: "Số chủ đạo \(lp): \(Texts.lifePath[lp] ?? "")", tone: .neutral))
+            lines.append(.init(text: "Số chủ đạo \(lp): \((Texts.lifePath[lp] ?? "").lowercasedFirst)", tone: .neutral))
         }
         return InsightSection(system: .thanSo, headline: headline, lines: lines)
     }

@@ -117,17 +117,22 @@ enum DemoEvents {
         let cal = Lunar.vnCalendar
         var r: [CalEvent] = []
         var d = cal.startOfDay(for: start)
+        // (thứ 0=T2…6=CN, giờ, phút kéo dài, tên, lịch, màu)
         let items: [(Int, Int, Int, String, String, Color)] = [
-            (0, 9, 60, "Họp giao ban tuần", "Công việc", .blue),
-            (0, 14, 90, "Review dự án dữ liệu", "Công việc", .blue),
-            (1, 19, 120, "Ăn tối cùng gia đình", "Cá nhân", .green),
-            (2, 8, 30, "Đưa con đi học", "Cá nhân", .green),
-            (3, 10, 60, "Gặp đối tác", "Công việc", .blue),
-            (4, 7, 60, "Chạy bộ hồ Tây", "Cá nhân", .orange)
+            (0, 9, 60, "Họp giao ban tuần", "Outlook cơ quan", .blue),
+            (0, 14, 90, "Review dự án dữ liệu", "Outlook cơ quan", .blue),
+            (1, 19, 120, "Ăn tối cùng gia đình", "Google", .green),
+            (2, 8, 30, "Đưa con đi học", "Google", .green),
+            (3, 10, 60, "Gặp đối tác", "Outlook cơ quan", .blue),
+            (4, 15, 60, "Tổng kết tuần", "Outlook cơ quan", .blue),
+            (5, 7, 60, "Chạy bộ hồ Tây", "Google", .orange),
+            (5, 10, 120, "Đi chợ Tết cùng mẹ", "Google", .green),
+            (5, 18, 120, "Sinh nhật bạn Lan", "iCloud", .purple),
+            (6, 9, 90, "Về quê thăm ông bà", "Google", .green)
         ]
         while d < end {
             let wd = (cal.component(.weekday, from: d) + 5) % 7 // 0 = Thứ 2
-            for it in items where it.0 == wd % 5 && !(wd >= 5 && it.4 == "Công việc") {
+            for it in items where it.0 == wd {
                 let s = cal.date(bySettingHour: it.1, minute: 0, second: 0, of: d)!
                 r.append(CalEvent(id: "\(it.3)\(s)", title: it.3, start: s, end: s.addingTimeInterval(Double(it.2) * 60),
                                   allDay: false, calendar: it.4, color: it.5, location: nil))
