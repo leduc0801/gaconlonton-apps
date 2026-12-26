@@ -21,6 +21,7 @@ struct LichApp: App {
             .onChange(of: phase) { _, p in
                 if p == .active { cal.reload(); if !store.demo { Reminders.reschedule(store.data) } }
             }
+            .task { if !store.demo && store.data.settings.onboarded { Reminders.reschedule(store.data) } }
             .onChange(of: store.data.anniversaries) { _, _ in if !store.demo { Reminders.reschedule(store.data) } }
             .onChange(of: store.data.settings) { _, _ in if !store.demo { Reminders.reschedule(store.data) } }
         }
@@ -153,6 +154,15 @@ struct LunarInfoCard: View {
                 GridRow {
                     Text("Tiết").foregroundStyle(.secondary)
                     Text(Lunar.tietKhi[Lunar.tietKhiIndex(dn)])
+                }
+                if !compact && Lunar.vnCalendar.isDateInToday(date) {
+                    let h = Lunar.hourChi(Lunar.vnCalendar.component(.hour, from: Date()))
+                    let goodNow = Lunar.gioHoangDao(dayChi: cc.chi).contains(h)
+                    GridRow {
+                        Text("Bây giờ").foregroundStyle(.secondary)
+                        Text("Giờ \(Lunar.chi[h]) (\(Lunar.gioRange(h))) · \(goodNow ? "hoàng đạo" : "hắc đạo")")
+                            .foregroundStyle(goodNow ? Theme.good : .primary)
+                    }
                 }
                 GridRow(alignment: .top) {
                     Text("Giờ tốt").foregroundStyle(.secondary)
