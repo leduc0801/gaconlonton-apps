@@ -169,7 +169,7 @@ final class Store: ObservableObject {
         }
     }
 
-    static func demoData() -> AppData {
+    nonisolated static func demoData() -> AppData {
         var d = AppData()
         d.profile = Profile(name: "Minh", year: 1990, month: 8, day: 15, hasTime: true, hour: 7, minute: 30,
                             gender: 1, place: "Hà Nội", tz: 7)
