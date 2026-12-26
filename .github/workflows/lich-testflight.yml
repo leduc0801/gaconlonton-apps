@@ -47,7 +47,7 @@ jobs:
       - name: Kiểm thử âm lịch và nội dung lưu ý (macOS)
         run: |
           set -o pipefail
-          swiftc -O -o lunartest LichGon/Lunar.swift LichGon/Astro.swift LichGon/Texts.swift LichGon/Insights.swift LichGon/Store.swift tests/main.swift
+          swiftc -O -o lunartest LichGon/Lunar.swift LichGon/Astro.swift LichGon/Texts.swift LichGon/Insights.swift LichGon/Store.swift LichGon/Western.swift LichGon/TextsWest.swift tests/main.swift
           ./lunartest | tee test.log
       - name: Tạo Xcode project (XcodeGen)
         if: success() || failure()

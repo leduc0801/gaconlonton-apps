@@ -5,12 +5,22 @@ struct InsightsView: View {
     @State private var scope: Scope = Scope(rawValue: Int(ProcessInfo.processInfo.environment["LICH_SCOPE"] ?? "0") ?? 0) ?? .day
     @State private var date = Date()
     @State private var editProfile = false
+    @State private var school = Int(ProcessInfo.processInfo.environment["LICH_WEST"] ?? "0") ?? 0
     private var c: Calendar { Lunar.vnCalendar }
+
+    var eastSystems: [InsightSystem] { store.data.settings.systems.filter { $0 == .tuVi || $0 == .batTu } }
+    var westSystems: [InsightSystem] { store.data.settings.systems.filter { $0 != .tuVi && $0 != .batTu } }
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 14) {
+                    Picker("Trường phái", selection: $school) {
+                        Text("Á Đông").tag(0)
+                        Text("Phương Tây").tag(1)
+                    }
+                    .pickerStyle(.segmented)
                     Picker("Phạm vi", selection: $scope) {
                         ForEach(Scope.allCases) { Text($0.label).tag($0) }
                     }
@@ -18,10 +28,18 @@ struct InsightsView: View {
                     dateBar
                     if let p = store.profile {
                         profileChip(p)
-                        let secs = Insights.build(profile: p, date: date, scope: scope, systems: store.data.settings.systems)
-                        Card { ScoreBadge(score: Insights.score(secs), noun: scope.label) }
-                        ForEach(secs) { s in
-                            sectionCard(s)
+                        if school == 0 {
+                            let secs = Insights.build(profile: p, date: date, scope: scope, systems: eastSystems)
+                            if secs.isEmpty {
+                                Text("Bạn đã tắt tử vi và bát tự trong Cài đặt.").font(.subheadline).foregroundStyle(.secondary)
+                            } else {
+                                Card { ScoreBadge(score: Insights.score(secs), noun: scope.label) }
+                                ForEach(secs) { s in sectionCard(s) }
+                            }
+                        } else if westSystems.isEmpty {
+                            Text("Bạn đã tắt cung hoàng đạo, thần số học và chiêm tinh trong Cài đặt.").font(.subheadline).foregroundStyle(.secondary)
+                        } else {
+                            WesternView(profile: p, date: date, scope: scope, systems: westSystems) { editProfile = true }
                         }
                         Text("Nội dung tổng hợp theo các phương pháp truyền thống và phổ biến, chỉ mang tính tham khảo, không thay cho lời khuyên chuyên môn.")
                             .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 4)
@@ -36,6 +54,12 @@ struct InsightsView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
+            }
+            .onAppear {
+                if let a = ProcessInfo.processInfo.environment["LICH_ANCHOR"], !a.isEmpty {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { proxy.scrollTo(a, anchor: .top) }
+                }
+            }
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Lưu ý")

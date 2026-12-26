@@ -24,7 +24,7 @@ for dn in Lunar.jd(1, 1, 1950)...Lunar.jd(31, 12, 2050) {
 check(bad == 0, "khứ hồi âm↔dương 1950–2050 (\(bad) lỗi)")
 
 // ngày 30 tháng thiếu
-var p = Profile(name: "Minh", year: 1990, month: 8, day: 15, hasTime: true, hour: 7, minute: 30, gender: 1, place: "", tz: 7)
+var p = Profile(name: "Minh", fullName: "Nguyễn Văn Minh", year: 1990, month: 8, day: 15, hasTime: true, hour: 7, minute: 30, gender: 1, place: "", tz: 7)
 let c = BaZi.chart(p)
 print("Tứ trụ:", c.text, "ngũ hành", c.counts)
 check(Lunar.name(c.year) == "Canh Ngọ" && Lunar.name(c.month) == "Giáp Thân" && Lunar.name(c.day) == "Nhâm Tý" && Lunar.name(c.hour!) == "Giáp Thìn", "Bát tự 15/8/1990 7:30")
@@ -61,5 +61,21 @@ for s in [Scope.month, .year] {
     }
 }
 check(n == 730 * 3 * 5, "dựng \(n) mục lưu ý")
+// thần số theo tên: NGUYEN VAN MINH
+check(Numerology.expression("Nguyễn Văn Minh") == 5, "số sứ mệnh Nguyễn Văn Minh = 68 → 14 → 5")
+check(Numerology.letters("Đặng Thị Ánh") == Array("DANGTHIANH"), "bỏ dấu tên")
+// tương thích dữ liệu cũ (không có fullName)
+let old = #"{"name":"A","year":1990,"month":8,"day":15,"hasTime":false,"hour":12,"minute":0,"gender":1,"place":"","tz":7}"#
+check((try? JSONDecoder().decode(Profile.self, from: Data(old.utf8)))?.day == 15, "đọc hồ sơ bản cũ")
+for s in Scope.allCases {
+    let h = Western.horoscope(p, date: Lunar.vnCalendar.date(from: DateComponents(year: 2026, month: 12, day: 26))!, scope: s)
+    print("[\(s.label)] \(h.title) | \(h.overview) | tâm trạng \(h.mood) | số \(h.luckyNumber) | màu \(h.luckyColor) | hợp \(Astro.signs[h.match])")
+    for a in h.areas { print("   \(a.area.label) \(a.stars)★ \(a.text)") }
+}
+var dist = [Int](repeating: 0, count: 6)
+var dd = Lunar.vnCalendar.date(from: DateComponents(year: 2026, month: 1, day: 1))!
+for _ in 0..<365 { for a in Western.horoscope(p, date: dd, scope: .day).areas { dist[a.stars] += 1 }; dd = Lunar.vnCalendar.date(byAdding: .day, value: 1, to: dd)! }
+print("phân bố sao ngày trong năm:", dist)
+for c in Numerology.cards(p, date: Date()) { print("\(c.title): \(c.value) – \(c.text)") }
 print(fails == 0 ? "TẤT CẢ ĐẠT" : "CÓ \(fails) LỖI")
 exit(fails == 0 ? 0 : 1)

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct Profile: Codable, Equatable {
     var name: String = ""
+    /// Họ tên đầy đủ, dùng cho thần số học
+    var fullName: String = ""
     var year: Int = 1990
     var month: Int = 1
     var day: Int = 1
@@ -14,6 +16,27 @@ struct Profile: Codable, Equatable {
     var place: String = ""
     /// Múi giờ nơi sinh (giờ), mặc định +7
     var tz: Double = 7
+
+    init(name: String = "", fullName: String = "", year: Int = 1990, month: Int = 1, day: Int = 1, hasTime: Bool = false,
+         hour: Int = 12, minute: Int = 0, gender: Int = 0, place: String = "", tz: Double = 7) {
+        self.name = name; self.fullName = fullName; self.year = year; self.month = month; self.day = day
+        self.hasTime = hasTime; self.hour = hour; self.minute = minute; self.gender = gender; self.place = place; self.tz = tz
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        fullName = try c.decodeIfPresent(String.self, forKey: .fullName) ?? ""
+        year = try c.decodeIfPresent(Int.self, forKey: .year) ?? 1990
+        month = try c.decodeIfPresent(Int.self, forKey: .month) ?? 1
+        day = try c.decodeIfPresent(Int.self, forKey: .day) ?? 1
+        hasTime = try c.decodeIfPresent(Bool.self, forKey: .hasTime) ?? false
+        hour = try c.decodeIfPresent(Int.self, forKey: .hour) ?? 12
+        minute = try c.decodeIfPresent(Int.self, forKey: .minute) ?? 0
+        gender = try c.decodeIfPresent(Int.self, forKey: .gender) ?? 0
+        place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
+        tz = try c.decodeIfPresent(Double.self, forKey: .tz) ?? 7
+    }
 
     var birthMoment: Date {
         var c = Calendar(identifier: .gregorian)
@@ -171,7 +194,7 @@ final class Store: ObservableObject {
 
     nonisolated static func demoData() -> AppData {
         var d = AppData()
-        d.profile = Profile(name: "Minh", year: 1990, month: 8, day: 15, hasTime: true, hour: 7, minute: 30,
+        d.profile = Profile(name: "Minh", fullName: "Nguyễn Văn Minh", year: 1990, month: 8, day: 15, hasTime: true, hour: 7, minute: 30,
                             gender: 1, place: "Hà Nội", tz: 7)
         d.anniversaries = [
             Anniversary(name: "ông nội", relation: "Ông nội", kind: .gio, lunarDay: 12, lunarMonth: 11, year: 2009),

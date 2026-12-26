@@ -190,12 +190,16 @@ struct ProfileFields: View {
         x.year = c.year!; x.month = c.month!; x.day = c.day!
         x.hour = t.hour!; x.minute = t.minute!
         x.name = x.name.trimmingCharacters(in: .whitespaces)
+        x.fullName = x.fullName.trimmingCharacters(in: .whitespaces)
+        if x.name.isEmpty, let last = x.fullName.split(separator: " ").last { x.name = String(last) }
         return x
     }
 
     var body: some View {
         Section {
             TextField("Tên gọi (không bắt buộc)", text: $p.name)
+            TextField("Họ tên đầy đủ, cho thần số học (không bắt buộc)", text: $p.fullName)
+                .textInputAutocapitalization(.words)
             DatePicker("Ngày sinh (dương)", selection: $birth, in: ...Date(), displayedComponents: .date)
                 .environment(\.locale, Locale(identifier: "vi_VN"))
             Toggle("Biết giờ sinh", isOn: $p.hasTime)
