@@ -10,6 +10,8 @@ struct SettingsView: View {
     @State private var errorText: String?
     @State private var exportURL: URL?
     @State private var confirmWipe = false
+    @State private var exporting = false
+    @State private var showShare = false
     @AppStorage("remindOn") private var remind = false
     @AppStorage("remindMinutes") private var remindMinutes = 21 * 60
 
@@ -63,9 +65,20 @@ struct SettingsView: View {
                     Text("Ngân sách tính trên tất cả các ví, không tính chuyển ví và danh mục đã tắt khỏi báo cáo.")
                 }
                 Section {
-                    if let u = exportURL {
-                        ShareLink(item: u) { Label("Xuất ra Excel (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up") }
+                    Button {
+                        exporting = true
+                        DispatchQueue.main.async {
+                            exportURL = store.writeExcel()
+                            exporting = false
+                            if exportURL != nil { showShare = true }
+                        }
+                    } label: {
+                        HStack {
+                            Label("Xuất ra Excel (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up")
+                            if exporting { Spacer(); ProgressView() }
+                        }
                     }
+                    .disabled(exporting)
                     Toggle(isOn: $lockEnabled) { Label("Khoá bằng Face ID", systemImage: "faceid") }
                     Button(role: .destructive) { confirmWipe = true } label: { Label("Xoá toàn bộ dữ liệu", systemImage: "trash") }
                 } header: { Text("Dữ liệu") } footer: {
@@ -83,7 +96,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Cài đặt")
-            .task(id: store.data.txns.count) { exportURL = store.writeExcel() }
+            .sheet(isPresented: $showShare) {
+                if let u = exportURL { ShareSheet(items: [u]).ignoresSafeArea() }
+            }
             .onChange(of: remind) { _, on in Reminder.schedule(on: on, minutes: remindMinutes) }
             .fileImporter(isPresented: $importing, allowedContentTypes: types) { r in
                 switch r {
@@ -351,4 +366,12 @@ struct RecurringView: View {
         }
         .navigationTitle("Khoản định kỳ")
     }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

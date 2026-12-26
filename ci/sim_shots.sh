@@ -10,13 +10,16 @@ mkdir -p shots
 shot(){ # tên, tab, report
   xcrun simctl terminate "$DEV" com.leduc.thuchigon 2>/dev/null
   SIMCTL_CHILD_THUCHI_DEMO=1 SIMCTL_CHILD_THUCHI_TAB="$2" SIMCTL_CHILD_THUCHI_REPORT="${3:-0}" SIMCTL_CHILD_THUCHI_PANE="${4:-0}" xcrun simctl launch "$DEV" com.leduc.thuchigon >/dev/null
-  sleep 5; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
+  sleep "${5:-6}"; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
 shot 1_ghi_nhanh 0
 shot 2_so 1
 shot 3_bao_cao_thang 2 0
 shot 4_bao_cao_nam 2 1
 shot 5_bao_cao_danh_muc 2 2
 shot 6_tai_san 3
-shot 7_cai_dat 4
+shot 7_cai_dat 4 0 0 10
 shot 8_chuyen_tien 0 0 2
+sleep 3
+echo "== crash reports"; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
+for f in $(ls -t ~/Library/Logs/DiagnosticReports/ThuChi* 2>/dev/null | head -1); do head -c 4000 "$f"; done
 ls -la shots
