@@ -39,12 +39,24 @@ let sheet = XLSXWriter.Sheet(name: "Giao dịch", rows: [
     [.text("25/12/2026"), .text("11:00"), .text("Chuyển đến"), .text("Chuyển tiền"), .text(""), .text("Tiền mặt"), .number(2000000), .text("")],
 ])
 do {
-    let d = XLSXWriter.data([sheet, XLSXWriter.Sheet(name: "Theo tháng", rows: [[.text("Tháng")]])])
+    let ts = XLSXWriter.Sheet(name: "Tài sản", rows: [
+        ["Ví / tài khoản", "Loại", "Số dư đầu", "Số dư hiện tại"].map { XLSXWriter.Cell.text($0) },
+        [.text("Tiền mặt"), .text("Tiền dùng hằng ngày"), .number(300000), .number(0)],
+        [.text("Sổ tiết kiệm"), .text("Tiền gửi tiết kiệm"), .number(100000000), .number(100000000)],
+        [.text("Vay mua nhà"), .text("Khoản vay, thẻ tín dụng"), .number(-50000000), .number(-50000000)],
+        [.text("Vàng"), .text("Đầu tư, vàng, ngoại tệ"), .number(20000000), .number(20000000)],
+        [.text("Tổng tài sản"), .text(""), .text(""), .number(0)],
+        [.text("Tài sản ròng"), .text(""), .text(""), .number(0)],
+    ])
+    let d = XLSXWriter.data([sheet, XLSXWriter.Sheet(name: "Theo tháng", rows: [[.text("Tháng")]]), ts])
     try d.write(to: URL(fileURLWithPath: "export_test.xlsx"))
     let r = try ImportParser.parse(data: d, fileName: "export_test.xlsx")
     print("== xuất rồi nạp: \(r.rows.count) dòng, chuyển \(r.transfers)")
     for p in r.rows { print("   \(p.kind.rawValue) \(p.amount) [\(p.category) / \(p.sub)] [\(p.wallet)] \(p.transfer) \(p.note)") }
     if r.rows.count != 4 || r.transfers != 2 || r.rows.first(where: { $0.amount == 50000 })?.note != "A & B <x>" { print("   SAI xuất/nạp"); failed = true }
     if r.rows.first(where: { $0.amount == 2000000 && $0.wallet == "Tiền mặt" })?.kind != .thu { print("   SAI chiều chuyển"); failed = true }
+    print("   loại ví: \(r.walletTypes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.rawValue)" }) số dư đầu: \(r.openings.sorted { $0.key < $1.key })")
+    if r.walletTypes.count != 4 || r.walletTypes["Vay mua nhà"] != .debt || r.walletTypes["Vàng"] != .invest || r.walletTypes["Sổ tiết kiệm"] != .saving
+        || r.openings["Vay mua nhà"] != -50000000 || r.openings["Tiền mặt"] != 300000 { print("   SAI sheet Tài sản"); failed = true }
 } catch { print("LỖI xuất/nạp \(error)"); failed = true }
 exit(failed ? 1 : 0)

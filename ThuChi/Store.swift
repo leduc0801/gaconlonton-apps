@@ -238,7 +238,15 @@ final class Store: ObservableObject {
         var walletIDs: [String: UUID] = [:]
         var added = 0, dup = 0
         let defaultWallet = data.wallets.first?.id ?? addWallet("Tiền mặt")
-        let existingWallets = Set(data.wallets.map { ImportParser.norm($0.name) })
+        // Ví "trống" (chưa có khoản nào, số dư đầu 0, ví dụ ví mặc định lúc mới cài) được nhận số dư đầu và loại từ file.
+        let usedBefore = Set(data.txns.map { $0.walletID })
+        let existingWallets = Set(data.wallets.filter { usedBefore.contains($0.id) || $0.opening != 0 }.map { ImportParser.norm($0.name) })
+        for (name, t) in r.walletTypes where !data.wallets.contains(where: { ImportParser.norm($0.name) == ImportParser.norm(name) }) {
+            _ = addWallet(name, type: t)
+        }
+        for p in r.rows where !p.wallet.isEmpty {
+            if let w = data.wallets.first(where: { ImportParser.norm($0.name) == ImportParser.norm(p.wallet) }) { walletIDs[p.wallet] = w.id }
+        }
         for p in r.rows {
             if keys.contains(p.key) { dup += 1; continue }
             let ck = ImportResult.catKey(p.kind, p.category)
@@ -260,6 +268,9 @@ final class Store: ObservableObject {
         // số dư đầu kỳ cho ví mới tạo từ file
         for (name, v) in r.openings where !existingWallets.contains(ImportParser.norm(name)) {
             if let i = data.wallets.firstIndex(where: { ImportParser.norm($0.name) == ImportParser.norm(name) }) { data.wallets[i].opening = v }
+        }
+        for (name, t) in r.walletTypes where !existingWallets.contains(ImportParser.norm(name)) {
+            if let i = data.wallets.firstIndex(where: { ImportParser.norm($0.name) == ImportParser.norm(name) }) { data.wallets[i].type = t }
         }
         for i in data.categories.indices where data.categories[i].isTransfer {
             data.categories[i].symbol = "arrow.left.arrow.right"; data.categories[i].color = "#9AA3AE"

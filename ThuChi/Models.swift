@@ -20,11 +20,21 @@ struct Category: Codable, Identifiable, Hashable {
 enum WalletType: String, Codable, CaseIterable, Identifiable {
     case spend, saving, invest, lent, debt
     var id: String { rawValue }
+    /// Đọc lại loại ví từ cột "Loại" của sheet Tài sản (file app tự xuất).
+    static func from(title raw: String) -> WalletType? {
+        let s = raw.lowercased()
+        if s.contains("vay") && !s.contains("cho vay") || s.contains("thẻ") || s.contains("nợ") { return .debt }
+        if s.contains("cho vay") { return .lent }
+        if s.contains("tiết kiệm") || s.contains("tiền gửi") { return .saving }
+        if s.contains("đầu tư") || s.contains("vàng") { return .invest }
+        if s.contains("hằng ngày") { return .spend }
+        return nil
+    }
     var title: String {
         switch self {
         case .spend: return "Tiền dùng hằng ngày"
         case .saving: return "Tiền gửi tiết kiệm"
-        case .invest: return "Đầu tư"
+        case .invest: return "Đầu tư, vàng, ngoại tệ"
         case .lent: return "Cho vay"
         case .debt: return "Khoản vay, thẻ tín dụng"
         }

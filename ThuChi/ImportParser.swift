@@ -22,6 +22,7 @@ struct ImportResult: Identifiable {
     var transfers: Int
     var columns: [String]
     var openings: [String: Int64] = [:]   // số dư đầu kỳ theo ví (tên sheet)
+    var walletTypes: [String: WalletType] = [:]   // từ sheet Tài sản của file app tự xuất
     var sheets: [String] = []
     static func catKey(_ k: Kind, _ name: String) -> String { k.rawValue + "|" + ImportParser.norm(name) }
 
@@ -143,6 +144,20 @@ enum ImportParser {
             all.sheets += p.sheets
         }
         all.sheet = all.sheets.joined(separator: ", ")
+        // File do app xuất: sheet "Tài sản" giữ loại ví và số dư đầu, để đổi máy không lệch số dư.
+        if let ts = sheets.first(where: { norm($0.0) == "tai san" })?.1,
+           let hi = ts.prefix(5).firstIndex(where: { r in r.count >= 3 && norm(r[0]).hasPrefix("vi") && r.contains { norm($0).hasPrefix("so du dau") } }) {
+            let h = ts[hi]
+            let oi = h.firstIndex { norm($0).hasPrefix("so du dau") } ?? 2
+            let ti = h.firstIndex { norm($0) == "loai" } ?? 1
+            for r in ts.dropFirst(hi + 1) {
+                guard r.count > oi else { continue }
+                let name = clean(r[0]), type = ti < r.count ? clean(r[ti]) : ""
+                guard !name.isEmpty, let t = WalletType.from(title: type) else { continue }
+                all.walletTypes[name] = t
+                all.openings[name] = money(clean(r[oi]))
+            }
+        }
         all.rows.sort { $0.date < $1.date }
         return all
     }

@@ -82,7 +82,7 @@ struct SettingsView: View {
                     Toggle(isOn: $lockEnabled) { Label("Khoá bằng Face ID", systemImage: "faceid") }
                     Button(role: .destructive) { confirmWipe = true } label: { Label("Xoá toàn bộ dữ liệu", systemImage: "trash") }
                 } header: { Text("Dữ liệu") } footer: {
-                    Text("Dữ liệu chỉ nằm trên máy này. Hãy xuất ra Excel định kỳ và lưu vào Tệp, iCloud Drive hoặc gửi cho chính mình. File xuất nạp lại được ở mục Nạp dữ liệu khi đổi máy.")
+                    Text("Dữ liệu chỉ nằm trên máy này và đi theo bản sao lưu iPhone của chính bạn. Nên xuất ra Excel định kỳ và cất vào Tệp hoặc iCloud Drive. Khi đổi máy, nạp lại file này ở mục Nạp dữ liệu: giữ nguyên ví, loại tài sản và số dư.")
                 }
                 Section {
                     Label("Dữ liệu chỉ lưu trên iPhone này. Không tài khoản, không máy chủ, không quảng cáo, không theo dõi.", systemImage: "lock.shield.fill")
