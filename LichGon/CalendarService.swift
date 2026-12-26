@@ -12,6 +12,7 @@ struct CalEvent: Identifiable, Hashable {
     let calendar: String
     let color: Color
     let location: String?
+    var isWork: Bool = false
 }
 
 @MainActor
@@ -20,6 +21,19 @@ final class CalendarService: ObservableObject {
     @Published var status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
     @Published var calendars: [EKCalendar] = []
     @Published var version = 0
+    var workIds: Set<String> = []
+    var personalIds: Set<String> = []
+
+    func applyRules(_ st: Settings) {
+        workIds = Set(st.workCalendars); personalIds = Set(st.personalCalendars)
+        version += 1
+    }
+
+    func isWork(_ c: EKCalendar) -> Bool {
+        if workIds.contains(c.calendarIdentifier) { return true }
+        if personalIds.contains(c.calendarIdentifier) { return false }
+        return c.source.sourceType == .exchange
+    }
     let demo = ProcessInfo.processInfo.environment["LICH_DEMO"] == "1"
 
     init() {
@@ -60,7 +74,8 @@ final class CalendarService: ObservableObject {
         return store.events(matching: pred).map {
             CalEvent(id: ($0.eventIdentifier ?? UUID().uuidString) + "\($0.startDate.timeIntervalSince1970)",
                      title: $0.title ?? "(Không tên)", start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay,
-                     calendar: $0.calendar.title, color: Color(cgColor: $0.calendar.cgColor), location: $0.location)
+                     calendar: $0.calendar.title, color: Color(cgColor: $0.calendar.cgColor), location: $0.location,
+                     isWork: isWork($0.calendar))
         }.sorted { ($0.allDay ? 0 : 1, $0.start) < ($1.allDay ? 0 : 1, $1.start) }
     }
 
@@ -135,7 +150,7 @@ enum DemoEvents {
             for it in items where it.0 == wd {
                 let s = cal.date(bySettingHour: it.1, minute: 0, second: 0, of: d)!
                 r.append(CalEvent(id: "\(it.3)\(s)", title: it.3, start: s, end: s.addingTimeInterval(Double(it.2) * 60),
-                                  allDay: false, calendar: it.4, color: it.5, location: nil))
+                                  allDay: false, calendar: it.4, color: it.5, location: nil, isWork: it.4.contains("Outlook")))
             }
             d = cal.date(byAdding: .day, value: 1, to: d)!
         }
@@ -149,7 +164,7 @@ enum Reminders {
     }
 
     /// Xếp lại toàn bộ thông báo cục bộ (tối đa 60 cái gần nhất).
-    static func reschedule(_ data: AppData) {
+    static func reschedule(_ data: AppData, events: ((Date) -> [CalEvent])? = nil) {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         let cal = Lunar.vnCalendar
@@ -182,6 +197,24 @@ enum Reminders {
                     items.append((fire, "Ngày mai là \(what) \(l.monthName.lowercased())", "\(Insights.dm(next)) dương lịch. Nhớ chuẩn bị hương hoa nếu nhà bạn có thắp hương."))
                 }
                 d = next
+            }
+        }
+        if st.morningSummary, let events {
+            var d = cal.startOfDay(for: now)
+            for _ in 0..<7 {
+                if let fire = cal.date(bySettingHour: 7, minute: 0, second: 0, of: d), fire > now {
+                    let evs = events(d).filter { !$0.allDay }
+                    let anns = data.anniversaries.filter { a in a.enabled && a.next(from: d).map { cal.isDate($0, inSameDayAs: d) } == true }
+                    let l = Lunar.lunar(d)
+                    var parts: [String] = []
+                    if !evs.isEmpty {
+                        let first = evs[0]
+                        parts.append("\(evs.count) lịch, đầu tiên \(Fmt.time(first.start)) \(first.title)")
+                    } else { parts.append("Không có lịch hẹn") }
+                    for a in anns { parts.append(a.title) }
+                    items.append((fire, "\(Fmt.weekday(d)), \(Insights.dm(d)) · âm \(l.day)/\(l.month)", parts.joined(separator: " · ") + "."))
+                }
+                d = cal.date(byAdding: .day, value: 1, to: d)!
             }
         }
         items.sort { $0.0 < $1.0 }

@@ -14,7 +14,7 @@ struct AnniversaryListView: View {
                             Label("Chưa có ngày nào", systemImage: "flame").font(.headline)
                             Text("Thêm ngày giỗ, sinh nhật âm lịch của người thân. App tự đổi sang dương lịch mỗi năm và nhắc trước 7 ngày, 1 ngày, đúng ngày.")
                                 .font(.subheadline).foregroundStyle(.secondary)
-                            Button("Thêm ngày giỗ") { adding = true }.buttonStyle(.borderedProminent)
+                            Button("Thêm ngày giỗ") { adding = true }.buttonStyle(HButtonStyle())
                         }
                         .padding(.vertical, 6)
                     }
@@ -32,6 +32,7 @@ struct AnniversaryListView: View {
                     }
                 }
             }
+            .hScreen()
             .navigationTitle("Ngày giỗ")
             .toolbar { Button { adding = true } label: { Image(systemName: "plus") } }
             .sheet(isPresented: $adding) { AnniversaryForm(item: Anniversary(name: "", lunarDay: 1, lunarMonth: 1), isNew: true) }
@@ -41,7 +42,7 @@ struct AnniversaryListView: View {
 
     func row(_ a: Anniversary, _ d: Date) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: a.kind.icon).foregroundStyle(a.enabled ? Theme.accent : .secondary).frame(width: 26)
+            Image(systemName: a.kind.icon).foregroundStyle(a.enabled ? Theme.gold : .hFaint).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.title).font(.body.weight(.medium)).foregroundStyle(.primary)
                 Text("\(a.lunarText) · \(Fmt.full(d))").font(.caption).foregroundStyle(.secondary)
@@ -54,7 +55,7 @@ struct AnniversaryListView: View {
             Spacer()
             VStack(alignment: .trailing) {
                 Text(Fmt.countdown(d)).font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Fmt.daysUntil(d) <= 7 ? Theme.accent : .secondary)
+                    .foregroundStyle(Fmt.daysUntil(d) <= 7 ? Theme.gold : Color.hSoft)
                 if !a.enabled { Text("Tắt nhắc").font(.caption2).foregroundStyle(.secondary) }
             }
         }
@@ -128,6 +129,7 @@ struct AnniversaryForm: View {
                     }
                 }
             }
+            .hScreen()
             .navigationTitle(isNew ? "Thêm ngày" : "Sửa ngày")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

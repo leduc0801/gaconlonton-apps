@@ -31,7 +31,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Lịch Gọn đọc lịch trên iPhone (Google, Outlook, iCloud) để hiện cùng âm lịch. Dữ liệu chỉ xử lý trên máy.</string>
+	<string>Lịch Gọn đọc lịch làm việc và cá nhân trên iPhone (Outlook, Google, iCloud) để hiện cùng âm lịch. Lịch chỉ được đọc trên máy, không gửi lên máy chủ.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Lịch Gọn đọc lịch trên iPhone để hiện cùng âm lịch. Dữ liệu chỉ xử lý trên máy.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>

@@ -127,6 +127,35 @@ struct Settings: Codable, Equatable {
     var hiddenCalendars: [String] = []
     var systems: [InsightSystem] = InsightSystem.allCases
     var showLunarHolidays = true
+    /// Lịch được đánh dấu công việc / cá nhân (ghi đè mặc định: Exchange là công việc)
+    var workCalendars: [String] = []
+    var personalCalendars: [String] = []
+    var workStart = 8
+    var workEnd = 17
+    /// weekday theo Calendar (1 = CN, 2 = T2 … 7 = T7)
+    var workDays: [Int] = [2, 3, 4, 5, 6]
+    var morningSummary = false
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Settings()
+        onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? d.onboarded
+        remindOffsets = try c.decodeIfPresent([Int].self, forKey: .remindOffsets) ?? d.remindOffsets
+        remindHour = try c.decodeIfPresent(Int.self, forKey: .remindHour) ?? d.remindHour
+        remindMung1 = try c.decodeIfPresent(Bool.self, forKey: .remindMung1) ?? d.remindMung1
+        remindRam = try c.decodeIfPresent(Bool.self, forKey: .remindRam) ?? d.remindRam
+        hiddenCalendars = try c.decodeIfPresent([String].self, forKey: .hiddenCalendars) ?? d.hiddenCalendars
+        systems = try c.decodeIfPresent([InsightSystem].self, forKey: .systems) ?? d.systems
+        showLunarHolidays = try c.decodeIfPresent(Bool.self, forKey: .showLunarHolidays) ?? d.showLunarHolidays
+        workCalendars = try c.decodeIfPresent([String].self, forKey: .workCalendars) ?? d.workCalendars
+        personalCalendars = try c.decodeIfPresent([String].self, forKey: .personalCalendars) ?? d.personalCalendars
+        workStart = try c.decodeIfPresent(Int.self, forKey: .workStart) ?? d.workStart
+        workEnd = try c.decodeIfPresent(Int.self, forKey: .workEnd) ?? d.workEnd
+        workDays = try c.decodeIfPresent([Int].self, forKey: .workDays) ?? d.workDays
+        morningSummary = try c.decodeIfPresent(Bool.self, forKey: .morningSummary) ?? d.morningSummary
+    }
 }
 
 struct AppData: Codable {

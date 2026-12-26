@@ -19,7 +19,7 @@ struct OnboardingView: View {
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color.hBg.ignoresSafeArea())
     }
 
     var welcome: some View {
@@ -28,15 +28,15 @@ struct OnboardingView: View {
             Image(systemName: "calendar.badge.clock").font(.system(size: 64)).foregroundStyle(Theme.accent)
             Text("Lịch Gọn").font(.largeTitle.bold())
             VStack(alignment: .leading, spacing: 14) {
-                feature("calendar", "Gom lịch Google, Outlook, iCloud trên iPhone, kèm âm lịch")
+                feature("calendar", "Gom lịch làm việc (Outlook) và lịch cá nhân (Google, iCloud) kèm âm lịch")
                 feature("flame", "Nhắc ngày giỗ theo âm lịch, tự đổi sang dương lịch mỗi năm")
                 feature("sparkles", "Lưu ý ngày, tháng, năm theo tử vi, bát tự, hoàng đạo, thần số học, chiêm tinh")
-                feature("lock.shield", "Không quảng cáo, dữ liệu chỉ lưu trên máy")
+                feature("lock.shield", "Dữ liệu chỉ nằm trên iPhone của bạn: không máy chủ, không tài khoản, không quảng cáo")
             }
             .padding(.horizontal, 28)
             Spacer()
             Button { withAnimation { page = 1 } } label: { Text("Bắt đầu").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large).padding(.horizontal, 28)
+                .buttonStyle(HButtonStyle()).padding(.horizontal, 28)
             Spacer().frame(height: 50)
         }
     }
@@ -51,7 +51,7 @@ struct OnboardingView: View {
     var profile: some View {
         VStack(spacing: 0) {
             Text("Hồ sơ của bạn").font(.title2.bold()).padding(.top, 30)
-            Text("Dùng để tính phần lưu ý. Có thể nhập sau.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Dùng để tính phần lưu ý, chỉ lưu trên máy. Có thể nhập sau.").font(.subheadline).foregroundStyle(.secondary)
             Form { ProfileFields(p: $p, birth: $birth, time: $time) }
                 .scrollContentBackground(.hidden)
             HStack {
@@ -60,7 +60,7 @@ struct OnboardingView: View {
                 Button("Lưu và tiếp tục") {
                     store.data.profile = ProfileFields.merged(p, birth, time)
                     withAnimation { page = 2 }
-                }.buttonStyle(.borderedProminent)
+                }.buttonStyle(HButtonStyle())
             }
             .padding(.horizontal, 28).padding(.bottom, 50)
         }
@@ -85,7 +85,7 @@ struct OnboardingView: View {
             }
             Spacer()
             Button { store.data.settings.onboarded = true } label: { Text("Vào app").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large)
+                .buttonStyle(HButtonStyle())
             Spacer().frame(height: 50)
         }
         .padding(.horizontal, 24)

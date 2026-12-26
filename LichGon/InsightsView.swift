@@ -48,7 +48,7 @@ struct InsightsView: View {
                             Label("Chưa có hồ sơ", systemImage: "person.crop.circle.badge.plus").font(.headline)
                             Text("Nhập ngày sinh (và giờ sinh nếu biết) để xem lưu ý theo ngày, tháng, năm. Thông tin chỉ lưu trên iPhone của bạn.")
                                 .font(.subheadline).foregroundStyle(.secondary)
-                            Button("Nhập hồ sơ") { editProfile = true }.buttonStyle(.borderedProminent)
+                            Button("Nhập hồ sơ") { editProfile = true }.buttonStyle(HButtonStyle())
                         }
                     }
                 }
@@ -61,7 +61,7 @@ struct InsightsView: View {
                 }
             }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.hBg.ignoresSafeArea())
             .navigationTitle("Lưu ý")
             .sheet(isPresented: $editProfile) { ProfileForm() }
         }
@@ -122,7 +122,7 @@ struct InsightsView: View {
                 Image(systemName: "pencil").foregroundStyle(.secondary)
             }
             .padding(12)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color.hPaper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -235,6 +235,7 @@ struct GoodDaysView: View {
                     Text("Cách chọn theo lịch vạn niên phổ biến, mang tính tham khảo.").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            .hScreen()
             .navigationTitle("Chọn ngày tốt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Xong") { dismiss() } }

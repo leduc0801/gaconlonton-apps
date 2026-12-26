@@ -38,6 +38,7 @@ targets:
       - path: LichWidget
         excludes: ["Info.plist"]
       - path: LichGon/Lunar.swift
+      - path: LichGon/HissaTheme.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.leduc.lichgon.widget

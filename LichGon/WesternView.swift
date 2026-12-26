@@ -63,7 +63,7 @@ struct WesternView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 46)
         .padding(.horizontal, 4)
-        .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.hLine2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     func areasCard(_ h: Horoscope) -> some View {
@@ -155,7 +155,7 @@ struct WesternView: View {
                     ForEach(1...9, id: \.self) { n in
                         Text("\(n)").font(.caption.weight(n == py ? .bold : .regular))
                             .frame(maxWidth: .infinity, minHeight: 26)
-                            .background(n == py ? Theme.accent : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 6))
+                            .background(n == py ? Theme.accent : Color.hLine2, in: RoundedRectangle(cornerRadius: 6))
                             .foregroundStyle(n == py ? .white : .secondary)
                     }
                 }

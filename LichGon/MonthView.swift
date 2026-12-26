@@ -20,13 +20,13 @@ struct MonthView: View {
                         Button { showGoodDays = true } label: { Label("Chọn ngày tốt", systemImage: "checkmark.seal").frame(maxWidth: .infinity) }
                         Button { showConvert = true } label: { Label("Đổi ngày", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity) }
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(HButtonStyle(kind: .ghost))
                     dayDetail
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.hBg.ignoresSafeArea())
             .navigationTitle("Lịch")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -82,7 +82,7 @@ struct MonthView: View {
             }
             HStack(spacing: 0) {
                 ForEach(["T2", "T3", "T4", "T5", "T6", "T7", "CN"], id: \.self) { w in
-                    Text(w).font(.caption.weight(.semibold)).foregroundStyle(w == "CN" ? Theme.accent : .secondary)
+                    Text(w).font(.caption.weight(.semibold)).foregroundStyle(w == "CN" ? Theme.sunday : Color.hSoft)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -92,7 +92,7 @@ struct MonthView: View {
                 }
             }
             HStack(spacing: 14) {
-                legend(Theme.accent, "Lễ, Tết")
+                legend(Theme.gold, "Lễ, Tết")
                 legend(.blue, "Có lịch")
                 legend(Theme.gold, "Ngày giỗ")
                 legend(Theme.good, "Hoàng đạo")
@@ -128,9 +128,9 @@ struct MonthView: View {
         let lunarText = l.day == 1 ? "\(l.day)/\(l.month)\(l.leap ? "N" : "")" : "\(l.day)"
         return VStack(spacing: 1) {
             Text("\(day)").font(.system(size: 17, weight: isToday ? .bold : .medium, design: .rounded))
-                .foregroundStyle(isSel ? .white : (holiday || sunday) ? Theme.accent : .primary)
+                .foregroundStyle(isSel ? .white : holiday ? Theme.gold : sunday ? Theme.sunday : Color.hInk)
             Text(lunarText).font(.system(size: 10, weight: l.day == 1 || l.day == 15 ? .bold : .regular))
-                .foregroundStyle(isSel ? .white.opacity(0.9) : (l.day == 1 || l.day == 15) ? Theme.accent : .secondary)
+                .foregroundStyle(isSel ? .white.opacity(0.9) : (l.day == 1 || l.day == 15) ? Theme.gold : Color.hSoft)
             HStack(spacing: 2) {
                 if busy { Circle().fill(isSel ? .white : .blue).frame(width: 4, height: 4) }
                 if gio { Circle().fill(isSel ? .white : Theme.gold).frame(width: 4, height: 4) }
@@ -162,7 +162,7 @@ struct MonthView: View {
                 }
                 ForEach(anns) { a in
                     Label(a.title + (a.count(at: selected).map { a.kind == .gio ? " (lần thứ \($0))" : "" } ?? ""), systemImage: a.kind.icon)
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
+                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.gold)
                 }
                 if !cal.granted {
                     Text("Chưa cho phép đọc lịch.").font(.subheadline).foregroundStyle(.secondary)
@@ -208,6 +208,7 @@ struct ConverterView: View {
                     }
                 }
             }
+            .hScreen()
             .navigationTitle("Đổi ngày")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Xong") { dismiss() } }

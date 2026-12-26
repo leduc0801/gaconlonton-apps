@@ -17,8 +17,8 @@ struct Provider: TimelineProvider {
     }
 }
 
-private let red = Color(red: 0.75, green: 0.18, blue: 0.16)
-private let gold = Color(red: 0.85, green: 0.60, blue: 0.10)
+private let red = Color.hEmerald
+private let gold = Color.hAmber
 
 struct LichWidgetView: View {
     @Environment(\.widgetFamily) var family
@@ -55,7 +55,7 @@ struct LichWidgetView: View {
                 small(d, day, l, cc, hd.good)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Ngày \(Lunar.name(cc))").font(.subheadline.weight(.semibold))
-                    Text("\(hd.good ? "Hoàng đạo" : "Hắc đạo") · \(hd.name)").font(.caption).foregroundStyle(hd.good ? .green : .secondary)
+                    Text("\(hd.good ? "Hoàng đạo" : "Hắc đạo") · \(hd.name)").font(.caption).foregroundStyle(hd.good ? Color.hEmerald : .secondary)
                     Text("Trực \(Lunar.truc[Lunar.trucIndex(dn)]) · \(Lunar.tietKhi[Lunar.tietKhiIndex(dn)])").font(.caption).foregroundStyle(.secondary)
                     Text("Giờ tốt: " + Lunar.gioHoangDao(dayChi: cc.chi).map { Lunar.chi[$0] }.joined(separator: ", "))
                         .font(.caption).lineLimit(2)

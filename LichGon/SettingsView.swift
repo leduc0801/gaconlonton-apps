@@ -38,8 +38,10 @@ struct SettingsView: View {
                     }
                 } header: { Text("Phần lưu ý hiển thị") }
                 Section {
-                    Label("Không quảng cáo, không thu thập dữ liệu. Hồ sơ, ngày giỗ, cài đặt chỉ lưu trên iPhone này. Lịch được đọc ngay trên máy, không gửi đi đâu.", systemImage: "lock.shield")
-                        .font(.subheadline)
+                    Label("Dữ liệu của bạn chỉ nằm trên iPhone này", systemImage: "lock.shield.fill")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.hEmeraldDeep)
+                    Text("Lịch Gọn không có máy chủ, không có tài khoản và không kết nối Internet. Hồ sơ, ngày giỗ, cài đặt lưu trong app trên máy; lịch Google, Outlook được đọc ngay trên máy và không gửi đi đâu. Không quảng cáo, không theo dõi.")
+                        .font(.subheadline).foregroundStyle(Color.hSoft)
                     Button("Xoá toàn bộ dữ liệu trong app", role: .destructive) { confirmReset = true }
                 } header: { Text("Quyền riêng tư") }
                 Section {
@@ -47,6 +49,7 @@ struct SettingsView: View {
                     LabeledContent("Phát triển bởi", value: "gaconlonton")
                 }
             }
+            .hScreen()
             .navigationTitle("Cài đặt")
             .sheet(isPresented: $editProfile) { ProfileForm() }
             .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
@@ -77,20 +80,56 @@ struct SettingsView: View {
                 ForEach(cal.groups, id: \.0) { group in
                     DisclosureGroup(group.0) {
                         ForEach(group.1, id: \.calendarIdentifier) { c in
-                            Toggle(isOn: Binding(
-                                get: { !store.data.settings.hiddenCalendars.contains(c.calendarIdentifier) },
-                                set: { on in
-                                    store.data.settings.hiddenCalendars.removeAll { $0 == c.calendarIdentifier }
-                                    if !on { store.data.settings.hiddenCalendars.append(c.calendarIdentifier) }
-                                })) {
-                                HStack { Circle().fill(Color(cgColor: c.cgColor)).frame(width: 10, height: 10); Text(c.title) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Toggle(isOn: Binding(
+                                    get: { !store.data.settings.hiddenCalendars.contains(c.calendarIdentifier) },
+                                    set: { on in
+                                        store.data.settings.hiddenCalendars.removeAll { $0 == c.calendarIdentifier }
+                                        if !on { store.data.settings.hiddenCalendars.append(c.calendarIdentifier) }
+                                    })) {
+                                    HStack { Circle().fill(Color(cgColor: c.cgColor)).frame(width: 10, height: 10); Text(c.title) }
+                                }
+                                Picker("Loại lịch", selection: Binding(
+                                    get: { cal.isWork(c) },
+                                    set: { work in
+                                        let id = c.calendarIdentifier
+                                        store.data.settings.workCalendars.removeAll { $0 == id }
+                                        store.data.settings.personalCalendars.removeAll { $0 == id }
+                                        if work { store.data.settings.workCalendars.append(id) } else { store.data.settings.personalCalendars.append(id) }
+                                    })) {
+                                    Text("Cá nhân").tag(false)
+                                    Text("Công việc").tag(true)
+                                }
+                                .pickerStyle(.segmented)
                             }
                         }
                     }
                 }
             }
             NavigationLink("Cách thêm lịch Google, Outlook") { CalendarHelpView() }
-        } header: { Text("Lịch hiển thị") }
+        } header: { Text("Lịch hiển thị") } footer: {
+            Text("Lịch Outlook/Exchange mặc định là lịch công việc. Bạn đổi loại từng lịch ở trên.")
+        }
+        Section {
+            Stepper("Bắt đầu: \(store.data.settings.workStart):00", value: $store.data.settings.workStart, in: 5...12)
+            Stepper("Kết thúc: \(store.data.settings.workEnd):00", value: $store.data.settings.workEnd, in: 13...22)
+            HStack(spacing: 6) {
+                ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { w in
+                    let on = store.data.settings.workDays.contains(w)
+                    Button(w == 1 ? "CN" : "T\(w)") {
+                        if on { store.data.settings.workDays.removeAll { $0 == w } } else { store.data.settings.workDays.append(w) }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .background(on ? Color.hEmerald : Color.hLine2, in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(on ? .white : Color.hSoft)
+                    .buttonStyle(.plain)
+                }
+            }
+            Toggle("Tóm tắt lịch mỗi sáng lúc 7:00", isOn: $store.data.settings.morningSummary)
+        } header: { Text("Giờ làm việc") } footer: {
+            Text("Dùng để tính giờ bận và giờ trống trong ngày làm việc. Bản tóm tắt buổi sáng được tạo ngay trên máy.")
+        }
     }
 
     var remindSection: some View {
@@ -137,6 +176,7 @@ struct CalendarHelpView: View {
                 Text("App chỉ đọc lịch ngay trên iPhone, không đăng nhập hay lưu tài khoản của bạn.")
             }
         }
+        .hScreen()
         .navigationTitle("Thêm lịch")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -159,6 +199,7 @@ struct ProfileForm: View {
                     }
                 }
             }
+            .hScreen()
             .navigationTitle("Hồ sơ của bạn")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -18,22 +18,32 @@ struct LichApp: App {
             .environmentObject(store)
             .environmentObject(cal)
             .tint(Theme.accent)
+            .preferredColorScheme(.light)
             .onChange(of: phase) { _, p in
-                if p == .active { cal.reload(); if !store.demo { Reminders.reschedule(store.data) } }
+                if p == .active { cal.reload(); resched() }
             }
-            .task { if !store.demo && store.data.settings.onboarded { Reminders.reschedule(store.data) } }
-            .onChange(of: store.data.anniversaries) { _, _ in if !store.demo { Reminders.reschedule(store.data) } }
-            .onChange(of: store.data.settings) { _, _ in if !store.demo { Reminders.reschedule(store.data) } }
+            .task { cal.applyRules(store.data.settings); if store.data.settings.onboarded { resched() } }
+            .onChange(of: store.data.anniversaries) { _, _ in resched() }
+            .onChange(of: store.data.settings) { _, st in cal.applyRules(st); resched() }
         }
     }
 }
 
+extension LichApp {
+    @MainActor func resched() {
+        guard !store.demo else { return }
+        let hidden = store.data.settings.hiddenCalendars
+        Reminders.reschedule(store.data) { [cal] d in cal.events(on: d, hidden: hidden) }
+    }
+}
+
 enum Theme {
-    static let accent = Color(red: 0.75, green: 0.18, blue: 0.16)
-    static let gold = Color(red: 0.85, green: 0.60, blue: 0.10)
-    static let good = Color(red: 0.13, green: 0.55, blue: 0.33)
-    static let careful = Color(red: 0.85, green: 0.45, blue: 0.10)
-    static func tone(_ t: Tone) -> Color { t == .good ? good : t == .careful ? careful : .secondary }
+    static let accent = Color.hEmerald
+    static let gold = Color.hAmber
+    static let good = Color.hEmerald
+    static let careful = Color.hBrick
+    static let sunday = Color.hBrick
+    static func tone(_ t: Tone) -> Color { t == .good ? good : t == .careful ? Color.hAmber : .hFaint }
 }
 
 struct ContentView: View {
@@ -60,9 +70,7 @@ struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .hCard()
     }
 }
 
@@ -140,10 +148,7 @@ struct LunarInfoCard: View {
                 GridRow {
                     Text("Loại").foregroundStyle(.secondary)
                     HStack(spacing: 6) {
-                        Text(hd.good ? "Hoàng đạo" : "Hắc đạo")
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background((hd.good ? Theme.good : Color.gray).opacity(0.15), in: Capsule())
-                            .foregroundStyle(hd.good ? Theme.good : .secondary)
+                        HPill(text: hd.good ? "Hoàng đạo" : "Hắc đạo", tone: hd.good ? .grn : .gray)
                         Text("\(hd.name) · Trực \(Lunar.truc[t])").foregroundStyle(.secondary)
                     }
                 }
@@ -173,7 +178,7 @@ struct LunarInfoCard: View {
             .font(.subheadline)
             let hol = Lunar.holidays(date)
             if !hol.isEmpty {
-                Label(hol.joined(separator: " · "), systemImage: "flag.fill").font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
+                Label(hol.joined(separator: " · "), systemImage: "flag.fill").font(.subheadline.weight(.medium)).foregroundStyle(Theme.gold)
             }
         }
     }
