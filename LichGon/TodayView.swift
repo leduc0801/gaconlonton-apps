@@ -27,7 +27,6 @@ struct TodayView: View {
             }
             .background(Color.hBg.ignoresSafeArea())
             .navigationTitle("Hôm nay")
-            }
             .sheet(isPresented: $addEvent) { EventEditor(store: cal.store, start: nil).ignoresSafeArea() }
             .sheet(isPresented: $editProfile) { ProfileForm() }
             .onAppear { now = Date() }
