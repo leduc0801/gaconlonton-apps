@@ -70,6 +70,7 @@ struct AssetsView: View {
                     .padding(.vertical, 8)
                 }
             }
+            .hScreen()
             .navigationTitle("Tài sản")
             .sheet(isPresented: $adding) { NavigationStack { AddWalletView() }.environmentObject(store) }
         }
@@ -117,6 +118,7 @@ struct AddWalletView: View {
                                       : "Số dư hiện có là số tiền đang có, dùng làm số dư đầu.")
             }
         }
+        .hScreen()
         .navigationTitle("Thêm mới")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -176,6 +178,7 @@ struct WalletDetail: View {
                     } footer: { Text("Các khoản của ví này sẽ chuyển sang ví đầu tiên còn lại.") }
                 }
             }
+            .hScreen()
             .navigationTitle(w.name)
             .navigationBarTitleDisplayMode(.inline)
             .onDisappear { store.save() }

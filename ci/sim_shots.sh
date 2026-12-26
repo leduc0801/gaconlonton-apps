@@ -11,6 +11,9 @@ shot(){ # tên, tab, report
   xcrun simctl terminate "$DEV" com.leduc.thuchigon 2>/dev/null
   SIMCTL_CHILD_THUCHI_DEMO=1 SIMCTL_CHILD_THUCHI_TAB="$2" SIMCTL_CHILD_THUCHI_REPORT="${3:-0}" SIMCTL_CHILD_THUCHI_PANE="${4:-0}" xcrun simctl launch "$DEV" com.leduc.thuchigon >/dev/null
   sleep "${5:-6}"; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
+xcrun simctl terminate "$DEV" com.leduc.thuchigon 2>/dev/null
+SIMCTL_CHILD_THUCHI_DEMO=1 SIMCTL_CHILD_THUCHI_WELCOME=1 xcrun simctl launch "$DEV" com.leduc.thuchigon >/dev/null
+sleep 6; xcrun simctl io "$DEV" screenshot "shots/0_man_chao.png" >/dev/null && echo "ok 0_man_chao"
 shot 1_ghi_nhanh 0
 shot 2_so 1
 shot 3_bao_cao_thang 2 0

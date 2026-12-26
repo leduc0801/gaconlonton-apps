@@ -62,7 +62,7 @@ struct TxnForm: View {
 
                 Text(Fmt.money(amount))
                     .font(.system(size: 38, weight: .bold, design: .rounded))
-                    .foregroundStyle(pane == .thu ? Color.thuGreen : Color.primary)
+                    .foregroundStyle(pane == .thu ? Color.thuGreen : Color.hInk)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.top, 2)
 
@@ -106,15 +106,17 @@ struct TxnForm: View {
             .padding()
         }
         .scrollDismissesKeyboard(.interactively)
+        .hScreen()
         .safeAreaInset(edge: .bottom) {
             Button(action: save) {
-                Text(isEdit ? "Lưu thay đổi" : (pane == .chuyen ? "Chuyển" : "Lưu")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                Text(isEdit ? "Lưu thay đổi" : (pane == .chuyen ? "Chuyển" : "Lưu"))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(HButtonStyle())
             .disabled(!canSave)
+            .opacity(canSave ? 1 : 0.45)
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(.bar)
+            .background(Color.hBg)
         }
         .navigationTitle(isEdit ? "Sửa khoản" : "Ghi nhanh")
         .navigationBarTitleDisplayMode(.inline)
@@ -165,7 +167,8 @@ struct TxnForm: View {
                                     .font(.subheadline)
                             }
                             .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Color(.secondarySystemBackground), in: Capsule())
+                            .background(Color.hPaper, in: Capsule())
+                            .overlay(Capsule().stroke(Color.hLine, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -231,7 +234,8 @@ struct TxnForm: View {
                         Text(sname).font(.subheadline)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .foregroundStyle(sub == sname ? Color.white : Color.primary)
-                            .background(sub == sname ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
+                            .background(sub == sname ? Color.hEmerald : Color.hPaper, in: Capsule())
+                            .overlay(Capsule().stroke(sub == sname ? Color.clear : Color.hLine, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -259,7 +263,8 @@ struct TxnForm: View {
                 .font(.subheadline)
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .foregroundStyle(effectiveFixed ? Color.white : Color.primary)
-                .background(effectiveFixed ? Color(hex: "#8E6CEF") : Color(.secondarySystemBackground), in: Capsule())
+                .background(effectiveFixed ? Color.hAmber : Color.hPaper, in: Capsule())
+                .overlay(Capsule().stroke(effectiveFixed ? Color.clear : Color.hLine, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .disabled(repeatFreq != nil)
@@ -273,7 +278,8 @@ struct TxnForm: View {
             Image(systemName: "repeat")
                 .font(.subheadline)
                 .padding(8)
-                .background(repeatFreq == nil ? Color(.secondarySystemBackground) : Color.accentColor.opacity(0.15), in: Circle())
+                .background(repeatFreq == nil ? Color.hPaper : Color.hAmberTint, in: Circle())
+                .overlay(Circle().stroke(Color.hLine, lineWidth: 1))
                 .foregroundStyle(repeatFreq == nil ? Color.secondary : Color.accentColor)
         }
     }
@@ -349,7 +355,8 @@ struct Keypad: View {
                     }
                     .font(.title3.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.hPaper, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.hLine, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }

@@ -25,6 +25,7 @@ struct ReportsView: View {
                 default: categoryReport
                 }
             }
+            .hScreen()
             .navigationTitle("Báo cáo")
         }
     }

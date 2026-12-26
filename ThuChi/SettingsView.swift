@@ -85,8 +85,8 @@ struct SettingsView: View {
                     Text("Dữ liệu chỉ nằm trên máy này. Hãy xuất ra Excel định kỳ và lưu vào Tệp, iCloud Drive hoặc gửi cho chính mình. File xuất nạp lại được ở mục Nạp dữ liệu khi đổi máy.")
                 }
                 Section {
-                    Label("Dữ liệu chỉ lưu trên iPhone này, không gửi lên máy chủ nào.", systemImage: "lock.shield")
-                        .font(.footnote)
+                    Label("Dữ liệu chỉ lưu trên iPhone này. Không tài khoản, không máy chủ, không quảng cáo, không theo dõi.", systemImage: "lock.shield.fill")
+                        .font(.footnote).foregroundStyle(Color.hEmeraldDeep)
                     HStack {
                         Text("Thu Chi Gọn")
                         Spacer()
@@ -95,6 +95,7 @@ struct SettingsView: View {
                     .font(.footnote)
                 }
             }
+            .hScreen()
             .navigationTitle("Cài đặt")
             .sheet(isPresented: $showShare) {
                 if let u = exportURL { ShareSheet(items: [u]).ignoresSafeArea() }
@@ -205,6 +206,7 @@ struct ImportView: View {
                 }
             }
         }
+        .hScreen()
         .navigationTitle("Nạp dữ liệu")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
@@ -256,6 +258,7 @@ struct CategoriesView: View {
                 }
             }
         }
+        .hScreen()
         .navigationTitle("Danh mục")
         .onDisappear { store.save() }
     }
@@ -364,6 +367,7 @@ struct RecurringView: View {
             }
             .onDelete { idx in store.deleteRecurring(idx.map { rs[$0].id }) }
         }
+        .hScreen()
         .navigationTitle("Khoản định kỳ")
     }
 }

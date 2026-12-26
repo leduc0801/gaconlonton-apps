@@ -60,6 +60,7 @@ struct LedgerView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .hScreen()
             .searchable(text: $query, prompt: "Tìm ghi chú, danh mục")
             .navigationTitle("Sổ thu chi")
             .sheet(item: $editing) { t in
@@ -108,7 +109,7 @@ struct BudgetBar: View {
                     .font(.caption.weight(.semibold)).foregroundStyle(over ? Color.chiRed : Color.secondary)
             }
             ProgressView(value: ratio)
-                .tint(over ? Color.chiRed : (ratio > 0.85 ? Color.orange : Color.thuGreen))
+                .tint(over ? Color.chiRed : (ratio > 0.85 ? Color.hAmber : Color.thuGreen))
         }
     }
     private var perDay: String {

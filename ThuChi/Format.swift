@@ -45,8 +45,8 @@ extension Color {
         Scanner(string: s).scanHexInt64(&v)
         self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
-    static let thuGreen = Color(hex: "#1FA971")
-    static let chiRed = Color(hex: "#E5484D")
+    static let thuGreen = Color.hEmerald
+    static let chiRed = Color.hBrick
 }
 
 extension Calendar {
