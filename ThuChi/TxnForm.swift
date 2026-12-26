@@ -234,7 +234,7 @@ struct TxnForm: View {
                         Text(sname).font(.subheadline)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .foregroundStyle(sub == sname ? Color.white : Color.primary)
-                            .background(sub == sname ? Color.hEmerald : Color.hPaper, in: Capsule())
+                            .background(sub == sname ? Color.hAccent : Color.hPaper, in: Capsule())
                             .overlay(Capsule().stroke(sub == sname ? Color.clear : Color.hLine, lineWidth: 1))
                     }
                     .buttonStyle(.plain)

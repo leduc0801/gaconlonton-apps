@@ -7,6 +7,7 @@ struct ThuChiApp: App {
     @AppStorage("lockEnabled") private var lockEnabled = false
     @State private var unlocked = false
     @State private var needAuth = true
+    init() { HTheme.accent = .soGon }
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -85,8 +86,8 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer()
-            Image(systemName: "lock.shield.fill").font(.system(size: 52)).foregroundStyle(Color.hEmerald)
-            Text("Sổ Gọn").font(.headline).foregroundStyle(Color.hEmeraldDeep)
+            Image(systemName: "lock.shield.fill").font(.system(size: 52)).foregroundStyle(Color.hAccent)
+            Text("Sổ Gọn").font(.headline).foregroundStyle(Color.hAccentDeep)
             Text("Sổ thu chi của bạn,\nchỉ nằm trên máy của bạn").font(.system(size: 30, weight: .heavy)).foregroundStyle(Color.hInk)
             VStack(alignment: .leading, spacing: 12) {
                 point("iphone", "Mọi khoản thu chi, ví, khoản vay bạn nhập đều lưu trên iPhone này.")
@@ -104,7 +105,7 @@ struct WelcomeView: View {
     }
     private func point(_ icon: String, _ t: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).foregroundStyle(Color.hEmerald).frame(width: 24)
+            Image(systemName: icon).foregroundStyle(Color.hAccent).frame(width: 24)
             Text(t).font(.subheadline).foregroundStyle(Color.hInk).fixedSize(horizontal: false, vertical: true)
         }
     }

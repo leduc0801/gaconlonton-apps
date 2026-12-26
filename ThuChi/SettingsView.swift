@@ -86,7 +86,7 @@ struct SettingsView: View {
                 }
                 Section {
                     Label("Dữ liệu chỉ lưu trên iPhone này. Không tài khoản, không máy chủ, không quảng cáo, không theo dõi.", systemImage: "lock.shield.fill")
-                        .font(.footnote).foregroundStyle(Color.hEmeraldDeep)
+                        .font(.footnote).foregroundStyle(Color.hAccentDeep)
                     HStack {
                         Text("Sổ Gọn")
                         Spacer()
