@@ -45,7 +45,7 @@ struct LockView: View {
     var body: some View {
         VStack(spacing: 18) {
             Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(.tint)
-            Text("Sổ Gọn đang khoá").font(.title3.bold())
+            Text("Tài Chính Gọn đang khoá").font(.title3.bold())
             Button("Mở khoá", action: unlock).buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -87,8 +87,8 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer()
             Image(systemName: "lock.shield.fill").font(.system(size: 52)).foregroundStyle(Color.hAccent)
-            Text("Sổ Gọn").font(.headline).foregroundStyle(Color.hAccentDeep)
-            Text("Sổ thu chi của bạn,\nchỉ nằm trên máy của bạn").font(.system(size: 30, weight: .heavy)).foregroundStyle(Color.hInk)
+            Text("Tài Chính Gọn").font(.headline).foregroundStyle(Color.hAccentDeep)
+            Text("Tiền bạc của bạn,\nchỉ nằm trên máy của bạn").font(.system(size: 30, weight: .heavy)).foregroundStyle(Color.hInk)
             VStack(alignment: .leading, spacing: 12) {
                 point("iphone", "Mọi khoản thu chi, ví, khoản vay bạn nhập đều lưu trên iPhone này.")
                 point("icloud.slash", "Không tài khoản, không đăng nhập, không gửi dữ liệu lên máy chủ nào.")
