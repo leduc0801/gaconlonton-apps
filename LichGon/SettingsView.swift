@@ -63,7 +63,7 @@ struct SettingsView: View {
         }
     }
 
-    var calendarSection: some View {
+    @ViewBuilder var calendarSection: some View {
         Section {
             if !cal.granted {
                 Button("Cho phép truy cập lịch") { Task { await cal.request() } }
