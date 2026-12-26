@@ -29,8 +29,8 @@ struct OnboardingView: View {
             Text("Lịch Gọn").font(.largeTitle.bold())
             VStack(alignment: .leading, spacing: 14) {
                 feature("calendar", "Gom lịch làm việc (Outlook) và lịch cá nhân (Google, iCloud) kèm âm lịch")
-                feature("flame", "Nhắc ngày giỗ theo âm lịch, tự đổi sang dương lịch mỗi năm")
-                feature("sparkles", "Lưu ý ngày, tháng, năm theo tử vi, bát tự, hoàng đạo, thần số học, chiêm tinh")
+                feature("heart.text.square", "Nhắc ngày giỗ, lễ cúng, sinh nhật, kỷ niệm; nhắc rằm, mùng 1, lễ Tết và tiết khí")
+                feature("sparkles", "Lưu ý ngày, tháng, năm theo Á Đông (tử vi, bát tự) và phương Tây (hoàng đạo, thần số học)")
                 feature("lock.shield", "Dữ liệu chỉ nằm trên iPhone của bạn: không máy chủ, không tài khoản, không quảng cáo")
             }
             .padding(.horizontal, 28)
@@ -79,7 +79,7 @@ struct OnboardingView: View {
             }
             Card {
                 Label("Thông báo nhắc nhở", systemImage: "bell.badge").font(.headline)
-                Text("Để nhắc ngày giỗ, mùng 1, rằm đúng lúc.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Để nhắc ngày nhớ, rằm, mùng 1 và lễ Tết đúng lúc. Thông báo được tạo ngay trên máy.").font(.subheadline).foregroundStyle(.secondary)
                 Button(notifDone ? "Đã xong" : "Cho phép") { Task { _ = await Reminders.requestPermission(); notifDone = true } }
                     .buttonStyle(.bordered).disabled(notifDone)
             }

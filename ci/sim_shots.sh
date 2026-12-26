@@ -16,7 +16,9 @@ shot 2_lich_thang 1
 shot 3_luu_y_ngay 2 0
 shot 4_luu_y_thang 2 1
 shot 5_luu_y_nam 2 2
-shot 6_ngay_gio 3
+shot 6_ngay_nho 3
+shot 6b_le_tet 3 0 holidays
+shot 6c_them_ngay 3 0 anniv
 shot 7_cai_dat 4
 shot 8_chon_ngay 1 0 goodDays
 shot 9_doi_ngay 1 0 convert
@@ -26,8 +28,4 @@ shot w2_tay_thang 2 1 "" 0 1
 shot w3_tay_nam 2 2 "" 0 1
 shot w4_hop_cung 2 0 "" 0 1 compat
 shot w5_than_so 2 0 "" 0 1 numero
-xcrun simctl ui "$DEV" appearance dark
-shot d1_hom_nay_toi 0
-shot d2_lich_toi 1
-xcrun simctl ui "$DEV" appearance light
 ls -la shots

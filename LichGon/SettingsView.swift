@@ -40,7 +40,7 @@ struct SettingsView: View {
                 Section {
                     Label("Dữ liệu của bạn chỉ nằm trên iPhone này", systemImage: "lock.shield.fill")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Color.hEmeraldDeep)
-                    Text("Lịch Gọn không có máy chủ, không có tài khoản và không kết nối Internet. Hồ sơ, ngày giỗ, cài đặt lưu trong app trên máy; lịch Google, Outlook được đọc ngay trên máy và không gửi đi đâu. Không quảng cáo, không theo dõi.")
+                    Text("Lịch Gọn không có máy chủ, không có tài khoản và không kết nối Internet. Hồ sơ, ngày nhớ, cài đặt lưu trong app trên máy; lịch Google, Outlook được đọc ngay trên máy và không gửi đi đâu. Không quảng cáo, không theo dõi.")
                         .font(.subheadline).foregroundStyle(Color.hSoft)
                     Button("Xoá toàn bộ dữ liệu trong app", role: .destructive) { confirmReset = true }
                 } header: { Text("Quyền riêng tư") }
@@ -53,7 +53,7 @@ struct SettingsView: View {
             .navigationTitle("Cài đặt")
             .sheet(isPresented: $editProfile) { ProfileForm() }
             .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
-            .confirmationDialog("Xoá hồ sơ, ngày giỗ và cài đặt trên máy này?", isPresented: $confirmReset, titleVisibility: .visible) {
+            .confirmationDialog("Xoá hồ sơ, ngày nhớ và cài đặt trên máy này?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Xoá dữ liệu", role: .destructive) {
                     var d = AppData()
                     d.settings.onboarded = true
@@ -155,9 +155,8 @@ struct SettingsView: View {
             Picker("Giờ nhắc", selection: $store.data.settings.remindHour) {
                 ForEach(5...22, id: \.self) { Text("\($0):00").tag($0) }
             }
-            Toggle("Nhắc mùng 1 (tối hôm trước)", isOn: $store.data.settings.remindMung1)
-            Toggle("Nhắc rằm (tối hôm trước)", isOn: $store.data.settings.remindRam)
-        } header: { Text("Nhắc ngày giỗ, ngày âm") }
+            NavigationLink("Rằm, mùng 1, lễ Tết, tiết khí") { HolidaySettingsView() }
+        } header: { Text("Nhắc nhở") } footer: { Text("Các mốc trước 7 ngày, 1 ngày, đúng ngày áp dụng cho ngày nhớ của bạn.") }
     }
 }
 

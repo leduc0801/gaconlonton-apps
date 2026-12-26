@@ -296,28 +296,93 @@ enum Lunar {
     }
     static func napAm(can c: Int, chi z: Int) -> String { napAm[sexagenary(can: c, chi: z) / 2] }
 
-    static let leTet: [String: String] = [
-        "1/1": "Tết Nguyên Đán", "2/1": "Mùng 2 Tết", "3/1": "Mùng 3 Tết", "15/1": "Rằm tháng Giêng",
-        "3/3": "Tết Hàn thực", "10/3": "Giỗ Tổ Hùng Vương", "15/4": "Lễ Phật đản", "5/5": "Tết Đoan ngọ",
-        "15/7": "Lễ Vu lan", "15/8": "Tết Trung thu", "9/9": "Tết Trùng cửu", "10/10": "Tết Thường tân",
-        "23/12": "Ông Công ông Táo"
-    ]
     static let leDuong: [String: String] = [
         "1/1": "Tết Dương lịch", "14/2": "Lễ tình nhân", "8/3": "Quốc tế Phụ nữ", "30/4": "Giải phóng miền Nam",
         "1/5": "Quốc tế Lao động", "1/6": "Quốc tế Thiếu nhi", "2/9": "Quốc khánh", "20/10": "Phụ nữ Việt Nam",
         "20/11": "Nhà giáo Việt Nam", "24/12": "Giáng sinh"
     ]
+    /// Tiết khí hiện trên lịch (ngày bắt đầu tiết)
+    static let tietHienThi: Set<Int> = [0, 1, 6, 9, 12, 15, 18, 21]
+
+    static func isTermStart(_ dn: Int) -> Bool { tietKhiIndex(dn) != tietKhiIndex(dn - 1) }
 
     static func holidays(_ date: Date) -> [String] {
+        let dn = jd(date)
         let c = vnCalendar.dateComponents([.day, .month], from: date)
-        let l = lunar(date)
+        let l = lunar(dayNumber: dn)
         var r: [String] = []
         if let s = leDuong["\(c.day!)/\(c.month!)"] { r.append(s) }
-        if !l.leap, let s = leTet["\(l.day)/\(l.month)"] { r.append(s) }
-        // 30 Tết hoặc 29 nếu tháng Chạp thiếu
-        if l.month == 12 && !l.leap {
-            let next = lunar(dayNumber: jd(date) + 1)
-            if next.month == 1 && next.day == 1 { r.append("Giao thừa") }
+        for h in HolidayCatalog.lunar where h.matches(l, dn: dn) { r.append(h.name) }
+        if isTermStart(dn) && tietHienThi.contains(tietKhiIndex(dn)) { r.append("Tiết \(tietKhi[tietKhiIndex(dn)])") }
+        return r
+    }
+}
+
+/// Ngày lễ truyền thống theo âm lịch và tiết khí, người dùng bật tắt nhắc từng ngày.
+struct Holiday: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let day: Int
+    let month: Int
+    let defaultOn: Bool
+    let note: String
+    /// 0 = theo ngày âm, 1 = giao thừa, 2 = tiết khí (month = chỉ số tiết)
+    var type: Int = 0
+
+    func matches(_ l: LunarDate, dn: Int) -> Bool {
+        switch type {
+        case 1:
+            guard l.month == 12 && !l.leap else { return false }
+            let next = Lunar.lunar(dayNumber: dn + 1)
+            return next.month == 1 && next.day == 1
+        case 2:
+            return Lunar.isTermStart(dn) && Lunar.tietKhiIndex(dn) == month
+        default:
+            return !l.leap && l.day == day && l.month == month
+        }
+    }
+    var dateText: String {
+        type == 1 ? "30 hoặc 29 tháng Chạp" : type == 2 ? "Tiết khí, khoảng \(Holiday.termDates[month])" : "\(day)/\(month) âm lịch"
+    }
+    static let termDates = ["20/3", "4/4", "20/4", "5/5", "21/5", "5/6", "21/6", "7/7", "23/7", "7/8", "23/8", "7/9",
+                            "23/9", "8/10", "23/10", "7/11", "22/11", "7/12", "21/12", "5/1", "20/1", "4/2", "19/2", "5/3"]
+}
+
+enum HolidayCatalog {
+    static let lunar: [Holiday] = [
+        Holiday(id: "l-1-1", name: "Tết Nguyên Đán", day: 1, month: 1, defaultOn: true, note: "Mùng 1 Tết"),
+        Holiday(id: "l-10-1", name: "Vía Thần Tài", day: 10, month: 1, defaultOn: true, note: "Mùng 10 tháng Giêng"),
+        Holiday(id: "l-15-1", name: "Rằm tháng Giêng", day: 15, month: 1, defaultOn: true, note: "Tết Nguyên tiêu"),
+        Holiday(id: "l-3-3", name: "Tết Hàn thực", day: 3, month: 3, defaultOn: true, note: "Bánh trôi, bánh chay"),
+        Holiday(id: "l-10-3", name: "Giỗ Tổ Hùng Vương", day: 10, month: 3, defaultOn: true, note: "Ngày nghỉ lễ"),
+        Holiday(id: "l-15-4", name: "Lễ Phật đản", day: 15, month: 4, defaultOn: true, note: "Rằm tháng Tư"),
+        Holiday(id: "l-5-5", name: "Tết Đoan ngọ", day: 5, month: 5, defaultOn: true, note: "Tết diệt sâu bọ"),
+        Holiday(id: "l-7-7", name: "Lễ Thất tịch", day: 7, month: 7, defaultOn: false, note: "Ngưu Lang Chức Nữ"),
+        Holiday(id: "l-15-7", name: "Lễ Vu lan", day: 15, month: 7, defaultOn: true, note: "Rằm tháng Bảy, xá tội vong nhân"),
+        Holiday(id: "l-15-8", name: "Tết Trung thu", day: 15, month: 8, defaultOn: true, note: "Rằm tháng Tám"),
+        Holiday(id: "l-9-9", name: "Tết Trùng cửu", day: 9, month: 9, defaultOn: true, note: "Mùng 9 tháng Chín"),
+        Holiday(id: "l-10-10", name: "Tết Thường tân", day: 10, month: 10, defaultOn: false, note: "Tết cơm mới"),
+        Holiday(id: "l-15-10", name: "Tết Hạ nguyên", day: 15, month: 10, defaultOn: false, note: "Rằm tháng Mười"),
+        Holiday(id: "l-23-12", name: "Ông Công ông Táo", day: 23, month: 12, defaultOn: true, note: "Tiễn Táo quân về trời"),
+        Holiday(id: "l-giaothua", name: "Giao thừa", day: 30, month: 12, defaultOn: true, note: "Đêm cuối năm", type: 1)
+    ]
+    static let terms: [Holiday] = (0..<24).map { i in
+        Holiday(id: "t-\(i)", name: "Tiết \(Lunar.tietKhi[i])", day: 0, month: i,
+                defaultOn: [1, 21, 18].contains(i), note: i == 1 ? "Tảo mộ, sửa sang mồ mả" : "", type: 2)
+    }
+    static let all = lunar + terms
+
+    /// Các ngày lễ / tiết khí trong khoảng, theo ngày dương.
+    static func occurrences(from start: Date, days: Int, onlyOn: ((Holiday) -> Bool)? = nil) -> [(Date, Holiday)] {
+        var r: [(Date, Holiday)] = []
+        let s = Lunar.vnCalendar.startOfDay(for: start)
+        let dn0 = Lunar.jd(s)
+        for i in 0..<days {
+            let dn = dn0 + i
+            let l = Lunar.lunar(dayNumber: dn)
+            for h in all where (onlyOn?(h) ?? true) && h.matches(l, dn: dn) {
+                r.append((Lunar.date(fromJD: dn), h))
+            }
         }
         return r
     }

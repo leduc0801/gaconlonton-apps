@@ -94,7 +94,7 @@ struct MonthView: View {
             HStack(spacing: 14) {
                 legend(Theme.gold, "Lễ, Tết")
                 legend(.blue, "Có lịch")
-                legend(Theme.gold, "Ngày giỗ")
+                legend(Theme.gold, "Ngày nhớ")
                 legend(Theme.good, "Hoàng đạo")
             }
             .font(.caption2).foregroundStyle(.secondary)
@@ -161,7 +161,7 @@ struct MonthView: View {
                     }
                 }
                 ForEach(anns) { a in
-                    Label(a.title + (a.count(at: selected).map { a.kind == .gio ? " (lần thứ \($0))" : "" } ?? ""), systemImage: a.kind.icon)
+                    Label(a.title + (a.countText(at: selected).map { " (\($0.lowercasedFirst))" } ?? ""), systemImage: a.kind.icon)
                         .font(.subheadline.weight(.medium)).foregroundStyle(Theme.gold)
                 }
                 if !cal.granted {

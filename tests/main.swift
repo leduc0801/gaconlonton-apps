@@ -77,5 +77,20 @@ var dd = Lunar.vnCalendar.date(from: DateComponents(year: 2026, month: 1, day: 1
 for _ in 0..<365 { for a in Western.horoscope(p, date: dd, scope: .day).areas { dist[a.stars] += 1 }; dd = Lunar.vnCalendar.date(byAdding: .day, value: 1, to: dd)! }
 print("phân bố sao ngày trong năm:", dist)
 for c in Numerology.cards(p, date: Date()) { print("\(c.title): \(c.value) – \(c.text)") }
+// lễ Tết và tiết khí năm 2026
+let occ = HolidayCatalog.occurrences(from: Lunar.vnCalendar.date(from: DateComponents(year: 2026, month: 1, day: 1))!, days: 365)
+for (d, h) in occ where h.type != 2 || [1, 18, 21].contains(h.month) {
+    let c = Lunar.vnCalendar.dateComponents([.day, .month], from: d); print("  \(c.day!)/\(c.month!): \(h.name)")
+}
+check(occ.filter { $0.1.type == 2 }.count == 24, "24 tiết khí trong năm 2026")
+check(occ.contains { $0.1.id == "l-5-5" && Lunar.vnCalendar.component(.month, from: $0.0) == 6 }, "Đoan ngọ 2026 rơi vào tháng 6")
+check(occ.contains { $0.1.id == "t-1" && Lunar.vnCalendar.component(.month, from: $0.0) == 4 && Lunar.vnCalendar.component(.day, from: $0.0) <= 6 }, "Thanh minh đầu tháng 4")
+check(occ.filter { $0.1.id == "l-giaothua" }.count == 1, "giao thừa 1 lần")
+// ngày nhớ dương lịch, đọc dữ liệu cũ
+let oldA = #"{"id":"7C6B8F42-1F3C-4E5A-9C1D-2B3A4C5D6E7F","name":"ông","relation":"","kind":0,"lunarDay":12,"lunarMonth":11,"note":"","enabled":true}"#
+check((try? JSONDecoder().decode(Anniversary.self, from: Data(oldA.utf8)))?.solar == false, "đọc ngày giỗ bản cũ")
+let wed = Anniversary(name: "Ngày cưới", kind: .kyNiem, lunarDay: 29, lunarMonth: 2, year: 2020, solar: true)
+let nx = wed.next(from: Lunar.vnCalendar.date(from: DateComponents(year: 2026, month: 12, day: 26))!)!
+check(Lunar.vnCalendar.dateComponents([.day, .month, .year], from: nx) == DateComponents(year: 2027, month: 2, day: 28), "29/2 dương năm không nhuận tính 28/2")
 print(fails == 0 ? "TẤT CẢ ĐẠT" : "CÓ \(fails) LỖI")
 exit(fails == 0 ? 0 : 1)

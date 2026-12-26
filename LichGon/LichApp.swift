@@ -57,7 +57,7 @@ struct ContentView: View {
             InsightsView()
                 .tabItem { Label("Lưu ý", systemImage: "sparkles") }.tag(2)
             AnniversaryListView()
-                .tabItem { Label("Ngày giỗ", systemImage: "flame") }.tag(3)
+                .tabItem { Label("Ngày nhớ", systemImage: "heart.text.square") }.tag(3)
             SettingsView()
                 .tabItem { Label("Cài đặt", systemImage: "gearshape") }.tag(4)
         }

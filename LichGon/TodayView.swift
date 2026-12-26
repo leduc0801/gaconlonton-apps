@@ -127,33 +127,35 @@ struct TodayView: View {
     }
 
     var upcomingCard: some View {
-        let up = Array(store.upcoming(within: 60).prefix(3))
+        let st = store.data.settings
+        var items: [(Date, String, String, String)] = store.upcoming(within: 60).map { ($0.date, $0.ann.title, $0.ann.lunarText, $0.ann.kind.icon) }
+        for (d, h) in HolidayCatalog.occurrences(from: now, days: 60) where h.type != 2 || st.holidayOn(h) {
+            items.append((d, h.name, h.dateText, h.type == 2 ? "leaf" : "flag"))
+        }
+        items.sort { $0.0 < $1.0 }
+        let up = Array(items.prefix(4))
         return Card {
             HStack {
-                Label("Ngày giỗ, ngày âm sắp tới", systemImage: "flame").font(.headline)
+                Label("Ngày nhớ và lễ sắp tới", systemImage: "heart.text.square").font(.headline)
                 Spacer()
                 Button("Xem", action: goAnniv).font(.subheadline)
             }
-            if store.data.anniversaries.isEmpty {
-                Text("Thêm ngày giỗ theo âm lịch, app tự đổi sang dương lịch mỗi năm và nhắc trước.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Button("Thêm ngày giỗ", action: goAnniv).buttonStyle(.bordered)
-            } else if up.isEmpty {
-                Text("Không có ngày nào trong 60 ngày tới.").font(.subheadline).foregroundStyle(.secondary)
-            } else {
-                ForEach(up) { u in
-                    let a = u.ann
-                    let d = u.date
-                    HStack {
-                        Image(systemName: a.kind.icon).foregroundStyle(Theme.gold).frame(width: 22)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(a.title).font(.subheadline.weight(.medium))
-                            Text("\(a.lunarText) · \(Fmt.full(d))").font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(Fmt.countdown(d)).font(.caption.weight(.semibold)).foregroundStyle(Fmt.daysUntil(d) <= 7 ? Theme.gold : Color.hSoft)
+            if up.isEmpty {
+                Text("Không có ngày nào trong 60 ngày tới.").font(.subheadline).foregroundStyle(Color.hSoft)
+            }
+            ForEach(Array(up.enumerated()), id: \.offset) { _, it in
+                HStack {
+                    Image(systemName: it.3).foregroundStyle(Theme.gold).frame(width: 22)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(it.1).font(.subheadline.weight(.medium))
+                        Text("\(it.2) · \(Fmt.full(it.0))").font(.caption).foregroundStyle(Color.hSoft)
                     }
+                    Spacer()
+                    Text(Fmt.countdown(it.0)).font(.caption.weight(.semibold)).foregroundStyle(Fmt.daysUntil(it.0) <= 7 ? Theme.gold : Color.hSoft)
                 }
+            }
+            if store.data.anniversaries.isEmpty {
+                Button("Thêm ngày giỗ, lễ riêng của gia đình", action: goAnniv).buttonStyle(HButtonStyle(kind: .ghost))
             }
         }
     }

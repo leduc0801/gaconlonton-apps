@@ -59,10 +59,36 @@ struct Upcoming: Identifiable {
 }
 
 enum AnnKind: Int, Codable, CaseIterable, Identifiable {
-    case gio = 0, sinhNhat = 1, khac = 2
+    case gio = 0, leCung = 3, sinhNhat = 1, kyNiem = 4, khac = 2
     var id: Int { rawValue }
-    var label: String { ["Ngày giỗ", "Sinh nhật âm lịch", "Ngày âm lịch khác"][rawValue] }
-    var icon: String { ["flame", "gift", "star"][rawValue] }
+    var label: String {
+        switch self {
+        case .gio: return "Giỗ"
+        case .leCung: return "Lễ cúng, lễ riêng"
+        case .sinhNhat: return "Sinh nhật"
+        case .kyNiem: return "Kỷ niệm"
+        case .khac: return "Ngày khác"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .gio: return "flame"
+        case .leCung: return "sparkles"
+        case .sinhNhat: return "gift"
+        case .kyNiem: return "heart"
+        case .khac: return "star"
+        }
+    }
+    var placeholder: String {
+        switch self {
+        case .gio: return "Người (ví dụ: ông nội)"
+        case .leCung: return "Tên lễ (ví dụ: cúng đất đầu năm)"
+        case .sinhNhat: return "Người (ví dụ: mẹ)"
+        case .kyNiem: return "Tên ngày (ví dụ: ngày cưới)"
+        case .khac: return "Tên ngày"
+        }
+    }
+    var personBased: Bool { self == .gio || self == .sinhNhat }
 }
 
 struct Anniversary: Codable, Identifiable, Equatable {
@@ -76,21 +102,71 @@ struct Anniversary: Codable, Identifiable, Equatable {
     var year: Int? = nil
     var note: String = ""
     var enabled: Bool = true
+    /// true: ngày/tháng là dương lịch (lunarDay/lunarMonth giữ tên cũ để đọc dữ liệu bản trước)
+    var solar: Bool = false
+
+    init(name: String, relation: String = "", kind: AnnKind = .gio, lunarDay: Int, lunarMonth: Int, year: Int? = nil,
+         note: String = "", enabled: Bool = true, solar: Bool = false) {
+        self.name = name; self.relation = relation; self.kind = kind; self.lunarDay = lunarDay; self.lunarMonth = lunarMonth
+        self.year = year; self.note = note; self.enabled = enabled; self.solar = solar
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        relation = try c.decodeIfPresent(String.self, forKey: .relation) ?? ""
+        kind = (try? c.decodeIfPresent(AnnKind.self, forKey: .kind)) ?? .khac
+        lunarDay = try c.decodeIfPresent(Int.self, forKey: .lunarDay) ?? 1
+        lunarMonth = try c.decodeIfPresent(Int.self, forKey: .lunarMonth) ?? 1
+        year = try c.decodeIfPresent(Int.self, forKey: .year)
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        solar = try c.decodeIfPresent(Bool.self, forKey: .solar) ?? false
+    }
 
     var title: String {
         switch kind {
         case .gio: return "Giỗ \(name)"
         case .sinhNhat: return "Sinh nhật \(name)"
-        case .khac: return name
+        default: return name
         }
     }
-    var lunarText: String { "\(lunarDay)/\(lunarMonth) âm lịch" }
-    func next(from d: Date = Date()) -> Date? { Lunar.nextOccurrence(day: lunarDay, month: lunarMonth, from: d) }
-    /// Lần giỗ thứ mấy (năm âm của lần tới − năm mất)
+    var lunarText: String { solar ? "\(lunarDay)/\(lunarMonth) dương lịch" : "\(lunarDay)/\(lunarMonth) âm lịch" }
+    func next(from d: Date = Date()) -> Date? {
+        solar ? Anniversary.nextSolar(day: lunarDay, month: lunarMonth, from: d)
+              : Lunar.nextOccurrence(day: lunarDay, month: lunarMonth, from: d)
+    }
+    static func nextSolar(day: Int, month: Int, from date: Date) -> Date? {
+        let cal = Lunar.vnCalendar
+        let today = cal.startOfDay(for: date)
+        let y = cal.component(.year, from: today)
+        for yy in y...(y + 1) {
+            guard let first = cal.date(from: DateComponents(year: yy, month: month, day: 1)),
+                  let n = cal.range(of: .day, in: .month, for: first)?.count,
+                  let x = cal.date(from: DateComponents(year: yy, month: month, day: min(day, n))) else { continue }
+            if x >= today { return x }
+        }
+        return nil
+    }
+    /// Lần thứ mấy (năm của lần tới − năm gốc)
     func count(at date: Date) -> Int? {
         guard let y = year else { return nil }
-        let n = Lunar.lunar(date).year - y
+        let cur = solar ? Lunar.vnCalendar.component(.year, from: date) : Lunar.lunar(date).year
+        let n = cur - y
         return n > 0 ? n : nil
+    }
+    var countLabel: String {
+        switch kind {
+        case .gio: return "Giỗ lần thứ"
+        case .sinhNhat: return "Tròn"
+        case .kyNiem: return "Kỷ niệm năm thứ"
+        default: return "Lần thứ"
+        }
+    }
+    func countText(at date: Date) -> String? {
+        guard let n = count(at: date) else { return nil }
+        return kind == .sinhNhat ? "Tròn \(n) tuổi" : "\(countLabel) \(n)"
     }
 }
 
@@ -135,6 +211,10 @@ struct Settings: Codable, Equatable {
     /// weekday theo Calendar (1 = CN, 2 = T2 … 7 = T7)
     var workDays: [Int] = [2, 3, 4, 5, 6]
     var morningSummary = false
+    /// Bật/tắt nhắc từng ngày lễ (id → bật), mặc định theo danh mục
+    var holidayOverrides: [String: Bool] = [:]
+
+    func holidayOn(_ h: Holiday) -> Bool { holidayOverrides[h.id] ?? h.defaultOn }
 
     init() {}
 
@@ -155,6 +235,7 @@ struct Settings: Codable, Equatable {
         workEnd = try c.decodeIfPresent(Int.self, forKey: .workEnd) ?? d.workEnd
         workDays = try c.decodeIfPresent([Int].self, forKey: .workDays) ?? d.workDays
         morningSummary = try c.decodeIfPresent(Bool.self, forKey: .morningSummary) ?? d.morningSummary
+        holidayOverrides = try c.decodeIfPresent([String: Bool].self, forKey: .holidayOverrides) ?? d.holidayOverrides
     }
 }
 
@@ -208,8 +289,15 @@ final class Store: ObservableObject {
 
     func anniversaries(on date: Date) -> [Anniversary] {
         let l = Lunar.lunar(date)
-        guard !l.leap else { return [] }
-        return data.anniversaries.filter { a in
+        let sc = Lunar.vnCalendar.dateComponents([.day, .month], from: date)
+        let solar = data.anniversaries.filter { a in
+            guard a.solar else { return false }
+            if let n = a.next(from: date) { return Lunar.vnCalendar.isDate(n, inSameDayAs: date) }
+            return a.lunarDay == sc.day && a.lunarMonth == sc.month
+        }
+        guard !l.leap else { return solar }
+        return solar + data.anniversaries.filter { a in
+            guard !a.solar else { return false }
             guard a.lunarMonth == l.month else { return false }
             if a.lunarDay == l.day { return true }
             // tháng thiếu: ngày 30 dời về 29
@@ -230,7 +318,8 @@ final class Store: ObservableObject {
             Anniversary(name: "bà ngoại", relation: "Bà ngoại", kind: .gio, lunarDay: 3, lunarMonth: 12, year: 2016),
             Anniversary(name: "cụ ông", relation: "Cụ nội", kind: .gio, lunarDay: 20, lunarMonth: 1),
             Anniversary(name: "mẹ", relation: "Mẹ", kind: .sinhNhat, lunarDay: 8, lunarMonth: 3, year: 1965),
-            Anniversary(name: "Lễ chùa đầu năm", kind: .khac, lunarDay: 15, lunarMonth: 1)
+            Anniversary(name: "Lễ chùa đầu năm", kind: .leCung, lunarDay: 15, lunarMonth: 1),
+            Anniversary(name: "Ngày cưới", kind: .kyNiem, lunarDay: 18, lunarMonth: 1, year: 2018, solar: true)
         ]
         d.settings.onboarded = ProcessInfo.processInfo.environment["LICH_ONBOARD"] != "1"
         return d

@@ -180,23 +180,35 @@ enum Reminders {
                           let fire = cal.date(bySettingHour: st.remindHour, minute: 0, second: 0, of: d0), fire > now else { continue }
                     let when = off == 0 ? "Hôm nay" : off == 1 ? "Ngày mai" : "Còn \(off) ngày nữa là"
                     var body = "\(a.title) (\(a.lunarText), \(Insights.dm(day)))"
-                    if let n = a.count(at: day), a.kind == .gio { body += ", giỗ lần thứ \(n)" }
+                    if let t = a.countText(at: day) { body += ", " + t.lowercasedFirst }
                     items.append((fire, off == 0 ? a.title : "\(when) \(a.title.lowercasedFirst)", body + "."))
                 }
                 from = cal.date(byAdding: .day, value: 1, to: day)!
             }
         }
-        if st.remindMung1 || st.remindRam {
-            var d = cal.startOfDay(for: now)
-            for _ in 0..<75 {
-                let next = cal.date(byAdding: .day, value: 1, to: d)!
-                let l = Lunar.lunar(next)
-                if (l.day == 1 && st.remindMung1) || (l.day == 15 && st.remindRam),
-                   let fire = cal.date(bySettingHour: 19, minute: 0, second: 0, of: d), fire > now {
-                    let what = l.day == 1 ? "mùng 1" : "rằm"
-                    items.append((fire, "Ngày mai là \(what) \(l.monthName.lowercased())", "\(Insights.dm(next)) dương lịch. Nhớ chuẩn bị hương hoa nếu nhà bạn có thắp hương."))
+        // mùng 1, rằm và ngày lễ âm lịch: nhắc tối hôm trước; tiết khí: sáng hôm đó
+        do {
+            let start = cal.startOfDay(for: now)
+            for i in 0..<120 {
+                let day = cal.date(byAdding: .day, value: i + 1, to: start)!
+                let dn = Lunar.jd(day)
+                let l = Lunar.lunar(dayNumber: dn)
+                guard let eve = cal.date(bySettingHour: 19, minute: 0, second: 0, of: cal.date(byAdding: .day, value: -1, to: day)!) else { continue }
+                var names: [String] = []
+                for h in HolidayCatalog.lunar where st.holidayOn(h) && h.matches(l, dn: dn) { names.append(h.name) }
+                if !l.leap && l.day == 1 && st.remindMung1 && !names.contains(where: { $0.contains("Nguyên Đán") }) {
+                    names.append("mùng 1 \(l.monthName.lowercased())")
                 }
-                d = next
+                if !l.leap && l.day == 15 && st.remindRam && names.isEmpty { names.append("rằm \(l.monthName.lowercased())") }
+                if !names.isEmpty && eve > now {
+                    items.append((eve, "Ngày mai: \(names.joined(separator: ", "))",
+                                  "\(Fmt.weekday(day)), \(Insights.dm(day)) dương lịch, \(l.day)/\(l.month) âm lịch."))
+                }
+                for h in HolidayCatalog.terms where st.holidayOn(h) && h.matches(l, dn: dn) {
+                    if let fire = cal.date(bySettingHour: st.remindHour, minute: 0, second: 0, of: day), fire > now {
+                        items.append((fire, "Hôm nay vào \(h.name.lowercasedFirst)", h.note.isEmpty ? "\(Insights.dm(day)), \(l.day)/\(l.month) âm lịch." : h.note + "."))
+                    }
+                }
             }
         }
         if st.morningSummary, let events {
