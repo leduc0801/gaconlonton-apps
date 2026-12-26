@@ -56,7 +56,7 @@ enum Western {
             house = age % 12 + 1
             transit = (s + age) % 12
             lucky = Numerology.personalYear(p, year: comps.year!)
-            title = "Năm hồ sơ nhà \(house) · dẫn dắt bởi \(Astro.rulers[transit])"
+            title = "Năm thứ \(house) của chu kỳ 12 năm · hành tinh dẫn dắt: \(Astro.rulers[transit])"
             overview = Texts.yearOverview[house - 1]
         }
         let d = distance(transit, s)
@@ -69,12 +69,14 @@ enum Western {
         let seed = Lunar.jd(date) + (scope == .day ? 0 : scope == .month ? comps.month! : comps.year!)
         var areas: [AreaReading] = []
         for a in Area.allCases {
-            var v = 3 + m
-            if boostHouses[a]!.contains(house) { v += 1 }
-            if lowHouses[a]!.contains(house) { v -= 1 }
-            if numBoost[lucky] == a { v += 1 }
-            if a == .love && d == 6 { v += 1 } // đối cung: chuyện đôi lứa nổi bật
-            v = max(1, min(5, v))
+            var x = 3.0 + 0.5 * Double(m)
+            if boostHouses[a]!.contains(house) { x += 1 }
+            if lowHouses[a]!.contains(house) { x -= 1 }
+            if numBoost[lucky] == a { x += 0.5 }
+            if a == .love && d == 6 { x += 0.5 } // đối cung: chuyện đôi lứa nổi bật
+            // dao động nhỏ theo ngày để các mặt không giống hệt nhau
+            x += Double((seed * 7 + a.rawValue * 3) % 3 - 1) * 0.5
+            let v = max(1, min(5, Int(x.rounded(.toNearestOrAwayFromZero))))
             let tier = v >= 4 ? 0 : v == 3 ? 1 : 2
             let pool = Texts.areaTexts[a.rawValue][tier]
             areas.append(AreaReading(area: a, stars: v, text: pool[(seed + a.rawValue) % pool.count]))
@@ -140,16 +142,16 @@ extension Numerology {
         let lp = lifePath(p)
         var r: [NumberCard] = [
             NumberCard(id: "lp", title: "Số chủ đạo (đường đời)", value: lp, text: Texts.lifePath[lp] ?? ""),
-            NumberCard(id: "bd", title: "Số ngày sinh (năng khiếu)", value: birthday(p), text: "Năng khiếu nổi bật: " + Texts.numberTrait(birthday(p))),
-            NumberCard(id: "at", title: "Số thái độ (ấn tượng đầu)", value: attitude(p), text: "Người mới gặp thấy bạn: " + Texts.numberTrait(attitude(p)))
+            NumberCard(id: "bd", title: "Số ngày sinh (năng khiếu)", value: birthday(p), text: "Năng khiếu nổi bật: " + Texts.numberTrait(birthday(p)) + "."),
+            NumberCard(id: "at", title: "Số thái độ (ấn tượng đầu)", value: attitude(p), text: "Người mới gặp thấy bạn: " + Texts.numberTrait(attitude(p)) + ".")
         ]
         let name = p.fullName.trimmingCharacters(in: .whitespaces)
         if let e = expression(name) {
-            r.append(NumberCard(id: "ex", title: "Số sứ mệnh (từ họ tên)", value: e, text: "Tài năng bạn mang theo: " + Texts.numberTrait(e)))
-            if let s = soulUrge(name) { r.append(NumberCard(id: "su", title: "Số linh hồn (nguyên âm)", value: s, text: "Điều bạn thật sự khao khát: " + Texts.numberTrait(s))) }
-            if let q = personality(name) { r.append(NumberCard(id: "pe", title: "Số nhân cách (phụ âm)", value: q, text: "Cách người khác nhìn bạn: " + Texts.numberTrait(q))) }
+            r.append(NumberCard(id: "ex", title: "Số sứ mệnh (từ họ tên)", value: e, text: "Tài năng bạn mang theo: " + Texts.numberTrait(e) + "."))
+            if let s = soulUrge(name) { r.append(NumberCard(id: "su", title: "Số linh hồn (nguyên âm)", value: s, text: "Điều bạn thật sự khao khát: " + Texts.numberTrait(s) + ".")) }
+            if let q = personality(name) { r.append(NumberCard(id: "pe", title: "Số nhân cách (phụ âm)", value: q, text: "Cách người khác nhìn bạn: " + Texts.numberTrait(q) + ".")) }
             let mt = maturity(p, expression: e)
-            r.append(NumberCard(id: "ma", title: "Số trưởng thành (sau tuổi 35)", value: mt, text: "Hướng phát triển về sau: " + Texts.numberTrait(mt)))
+            r.append(NumberCard(id: "ma", title: "Số trưởng thành (sau tuổi 35)", value: mt, text: "Hướng phát triển về sau: " + Texts.numberTrait(mt) + "."))
         }
         let py = personalYear(p, year: c.year!)
         r.append(NumberCard(id: "py", title: "Năm cá nhân \(c.year!)", value: py, text: Texts.personalYear[py] ?? ""))
