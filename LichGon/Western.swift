@@ -69,7 +69,7 @@ enum Western {
         let seed = Lunar.jd(date) + (scope == .day ? 0 : scope == .month ? comps.month! : comps.year!)
         var areas: [AreaReading] = []
         for a in Area.allCases {
-            var x = 3.0 + 0.5 * Double(m)
+            var x = 2.75 + 0.5 * Double(m)
             if boostHouses[a]!.contains(house) { x += 1 }
             if lowHouses[a]!.contains(house) { x -= 1 }
             if numBoost[lucky] == a { x += 0.5 }
