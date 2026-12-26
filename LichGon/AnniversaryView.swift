@@ -35,7 +35,7 @@ struct AnniversaryListView: View {
                 }
                 Section {
                     let st = store.data.settings
-                    let occ = HolidayCatalog.occurrences(from: Date(), days: 120).filter { $0.1.type != 2 || st.holidayOn($0.1) }
+                    let occ = HolidayCatalog.occurrences(from: Date(), days: 120).filter { st.holidayOn($0.1) || ($0.1.type != 2 && $0.1.defaultOn) }
                     ForEach(Array(occ.prefix(8).enumerated()), id: \.offset) { _, o in
                         let (d, h) = o
                         HStack(spacing: 12) {
@@ -110,13 +110,19 @@ struct HolidaySettingsView: View {
                 Toggle("Mùng 1 hằng tháng", isOn: $store.data.settings.remindMung1)
                 Toggle("Rằm hằng tháng", isOn: $store.data.settings.remindRam)
             } header: { Text("Hằng tháng") } footer: { Text("Nhắc lúc 19:00 tối hôm trước để kịp chuẩn bị.") }
-            Section("Lễ Tết âm lịch") {
-                ForEach(HolidayCatalog.lunar) { h in
-                    Toggle(isOn: binding(h)) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(h.name)
-                            Text("\(h.dateText) · \(h.note)").font(.caption).foregroundStyle(Color.hSoft)
+            ForEach(0..<HolidayCatalog.groupNames.count, id: \.self) { g in
+                Section {
+                    ForEach(HolidayCatalog.lunar.filter { $0.group == g }) { h in
+                        Toggle(isOn: binding(h)) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(h.name)
+                                Text("\(h.dateText) · \(h.note)").font(.caption).foregroundStyle(Color.hSoft)
+                            }
                         }
+                    }
+                } header: { Text(HolidayCatalog.groupNames[g]) } footer: {
+                    if g == HolidayCatalog.groupNames.count - 1 {
+                        Text("Lễ hội tính theo ngày chính hội. Ngày nhớ riêng của gia đình, dòng họ, nhà thờ họ thêm ở mục Ngày nhớ.")
                     }
                 }
             }

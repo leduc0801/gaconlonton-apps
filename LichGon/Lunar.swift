@@ -312,7 +312,7 @@ enum Lunar {
         let l = lunar(dayNumber: dn)
         var r: [String] = []
         if let s = leDuong["\(c.day!)/\(c.month!)"] { r.append(s) }
-        for h in HolidayCatalog.lunar where h.matches(l, dn: dn) { r.append(h.name) }
+        for h in HolidayCatalog.lunar where h.defaultOn && h.matches(l, dn: dn) { r.append(h.name) }
         if isTermStart(dn) && tietHienThi.contains(tietKhiIndex(dn)) { r.append("Tiết \(tietKhi[tietKhiIndex(dn)])") }
         return r
     }
@@ -328,6 +328,8 @@ struct Holiday: Identifiable, Hashable {
     let note: String
     /// 0 = theo ngày âm, 1 = giao thừa, 2 = tiết khí (month = chỉ số tiết)
     var type: Int = 0
+    /// Nhóm hiển thị trong Cài đặt (xem HolidayCatalog.groupNames)
+    var group: Int = 0
 
     func matches(_ l: LunarDate, dn: Int) -> Bool {
         switch type {
@@ -349,22 +351,45 @@ struct Holiday: Identifiable, Hashable {
 }
 
 enum HolidayCatalog {
+    static let groupNames = ["Tết và tết dân gian", "Phật giáo và tín ngưỡng", "Giỗ Tổ và lễ hội"]
     static let lunar: [Holiday] = [
-        Holiday(id: "l-1-1", name: "Tết Nguyên Đán", day: 1, month: 1, defaultOn: true, note: "Mùng 1 Tết"),
+        // Tết và tết dân gian
+        Holiday(id: "l-1-1", name: "Tết Nguyên Đán", day: 1, month: 1, defaultOn: true, note: "Mùng 1 Tết, mùng 1 Tết cha"),
+        Holiday(id: "l-2-1", name: "Mùng 2 Tết", day: 2, month: 1, defaultOn: false, note: "Mùng 2 Tết mẹ"),
+        Holiday(id: "l-3-1", name: "Mùng 3 Tết", day: 3, month: 1, defaultOn: false, note: "Mùng 3 Tết thầy, nhiều nhà hoá vàng"),
+        Holiday(id: "l-7-1", name: "Lễ khai hạ", day: 7, month: 1, defaultOn: false, note: "Mùng 7 Tết, hạ cây nêu"),
         Holiday(id: "l-10-1", name: "Vía Thần Tài", day: 10, month: 1, defaultOn: true, note: "Mùng 10 tháng Giêng"),
-        Holiday(id: "l-15-1", name: "Rằm tháng Giêng", day: 15, month: 1, defaultOn: true, note: "Tết Nguyên tiêu"),
+        Holiday(id: "l-15-1", name: "Rằm tháng Giêng", day: 15, month: 1, defaultOn: true, note: "Tết Nguyên tiêu, Tết Thượng nguyên"),
         Holiday(id: "l-3-3", name: "Tết Hàn thực", day: 3, month: 3, defaultOn: true, note: "Bánh trôi, bánh chay"),
-        Holiday(id: "l-10-3", name: "Giỗ Tổ Hùng Vương", day: 10, month: 3, defaultOn: true, note: "Ngày nghỉ lễ"),
-        Holiday(id: "l-15-4", name: "Lễ Phật đản", day: 15, month: 4, defaultOn: true, note: "Rằm tháng Tư"),
         Holiday(id: "l-5-5", name: "Tết Đoan ngọ", day: 5, month: 5, defaultOn: true, note: "Tết diệt sâu bọ"),
+        Holiday(id: "l-1-7", name: "Đầu tháng cô hồn", day: 1, month: 7, defaultOn: false, note: "Tháng Bảy âm lịch, nhiều nhà cúng chúng sinh"),
         Holiday(id: "l-7-7", name: "Lễ Thất tịch", day: 7, month: 7, defaultOn: false, note: "Ngưu Lang Chức Nữ"),
-        Holiday(id: "l-15-7", name: "Lễ Vu lan", day: 15, month: 7, defaultOn: true, note: "Rằm tháng Bảy, xá tội vong nhân"),
+        Holiday(id: "l-15-7", name: "Lễ Vu lan", day: 15, month: 7, defaultOn: true, note: "Rằm tháng Bảy, Tết Trung nguyên, xá tội vong nhân"),
         Holiday(id: "l-15-8", name: "Tết Trung thu", day: 15, month: 8, defaultOn: true, note: "Rằm tháng Tám"),
         Holiday(id: "l-9-9", name: "Tết Trùng cửu", day: 9, month: 9, defaultOn: true, note: "Mùng 9 tháng Chín"),
-        Holiday(id: "l-10-10", name: "Tết Thường tân", day: 10, month: 10, defaultOn: false, note: "Tết cơm mới"),
+        Holiday(id: "l-10-10", name: "Tết Thường tân", day: 10, month: 10, defaultOn: false, note: "Tết cơm mới, Tết Trùng thập"),
         Holiday(id: "l-15-10", name: "Tết Hạ nguyên", day: 15, month: 10, defaultOn: false, note: "Rằm tháng Mười"),
         Holiday(id: "l-23-12", name: "Ông Công ông Táo", day: 23, month: 12, defaultOn: true, note: "Tiễn Táo quân về trời"),
-        Holiday(id: "l-giaothua", name: "Giao thừa", day: 30, month: 12, defaultOn: true, note: "Đêm cuối năm", type: 1)
+        Holiday(id: "l-giaothua", name: "Giao thừa", day: 30, month: 12, defaultOn: true, note: "Đêm cuối năm", type: 1),
+        // Phật giáo và tín ngưỡng
+        Holiday(id: "l-9-1", name: "Vía Ngọc Hoàng", day: 9, month: 1, defaultOn: false, note: "Mùng 9 tháng Giêng", group: 1),
+        Holiday(id: "l-8-2", name: "Phật Thích Ca xuất gia", day: 8, month: 2, defaultOn: false, note: "Mùng 8 tháng Hai", group: 1),
+        Holiday(id: "l-15-2", name: "Phật nhập Niết bàn", day: 15, month: 2, defaultOn: false, note: "Rằm tháng Hai", group: 1),
+        Holiday(id: "l-19-2", name: "Vía Quan Âm", day: 19, month: 2, defaultOn: false, note: "Quan Thế Âm đản sanh", group: 1),
+        Holiday(id: "l-3-3-mau", name: "Giỗ Mẫu Liễu Hạnh", day: 3, month: 3, defaultOn: false, note: "Tháng Ba giỗ Mẹ", group: 1),
+        Holiday(id: "l-15-4", name: "Lễ Phật đản", day: 15, month: 4, defaultOn: true, note: "Rằm tháng Tư", group: 1),
+        Holiday(id: "l-19-6", name: "Quan Âm thành đạo", day: 19, month: 6, defaultOn: false, note: "19 tháng Sáu", group: 1),
+        Holiday(id: "l-20-8", name: "Giỗ Đức Thánh Trần", day: 20, month: 8, defaultOn: false, note: "Tháng Tám giỗ Cha", group: 1),
+        Holiday(id: "l-19-9", name: "Quan Âm xuất gia", day: 19, month: 9, defaultOn: false, note: "19 tháng Chín", group: 1),
+        Holiday(id: "l-17-11", name: "Vía Phật A Di Đà", day: 17, month: 11, defaultOn: false, note: "17 tháng Mười một", group: 1),
+        Holiday(id: "l-8-12", name: "Phật Thích Ca thành đạo", day: 8, month: 12, defaultOn: false, note: "Mùng 8 tháng Chạp", group: 1),
+        // Giỗ Tổ và lễ hội
+        Holiday(id: "l-5-1", name: "Giỗ trận Đống Đa", day: 5, month: 1, defaultOn: false, note: "Lễ hội gò Đống Đa, Hà Nội", group: 2),
+        Holiday(id: "l-6-1", name: "Khai hội chùa Hương", day: 6, month: 1, defaultOn: false, note: "Mùng 6 tháng Giêng", group: 2),
+        Holiday(id: "l-13-1", name: "Hội Lim", day: 13, month: 1, defaultOn: false, note: "Quan họ Bắc Ninh", group: 2),
+        Holiday(id: "l-10-3", name: "Giỗ Tổ Hùng Vương", day: 10, month: 3, defaultOn: true, note: "Ngày nghỉ lễ", group: 2),
+        Holiday(id: "l-9-4", name: "Hội Gióng", day: 9, month: 4, defaultOn: false, note: "Đền Phù Đổng, Hà Nội", group: 2),
+        Holiday(id: "l-23-4", name: "Vía Bà Chúa Xứ", day: 23, month: 4, defaultOn: false, note: "Lễ hội núi Sam, An Giang", group: 2)
     ]
     static let terms: [Holiday] = (0..<24).map { i in
         Holiday(id: "t-\(i)", name: "Tiết \(Lunar.tietKhi[i])", day: 0, month: i,

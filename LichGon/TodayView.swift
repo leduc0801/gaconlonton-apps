@@ -129,7 +129,7 @@ struct TodayView: View {
     var upcomingCard: some View {
         let st = store.data.settings
         var items: [(Date, String, String, String)] = store.upcoming(within: 60).map { ($0.date, $0.ann.title, $0.ann.lunarText, $0.ann.kind.icon) }
-        for (d, h) in HolidayCatalog.occurrences(from: now, days: 60) where h.type != 2 || st.holidayOn(h) {
+        for (d, h) in HolidayCatalog.occurrences(from: now, days: 60) where st.holidayOn(h) {
             items.append((d, h.name, h.dateText, h.type == 2 ? "leaf" : "flag"))
         }
         items.sort { $0.0 < $1.0 }

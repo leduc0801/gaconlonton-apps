@@ -86,6 +86,10 @@ check(occ.filter { $0.1.type == 2 }.count == 24, "24 tiết khí trong năm 2026
 check(occ.contains { $0.1.id == "l-5-5" && Lunar.vnCalendar.component(.month, from: $0.0) == 6 }, "Đoan ngọ 2026 rơi vào tháng 6")
 check(occ.contains { $0.1.id == "t-1" && Lunar.vnCalendar.component(.month, from: $0.0) == 4 && Lunar.vnCalendar.component(.day, from: $0.0) <= 6 }, "Thanh minh đầu tháng 4")
 check(occ.filter { $0.1.id == "l-giaothua" }.count == 1, "giao thừa 1 lần")
+check(Set(HolidayCatalog.all.map(\.id)).count == HolidayCatalog.all.count, "id ngày lễ không trùng")
+check(HolidayCatalog.lunar.count >= 30, "đủ ngày lễ âm lịch (\(HolidayCatalog.lunar.count))")
+check(HolidayCatalog.lunar.filter { $0.type == 0 }.allSatisfy { occ.contains(where: { o in o.1.id == $0.id }) }, "mọi ngày lễ âm đều xuất hiện trong năm 2026")
+print("Lễ âm lịch:", HolidayCatalog.lunar.count, "bật sẵn:", HolidayCatalog.lunar.filter(\.defaultOn).count)
 // ngày nhớ dương lịch, đọc dữ liệu cũ
 let oldA = #"{"id":"7C6B8F42-1F3C-4E5A-9C1D-2B3A4C5D6E7F","name":"ông","relation":"","kind":0,"lunarDay":12,"lunarMonth":11,"note":"","enabled":true}"#
 check((try? JSONDecoder().decode(Anniversary.self, from: Data(oldA.utf8)))?.solar == false, "đọc ngày giỗ bản cũ")
