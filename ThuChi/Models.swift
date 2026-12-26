@@ -33,12 +33,42 @@ struct Txn: Codable, Identifiable, Hashable {
     var importKey: String? = nil
     var sub: String? = nil           // hạng mục con
     var transfer: Bool? = nil        // chuyển tiền giữa các ví: không tính thu/chi
+    var pair: UUID? = nil            // khoản đối ứng của lần chuyển ví
+}
+
+enum Freq: String, Codable, CaseIterable, Identifiable {
+    case day, week, month
+    var id: String { rawValue }
+    var title: String { self == .day ? "Hằng ngày" : (self == .week ? "Hằng tuần" : "Hằng tháng") }
+    func next(_ d: Date) -> Date {
+        let cal = Calendar.current
+        switch self {
+        case .day: return cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86_400)
+        case .week: return cal.date(byAdding: .day, value: 7, to: d) ?? d.addingTimeInterval(7 * 86_400)
+        case .month: return cal.date(byAdding: .month, value: 1, to: d) ?? d.addingTimeInterval(30 * 86_400)
+        }
+    }
+}
+
+/// Khoản định kỳ: app tự ghi khi tới ngày.
+struct Recurring: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var kind: Kind
+    var amount: Int64
+    var categoryID: UUID
+    var sub: String? = nil
+    var walletID: UUID
+    var note: String = ""
+    var freq: Freq
+    var next: Date
 }
 
 struct AppData: Codable {
     var categories: [Category]
     var wallets: [Wallet]
     var txns: [Txn]
+    var recurring: [Recurring]? = nil
+    var budget: Int64? = nil          // ngân sách chi mỗi tháng (tất cả các ví)
 }
 
 enum Defaults {
@@ -58,11 +88,15 @@ enum Defaults {
             Category(name: "Hưởng thụ", kind: .chi, symbol: "gamecontroller.fill", color: "#C77DFF", subs: ["Vui chơi giải trí", "Du lịch", "Làm đẹp"]),
             Category(name: "Học tập", kind: .chi, symbol: "book.fill", color: "#5B8DEF"),
             Category(name: "Khác", kind: .chi, symbol: "ellipsis.circle.fill", color: "#9AA3AE"),
+            Category(name: "Cho vay", kind: .chi, symbol: "hand.raised.fill", color: "#F77F00", excluded: true),
+            Category(name: "Trả nợ", kind: .chi, symbol: "arrow.uturn.left.circle.fill", color: "#9AA3AE", excluded: true),
             Category(name: "Lương", kind: .thu, symbol: "banknote.fill", color: "#1FA971"),
             Category(name: "Thưởng", kind: .thu, symbol: "star.fill", color: "#F5B700"),
             Category(name: "Được cho/tặng", kind: .thu, symbol: "gift.fill", color: "#FF6B9A"),
             Category(name: "Lãi tiết kiệm", kind: .thu, symbol: "chart.line.uptrend.xyaxis", color: "#2EC4B6"),
             Category(name: "Thu khác", kind: .thu, symbol: "plus.circle.fill", color: "#20B2AA"),
+            Category(name: "Đi vay", kind: .thu, symbol: "hand.raised.fill", color: "#F77F00", excluded: true),
+            Category(name: "Thu nợ", kind: .thu, symbol: "arrow.uturn.left.circle.fill", color: "#9AA3AE", excluded: true),
         ]
     }
 

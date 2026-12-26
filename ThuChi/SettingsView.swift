@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 struct SettingsView: View {
     @EnvironmentObject var store: Store
@@ -9,6 +10,21 @@ struct SettingsView: View {
     @State private var errorText: String?
     @State private var exportURL: URL?
     @State private var confirmWipe = false
+    @AppStorage("remindOn") private var remind = false
+    @AppStorage("remindMinutes") private var remindMinutes = 21 * 60
+
+    private var budgetBinding: Binding<Int64?> {
+        Binding(get: { store.data.budget }, set: { store.data.budget = ($0 ?? 0) > 0 ? $0 : nil; store.save() })
+    }
+    private var remindTime: Binding<Date> {
+        Binding(get: {
+            Calendar.current.date(bySettingHour: remindMinutes / 60, minute: remindMinutes % 60, second: 0, of: Date()) ?? Date()
+        }, set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            remindMinutes = (c.hour ?? 21) * 60 + (c.minute ?? 0)
+            Reminder.schedule(on: remind, minutes: remindMinutes)
+        })
+    }
 
     private var types: [UTType] {
         [UTType(filenameExtension: "xlsx"), UTType(filenameExtension: "xls"), .commaSeparatedText, .plainText, .spreadsheet]
@@ -25,13 +41,31 @@ struct SettingsView: View {
                 } header: { Text("Nạp dữ liệu") } footer: {
                     Text("Dùng file Excel xuất từ ứng dụng sổ thu chi khác (bảng kê thu chi). App tự nhận cột Ngày, Giờ, Số tiền thu/chi, Hạng mục cha/con, Diễn giải; mỗi sheet là một ví. Nạp lại cùng file không bị trùng.")
                 }
-                Section("Danh mục và ví") {
+                Section("Danh mục, ví, định kỳ") {
                     NavigationLink { CategoriesView() } label: { Label("Danh mục", systemImage: "square.grid.2x2") }
                     NavigationLink { WalletsView() } label: { Label("Ví / tài khoản", systemImage: "wallet.pass") }
+                    NavigationLink { RecurringView() } label: {
+                        Label("Khoản định kỳ (\(store.data.recurring?.count ?? 0))", systemImage: "repeat")
+                    }
+                }
+                Section {
+                    HStack {
+                        Label("Ngân sách chi mỗi tháng", systemImage: "gauge.with.dots.needle.33percent")
+                        Spacer()
+                        TextField("Không đặt", value: budgetBinding, format: .number)
+                            .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 140)
+                    }
+                    Toggle(isOn: $remind) { Label("Nhắc ghi chép mỗi ngày", systemImage: "bell") }
+                    if remind {
+                        DatePicker("Giờ nhắc", selection: remindTime, displayedComponents: .hourAndMinute)
+                            .environment(\.locale, Fmt.vi)
+                    }
+                } header: { Text("Thói quen") } footer: {
+                    Text("Ngân sách tính trên tất cả các ví, không tính chuyển ví và danh mục đã tắt khỏi báo cáo.")
                 }
                 Section("Dữ liệu") {
                     if let u = exportURL {
-                        ShareLink(item: u) { Label("Xuất CSV (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: u) { Label("Sao lưu ra file CSV (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up") }
                     }
                     Toggle(isOn: $lockEnabled) { Label("Khoá bằng Face ID", systemImage: "faceid") }
                     Button(role: .destructive) { confirmWipe = true } label: { Label("Xoá toàn bộ dữ liệu", systemImage: "trash") }
@@ -49,6 +83,7 @@ struct SettingsView: View {
             }
             .navigationTitle("Cài đặt")
             .task(id: store.data.txns.count) { exportURL = store.writeCSV() }
+            .onChange(of: remind) { _, on in Reminder.schedule(on: on, minutes: remindMinutes) }
             .fileImporter(isPresented: $importing, allowedContentTypes: types) { r in
                 switch r {
                 case .success(let url): load(url)
@@ -269,5 +304,50 @@ struct WalletsView: View {
         Binding(get: { store.wallet(id)?.opening ?? 0 }, set: { v in
             if let i = store.data.wallets.firstIndex(where: { $0.id == id }) { store.data.wallets[i].opening = v }
         })
+    }
+}
+
+enum Reminder {
+    static func schedule(on: Bool, minutes: Int) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["daily"])
+        guard on else { return }
+        center.requestAuthorization(options: [.alert, .sound]) { ok, _ in
+            guard ok else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Thu Chi Gọn"
+            content.body = "Hôm nay bạn đã ghi chép thu chi chưa?"
+            var dc = DateComponents(); dc.hour = minutes / 60; dc.minute = minutes % 60
+            let req = UNNotificationRequest(identifier: "daily", content: content,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true))
+            center.add(req)
+        }
+    }
+}
+
+struct RecurringView: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        List {
+            let rs = store.data.recurring ?? []
+            if rs.isEmpty {
+                Text("Chưa có khoản định kỳ. Khi ghi một khoản, chọn \"Lặp lại\" cạnh ô ghi chú để app tự ghi theo ngày, tuần hoặc tháng.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            ForEach(rs) { r in
+                HStack(spacing: 12) {
+                    CatIcon(category: store.category(r.categoryID), size: 30)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text((store.category(r.categoryID)?.name ?? "") + ((r.sub ?? "").isEmpty ? "" : " · " + (r.sub ?? "")))
+                            .font(.subheadline.weight(.semibold))
+                        Text(r.freq.title + " · lần tới " + Fmt.date.string(from: r.next)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(Fmt.signed(r.amount, r.kind)).font(.subheadline.weight(.semibold))
+                }
+            }
+            .onDelete { idx in store.deleteRecurring(idx.map { rs[$0].id }) }
+        }
+        .navigationTitle("Khoản định kỳ")
     }
 }

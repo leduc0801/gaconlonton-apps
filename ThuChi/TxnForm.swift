@@ -2,111 +2,85 @@ import SwiftUI
 
 struct TxnForm: View {
     enum Mode { case quick, edit(Txn) }
+    enum Pane: Hashable { case chi, thu, chuyen }
     let mode: Mode
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
-    @State private var kind: Kind = .chi
+    @State private var pane: Pane = .chi
     @State private var digits = ""
     @State private var categoryID: UUID?
     @State private var walletID: UUID?
+    @State private var toWalletID: UUID?
     @State private var date = Date()
     @State private var note = ""
     @State private var sub = ""
+    @State private var repeatFreq: Freq?
     @State private var loaded = false
     @State private var flash = false
     @State private var confirmDelete = false
     @FocusState private var noteFocus: Bool
 
+    private var kind: Kind { pane == .thu ? .thu : .chi }
     private var amount: Int64 { Int64(digits) ?? 0 }
     private var cats: [Category] { store.gridCategories(kind) }
     private var subList: [String] { categoryID.flatMap { store.category($0) }.map { store.subs(of: $0) } ?? [] }
-    private var isEdit: Bool { if case .edit = mode { return true } else { return false } }
+    private var editing: Txn? { if case .edit(let t) = mode { return t } else { return nil } }
+    private var isEdit: Bool { editing != nil }
+    private var isTransferEdit: Bool { editing?.transfer == true }
+    private var canSave: Bool {
+        guard amount > 0, walletID != nil else { return false }
+        if pane == .chuyen { return isTransferEdit || (toWalletID != nil && toWalletID != walletID) }
+        return categoryID != nil
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                if !isEdit {
-                    let picks = store.quickPicks()
-                    if !picks.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(picks) { q in
-                                    Button { apply(q) } label: {
-                                        HStack(spacing: 6) {
-                                            CatIcon(category: store.category(q.categoryID), size: 22)
-                                            Text((q.sub.isEmpty ? (store.category(q.categoryID)?.name ?? "") : q.sub) + " " + Fmt.short(q.amount))
-                                                .font(.subheadline)
-                                        }
-                                        .padding(.horizontal, 10).padding(.vertical, 6)
-                                        .background(Color(.secondarySystemBackground), in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-                }
+                if !isEdit { quickPicks }
 
-                Picker("Loại", selection: $kind) {
-                    Text("Chi").tag(Kind.chi)
-                    Text("Thu").tag(Kind.thu)
+                if !isTransferEdit {
+                    Picker("Loại", selection: $pane) {
+                        Text("Chi").tag(Pane.chi)
+                        Text("Thu").tag(Pane.thu)
+                        if !isEdit && store.data.wallets.count > 1 { Text("Chuyển ví").tag(Pane.chuyen) }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
 
                 Text(Fmt.money(amount))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .foregroundStyle(kind == .thu ? Color.thuGreen : Color.primary)
+                    .foregroundStyle(pane == .thu ? Color.thuGreen : Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.5)
-                    .padding(.top, 4)
+                    .padding(.top, 2)
 
                 HStack {
                     DatePicker("Ngày", selection: $date, displayedComponents: .date)
                         .labelsHidden()
                         .environment(\.locale, Fmt.vi)
                     Spacer()
-                    Menu {
-                        ForEach(store.data.wallets) { w in
-                            Button(w.name) { walletID = w.id }
-                        }
-                    } label: {
-                        Label(store.wallet(walletID ?? UUID())?.name ?? "Chọn ví", systemImage: "wallet.pass")
-                            .font(.subheadline)
-                    }
+                    if !isTransferEdit { walletMenu(pane == .chuyen ? "Từ ví" : nil, $walletID) }
                 }
 
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
-                    ForEach(cats) { c in
-                        Button { if categoryID != c.id { sub = "" }; categoryID = c.id } label: {
-                            VStack(spacing: 6) {
-                                CatIcon(category: c, size: 40, filled: c.id == categoryID)
-                                    .overlay(Circle().stroke(Color(hex: c.color), lineWidth: c.id == categoryID ? 0 : 1.5))
-                                Text(c.name).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                        }
-                        .buttonStyle(.plain)
+                if pane == .chuyen && !isTransferEdit {
+                    HStack {
+                        Image(systemName: "arrow.down").foregroundStyle(.secondary)
+                        Spacer()
+                        walletMenu("Đến ví", $toWalletID)
                     }
+                    Text("Chuyển tiền giữa các ví không tính vào thu chi, chỉ đổi số dư ví.")
+                        .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                } else if !isTransferEdit {
+                    categoryGrid
+                    if !subList.isEmpty { subChips }
                 }
 
-                if !subList.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(subList, id: \.self) { sname in
-                                Button { sub = (sub == sname ? "" : sname) } label: {
-                                    Text(sname).font(.subheadline)
-                                        .padding(.horizontal, 12).padding(.vertical, 6)
-                                        .foregroundStyle(sub == sname ? Color.white : Color.primary)
-                                        .background(sub == sname ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
+                HStack(spacing: 8) {
+                    TextField("Ghi chú", text: $note)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($noteFocus)
+                        .submitLabel(.done)
+                    if !isEdit && pane != .chuyen { repeatMenu }
                 }
-
-                TextField("Ghi chú", text: $note)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($noteFocus)
-                    .submitLabel(.done)
 
                 if !noteFocus { Keypad(digits: $digits) }
 
@@ -120,10 +94,10 @@ struct TxnForm: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             Button(action: save) {
-                Text(isEdit ? "Lưu thay đổi" : "Lưu").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                Text(isEdit ? "Lưu thay đổi" : (pane == .chuyen ? "Chuyển" : "Lưu")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(amount == 0 || categoryID == nil || walletID == nil)
+            .disabled(!canSave)
             .padding(.horizontal)
             .padding(.vertical, 8)
             .background(.bar)
@@ -147,16 +121,93 @@ struct TxnForm: View {
             }
         }
         .onAppear(perform: load)
-        .onChange(of: kind) { _, k in
+        .onChange(of: pane) { _, p in
+            guard p != .chuyen else { return }
+            let k: Kind = p == .thu ? .thu : .chi
             if let c = categoryID, store.category(c)?.kind == k { return }
             categoryID = store.gridCategories(k).first?.id
             sub = ""
         }
-        .confirmationDialog("Xoá khoản này?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog(isTransferEdit ? "Xoá cả hai phía của lần chuyển ví?" : "Xoá khoản này?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Xoá", role: .destructive) {
-                if case .edit(let t) = mode { store.delete([t.id]) }
+                if let t = editing { store.delete([t.id]) }
                 dismiss()
             }
+        }
+    }
+
+    // MARK: phần nhỏ
+    @ViewBuilder private var quickPicks: some View {
+        let picks = store.quickPicks()
+        if !picks.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(picks) { q in
+                        Button { apply(q) } label: {
+                            HStack(spacing: 6) {
+                                CatIcon(category: store.category(q.categoryID), size: 22)
+                                Text((q.sub.isEmpty ? (store.category(q.categoryID)?.name ?? "") : q.sub) + " " + Fmt.short(q.amount))
+                                    .font(.subheadline)
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Color(.secondarySystemBackground), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private var categoryGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 12) {
+            ForEach(cats) { c in
+                Button { if categoryID != c.id { sub = "" }; categoryID = c.id } label: {
+                    VStack(spacing: 6) {
+                        CatIcon(category: c, size: 40, filled: c.id == categoryID)
+                            .overlay(Circle().stroke(Color(hex: c.color), lineWidth: c.id == categoryID ? 0 : 1.5))
+                        Text(c.name).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var subChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(subList, id: \.self) { sname in
+                    Button { sub = (sub == sname ? "" : sname) } label: {
+                        Text(sname).font(.subheadline)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .foregroundStyle(sub == sname ? Color.white : Color.primary)
+                            .background(sub == sname ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func walletMenu(_ label: String?, _ sel: Binding<UUID?>) -> some View {
+        Menu {
+            ForEach(store.data.wallets) { w in Button(w.name) { sel.wrappedValue = w.id } }
+        } label: {
+            Label((label.map { $0 + ": " } ?? "") + store.walletName(sel.wrappedValue), systemImage: "wallet.pass")
+                .font(.subheadline)
+        }
+    }
+
+    private var repeatMenu: some View {
+        Menu {
+            Button("Không lặp lại") { repeatFreq = nil }
+            ForEach(Freq.allCases) { f in Button(f.title) { repeatFreq = f } }
+        } label: {
+            Label(repeatFreq?.title ?? "Lặp lại", systemImage: "repeat")
+                .font(.subheadline)
+                .labelStyle(.titleAndIcon)
+                .foregroundStyle(repeatFreq == nil ? Color.secondary : Color.accentColor)
         }
     }
 
@@ -166,35 +217,48 @@ struct TxnForm: View {
         switch mode {
         case .quick:
             walletID = store.data.wallets.first?.id
+            toWalletID = store.data.wallets.dropFirst().first?.id
             categoryID = store.gridCategories(.chi).first?.id
             if store.demo { digits = "50000"; sub = "Cà phê" }
         case .edit(let t):
-            kind = t.kind; digits = String(t.amount); categoryID = t.categoryID
+            pane = t.transfer == true ? .chuyen : (t.kind == .thu ? .thu : .chi)
+            digits = String(t.amount); categoryID = t.categoryID
             walletID = t.walletID; date = t.date; note = t.note; sub = t.sub ?? ""
         }
     }
 
     private func apply(_ q: Store.Quick) {
-        categoryID = q.categoryID; sub = q.sub; digits = String(q.amount); kind = q.kind
+        categoryID = q.categoryID; sub = q.sub; digits = String(q.amount)
+        pane = q.kind == .thu ? .thu : .chi
     }
 
     private func save() {
-        guard let c = categoryID, let w = walletID, amount > 0 else { return }
+        guard canSave, let w = walletID else { return }
+        let cleanNote = note.trimmingCharacters(in: .whitespaces)
         switch mode {
         case .quick:
-            let cal = Calendar.current
             var when = date
-            if cal.isDateInToday(date) { when = Date() }
-            store.upsert(Txn(date: when, amount: amount, kind: kind, categoryID: c, walletID: w, note: note.trimmingCharacters(in: .whitespaces),
-                             sub: sub.isEmpty ? nil : sub))
-            digits = ""; note = ""; sub = ""; date = Date(); noteFocus = false
+            if Calendar.current.isDateInToday(date) { when = Date() }
+            if pane == .chuyen, let to = toWalletID {
+                store.saveTransfer(from: w, to: to, amount: amount, date: when, note: cleanNote)
+            } else if let c = categoryID {
+                store.upsert(Txn(date: when, amount: amount, kind: kind, categoryID: c, walletID: w, note: cleanNote,
+                                 sub: sub.isEmpty ? nil : sub))
+                if let f = repeatFreq {
+                    store.addRecurring(Recurring(kind: kind, amount: amount, categoryID: c, sub: sub.isEmpty ? nil : sub,
+                                                 walletID: w, note: cleanNote, freq: f, next: f.next(when)))
+                }
+            }
+            digits = ""; note = ""; sub = ""; repeatFreq = nil; date = Date(); noteFocus = false
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             withAnimation { flash = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { withAnimation { flash = false } }
         case .edit(let t):
             var n = t
-            n.kind = kind; n.amount = amount; n.categoryID = c; n.walletID = w; n.note = note.trimmingCharacters(in: .whitespaces)
-            n.sub = sub.isEmpty ? nil : sub
+            n.amount = amount; n.note = cleanNote
+            if !isTransferEdit, let c = categoryID {
+                n.kind = kind; n.categoryID = c; n.walletID = w; n.sub = sub.isEmpty ? nil : sub
+            }
             if !Calendar.current.isDate(t.date, inSameDayAs: date) { n.date = date }
             store.upsert(n)
             dismiss()

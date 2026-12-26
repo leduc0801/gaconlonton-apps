@@ -204,7 +204,9 @@ enum ImportParser {
             } else {
                 let a = money(cell(r, cols.amount))
                 amt = abs(a)
-                if !typeText.isEmpty {
+                if typeText.contains("chuyen") {
+                    kind = (typeText.contains("den") || typeText.contains("vao") || typeText.contains("nhan")) ? .thu : .chi
+                } else if !typeText.isEmpty {
                     let isThu = typeText.hasPrefix("thu") || typeText.contains("income") || typeText.contains("di vay") || typeText.contains("tien vao")
                     kind = isThu ? .thu : .chi
                 } else if cols.income != nil || cols.expense != nil {

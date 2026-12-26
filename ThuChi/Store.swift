@@ -15,6 +15,47 @@ final class Store: ObservableObject {
         } else {
             data = AppData(categories: Defaults.categories, wallets: Defaults.wallets, txns: [])
         }
+        runRecurring()
+    }
+
+    // MARK: định kỳ
+    /// Ghi các khoản định kỳ đã tới ngày. Gọi khi mở app.
+    func runRecurring() {
+        guard var rs = data.recurring, !rs.isEmpty, !demo else { return }
+        let now = Date()
+        var changed = false
+        for i in rs.indices {
+            var guardN = 0
+            while rs[i].next <= now && guardN < 1000 {
+                let r = rs[i]
+                if category(r.categoryID) != nil && wallet(r.walletID) != nil {
+                    data.txns.append(Txn(date: r.next, amount: r.amount, kind: r.kind, categoryID: r.categoryID, walletID: r.walletID,
+                                         note: r.note, sub: r.sub))
+                }
+                rs[i].next = r.freq.next(r.next)
+                guardN += 1; changed = true
+            }
+        }
+        if changed { data.recurring = rs; save() }
+    }
+    func addRecurring(_ r: Recurring) { data.recurring = (data.recurring ?? []) + [r]; save() }
+    func deleteRecurring(_ ids: [UUID]) { data.recurring?.removeAll { ids.contains($0.id) }; save() }
+
+    // MARK: chuyển ví
+    func transferCategory(_ k: Kind) -> UUID {
+        let id = addCategory("Chuyển tiền", k)
+        if let i = data.categories.firstIndex(where: { $0.id == id }) {
+            data.categories[i].symbol = "arrow.left.arrow.right"; data.categories[i].color = "#9AA3AE"
+        }
+        return id
+    }
+    func saveTransfer(from: UUID, to: UUID, amount: Int64, date: Date, note: String) {
+        let a = UUID(), b = UUID()
+        data.txns.append(Txn(id: a, date: date, amount: amount, kind: .chi, categoryID: transferCategory(.chi), walletID: from,
+                             note: note, transfer: true, pair: b))
+        data.txns.append(Txn(id: b, date: date, amount: amount, kind: .thu, categoryID: transferCategory(.thu), walletID: to,
+                             note: note, transfer: true, pair: a))
+        save()
     }
 
     func save() {
@@ -93,12 +134,21 @@ final class Store: ObservableObject {
     // MARK: sửa dữ liệu
     func upsert(_ t: Txn) {
         if let i = data.txns.firstIndex(where: { $0.id == t.id }) { data.txns[i] = t } else { data.txns.append(t) }
+        if let p = t.pair, let j = data.txns.firstIndex(where: { $0.id == p }) {
+            data.txns[j].amount = t.amount; data.txns[j].date = t.date; data.txns[j].note = t.note
+        }
         save()
     }
     func delete(_ ids: [UUID]) {
-        let s = Set(ids)
+        var s = Set(ids)
+        for t in data.txns where s.contains(t.id) { if let p = t.pair { s.insert(p) } }
         data.txns.removeAll { s.contains($0.id) }
         save()
+    }
+    /// Số đã chi trong tháng so với ngân sách.
+    func budgetStatus(_ m: Date) -> (spent: Int64, limit: Int64)? {
+        guard let b = data.budget, b > 0 else { return nil }
+        return (total(txns(inMonth: m), .chi), b)
     }
     func addCategory(_ name: String, _ k: Kind) -> UUID {
         let n = name.trimmingCharacters(in: .whitespaces)
@@ -137,6 +187,7 @@ final class Store: ObservableObject {
         data = AppData(categories: Defaults.categories, wallets: Defaults.wallets, txns: [])
         save()
     }
+    func walletName(_ id: UUID?) -> String { id.flatMap { wallet($0)?.name } ?? "Chọn ví" }
 
     // MARK: nạp file
     /// map: khoá "kind|tên danh mục trong file" -> danh mục trong app (nil = tạo mới cùng tên)
@@ -189,10 +240,12 @@ final class Store: ObservableObject {
     // MARK: xuất CSV
     func writeCSV() -> URL? {
         func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        var out = "\u{FEFF}Ngày,Giờ,Loại,Danh mục,Hạng mục con,Ví,Số tiền,Ghi chú,Chuyển ví\n"
+        // Cùng tên cột với bộ nạp, nên file này dùng để sao lưu và nạp lại được.
+        var out = "\u{FEFF}Ngày,Giờ,Loại,Hạng mục cha,Hạng mục con,Ví,Số tiền,Diễn giải\n"
         for t in data.txns.sorted(by: { $0.date < $1.date }) {
-            out += [Fmt.date.string(from: t.date), Fmt.time.string(from: t.date), t.kind.title, category(t.categoryID)?.name ?? "", t.sub ?? "",
-                    wallet(t.walletID)?.name ?? "", String(t.amount), t.note, t.transfer == true ? "x" : ""].map(q).joined(separator: ",") + "\n"
+            let type = t.transfer == true ? (t.kind == .thu ? "Chuyển đến" : "Chuyển đi") : t.kind.title
+            out += [Fmt.date.string(from: t.date), Fmt.time.string(from: t.date), type, category(t.categoryID)?.name ?? "", t.sub ?? "",
+                    wallet(t.walletID)?.name ?? "", String(t.amount), t.note].map(q).joined(separator: ",") + "\n"
         }
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("ThuChiGon.csv")
         do { try out.write(to: u, atomically: true, encoding: .utf8); return u } catch { return nil }
@@ -231,6 +284,9 @@ enum Demo {
         }
         var cs = cats
         if let i = cs.firstIndex(where: { $0.name == "Ăn uống" }) { cs[i].subs = ["Cà phê", "Ăn tiệm", "Đi chợ/siêu thị"] }
-        return AppData(categories: cs, wallets: wallets, txns: txns)
+        var d = AppData(categories: cs, wallets: wallets, txns: txns)
+        d.budget = 20_000_000
+        d.recurring = [Recurring(kind: .chi, amount: 50_000, categoryID: cid("Ăn uống"), sub: "Cà phê", walletID: wallets[0].id, freq: .day, next: today.addingTimeInterval(86_400 + 8 * 3600))]
+        return d
     }
 }

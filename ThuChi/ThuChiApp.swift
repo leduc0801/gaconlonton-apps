@@ -20,6 +20,7 @@ struct ThuChiApp: App {
                 }
             }
             .onChange(of: phase) { _, p in
+                if p == .active { store.runRecurring() }
                 if p == .background && lockEnabled { unlocked = false; needAuth = true }
                 if p == .active && lockEnabled && !unlocked && needAuth { needAuth = false; authenticate() }
             }

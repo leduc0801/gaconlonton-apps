@@ -28,6 +28,14 @@ struct LedgerView: View {
                     Section {
                         MonthSwitcher(month: $month)
                         SummaryRow(thu: store.total(list, .thu), chi: store.total(list, .chi))
+                        if let b = store.budgetStatus(month) { BudgetBar(spent: b.spent, limit: b.limit, month: month) }
+                    }
+                    if store.data.txns.isEmpty {
+                        Section {
+                            Label("Ghi khoản đầu tiên ở tab Ghi. Bấm khoản hay ghi để ghi lại chỉ một chạm.", systemImage: "square.and.pencil")
+                            Label("Đang dùng sổ thu chi khác? Xuất Excel rồi nạp ở Cài đặt.", systemImage: "square.and.arrow.down")
+                        } header: { Text("Bắt đầu") }
+                        .font(.subheadline)
                     }
                 }
                 ForEach(groups.prefix(400)) { g in
@@ -84,5 +92,31 @@ struct TxnRow: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(t.transfer == true ? Color.secondary : (t.kind == .thu ? Color.thuGreen : Color.primary))
         }
+    }
+}
+
+struct BudgetBar: View {
+    let spent: Int64, limit: Int64, month: Date
+    var body: some View {
+        let ratio = min(1.0, Double(spent) / Double(max(limit, 1)))
+        let over = spent > limit
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Ngân sách tháng").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text(over ? "Vượt " + Fmt.plain(spent - limit) : "Còn " + Fmt.plain(limit - spent) + perDay)
+                    .font(.caption.weight(.semibold)).foregroundStyle(over ? Color.chiRed : Color.secondary)
+            }
+            ProgressView(value: ratio)
+                .tint(over ? Color.chiRed : (ratio > 0.85 ? Color.orange : Color.thuGreen))
+        }
+    }
+    private var perDay: String {
+        let cal = Calendar.current
+        guard cal.isDate(month, equalTo: Date(), toGranularity: .month),
+              let days = cal.range(of: .day, in: .month, for: month)?.count else { return "" }
+        let left = days - cal.component(.day, from: Date()) + 1
+        guard left > 0, limit > spent else { return "" }
+        return " · " + Fmt.short((limit - spent) / Int64(left)) + "/ngày"
     }
 }
