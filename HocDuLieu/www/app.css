@@ -25,6 +25,8 @@
   font-display: swap;
   font-weight: 300 700;
   src: url(fonts/quicksand-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 /* Theme chung kiểu Hissa (26/12/2026): nền ngà, thẻ trắng viền mảnh, xanh ngọc cho nút chính, vàng cho sao */
 :root{color-scheme:light;--ink:#15211B;--soft:#5A655E;--faint:#8A938C;--line:#E3E6DF;--line2:#EEF1EC;--em:#0E7C5A;--emD:#0A5C43;--emT:#E4F2EC;--am:#C0770A;--amD:#8A5405;--amT:#FBEFD7;--gold:#F6C24E;--br:#C0432A;--brT:#F8E3DD;--bg:#F3F4F1;--paper:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
