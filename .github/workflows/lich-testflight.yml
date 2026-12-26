@@ -59,10 +59,19 @@ jobs:
           xcodebuild build -project LichGon.xcodeproj -scheme LichGon \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Archive thử cho iPhone (không ký, chỉ ở lich/check)
+        if: github.ref == 'refs/heads/lich/check'
+        run: |
+          set -o pipefail
+          xcodebuild archive -project LichGon.xcodeproj -scheme LichGon -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/LichGon.xcarchive CODE_SIGNING_ALLOWED=NO | tee archive.log | xcbeautify
+          APP=$(ls -d build/LichGon.xcarchive/Products/Applications/*.app); ls "$APP"/PlugIns
+          plutil -p "$APP"/PlugIns/*.appex/Info.plist | head -20
       - name: Chụp màn hình trên Simulator
+        if: github.ref != 'refs/heads/lich/check'
         run: ci/sim_shots.sh
       - name: Đẩy ảnh màn hình lên nhánh lich/shots
-        if: success()
+        if: success() && github.ref != 'refs/heads/lich/check'
         run: |
           cp test.log shots/ || true
           cd shots
