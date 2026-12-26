@@ -237,18 +237,36 @@ final class Store: ObservableObject {
         return (added, dup)
     }
 
-    // MARK: xuất CSV
-    func writeCSV() -> URL? {
-        func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        // Cùng tên cột với bộ nạp, nên file này dùng để sao lưu và nạp lại được.
-        var out = "\u{FEFF}Ngày,Giờ,Loại,Hạng mục cha,Hạng mục con,Ví,Số tiền,Diễn giải\n"
+    // MARK: xuất Excel
+    /// Sheet "Giao dịch" cùng tên cột với bộ nạp (sao lưu và nạp lại được), sheet "Theo tháng" để xem nhanh.
+    func exportSheets() -> [XLSXWriter.Sheet] {
+        typealias C = XLSXWriter.Cell
+        var rows: [[C]] = [["Ngày", "Giờ", "Loại", "Hạng mục cha", "Hạng mục con", "Ví", "Số tiền", "Diễn giải"].map { C.text($0) }]
         for t in data.txns.sorted(by: { $0.date < $1.date }) {
             let type = t.transfer == true ? (t.kind == .thu ? "Chuyển đến" : "Chuyển đi") : t.kind.title
-            out += [Fmt.date.string(from: t.date), Fmt.time.string(from: t.date), type, category(t.categoryID)?.name ?? "", t.sub ?? "",
-                    wallet(t.walletID)?.name ?? "", String(t.amount), t.note].map(q).joined(separator: ",") + "\n"
+            rows.append([.text(Fmt.date.string(from: t.date)), .text(Fmt.time.string(from: t.date)), .text(type),
+                         .text(category(t.categoryID)?.name ?? ""), .text(t.sub ?? ""), .text(wallet(t.walletID)?.name ?? ""),
+                         .number(t.amount), .text(t.note)])
         }
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent("ThuChiGon.csv")
-        do { try out.write(to: u, atomically: true, encoding: .utf8); return u } catch { return nil }
+        let cal = Calendar.current
+        let byMonth = Dictionary(grouping: data.txns, by: { cal.monthStart($0.date) })
+        var months: [[C]] = [["Tháng", "Thu", "Chi", "Còn lại"].map { C.text($0) }]
+        for m in byMonth.keys.sorted(by: >) {
+            let l = byMonth[m]!
+            let thu = total(l, .thu), chi = total(l, .chi)
+            months.append([.text(Fmt.monthTitle(m)), .number(thu), .number(chi), .number(thu - chi)])
+        }
+        var wallets: [[C]] = [["Ví", "Số dư đầu", "Số dư hiện tại"].map { C.text($0) }]
+        for w in data.wallets { wallets.append([.text(w.name), .number(w.opening), .number(balance(w))]) }
+        return [XLSXWriter.Sheet(name: "Giao dịch", rows: rows, widths: [12, 7, 11, 20, 20, 18, 14, 30]),
+                XLSXWriter.Sheet(name: "Theo tháng", rows: months, widths: [16, 15, 15, 15]),
+                XLSXWriter.Sheet(name: "Ví", rows: wallets, widths: [22, 15, 15])]
+    }
+
+    func writeExcel() -> URL? {
+        let f = DateFormatter(); f.dateFormat = "yyyyMMdd"
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("ThuChiGon_\(f.string(from: Date())).xlsx")
+        do { try XLSXWriter.data(exportSheets()).write(to: u, options: .atomic); return u } catch { return nil }
     }
 }
 

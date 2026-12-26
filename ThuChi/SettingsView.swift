@@ -63,12 +63,14 @@ struct SettingsView: View {
                 } header: { Text("Thói quen") } footer: {
                     Text("Ngân sách tính trên tất cả các ví, không tính chuyển ví và danh mục đã tắt khỏi báo cáo.")
                 }
-                Section("Dữ liệu") {
+                Section {
                     if let u = exportURL {
-                        ShareLink(item: u) { Label("Sao lưu ra file CSV (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: u) { Label("Xuất ra Excel (\(store.data.txns.count) khoản)", systemImage: "square.and.arrow.up") }
                     }
                     Toggle(isOn: $lockEnabled) { Label("Khoá bằng Face ID", systemImage: "faceid") }
                     Button(role: .destructive) { confirmWipe = true } label: { Label("Xoá toàn bộ dữ liệu", systemImage: "trash") }
+                } header: { Text("Dữ liệu") } footer: {
+                    Text("Dữ liệu chỉ nằm trên máy này. Hãy xuất ra Excel định kỳ và lưu vào Tệp, iCloud Drive hoặc gửi cho chính mình. File xuất nạp lại được ở mục Nạp dữ liệu khi đổi máy.")
                 }
                 Section {
                     Label("Dữ liệu chỉ lưu trên iPhone này, không gửi lên máy chủ nào.", systemImage: "lock.shield")
@@ -82,7 +84,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Cài đặt")
-            .task(id: store.data.txns.count) { exportURL = store.writeCSV() }
+            .task(id: store.data.txns.count) { exportURL = store.writeExcel() }
             .onChange(of: remind) { _, on in Reminder.schedule(on: on, minutes: remindMinutes) }
             .fileImporter(isPresented: $importing, allowedContentTypes: types) { r in
                 switch r {
@@ -98,7 +100,7 @@ struct SettingsView: View {
             } message: { Text(errorText ?? "") }
             .confirmationDialog("Xoá toàn bộ ghi chép, danh mục và ví?", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Xoá hết", role: .destructive) { store.wipe() }
-            } message: { Text("Không khôi phục được. Nên xuất CSV trước.") }
+            } message: { Text("Không khôi phục được. Nên xuất ra Excel trước.") }
         }
     }
 

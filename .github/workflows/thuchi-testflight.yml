@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Kiểm thử bộ đọc file (macOS)
         run: |
-          swiftc -O -o parsertest ThuChi/Models.swift ThuChi/XLSXReader.swift ThuChi/ImportParser.swift tests/main.swift
+          swiftc -O -o parsertest ThuChi/Models.swift ThuChi/XLSXReader.swift ThuChi/ImportParser.swift ThuChi/XLSXWriter.swift tests/main.swift
           ./parsertest tests/misa_bang_ke.xlsx=9 tests/misa_kieu_1.xlsx=8 tests/misa_kieu_2.xlsx=3 tests/kieu_3.csv=3 | tee parser.log
       - name: Tạo Xcode project (XcodeGen)
         if: success() || failure()
@@ -59,6 +59,13 @@ jobs:
             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
       - name: Chụp màn hình trên Simulator
         run: ci/sim_shots.sh
+
+      - name: Lưu file Excel thử
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thuchi-export-test
+          path: export_test.xlsx
       - name: Đẩy ảnh màn hình lên nhánh thuchi/shots
         if: success()
         run: |

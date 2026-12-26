@@ -29,4 +29,21 @@ for (s, v) in [("85.000", 85000), ("1.234.000", 1234000), ("-1,500,000", -150000
 for s in ["25/12/2026", "25/12/2026 08:30", "2026-12-25", "46016", "Thứ năm, 25/12/2026"] {
     let d = ImportParser.parseDate(s); print("date(\(s)) = \(String(describing: d))"); if d == nil { failed = true }
 }
+// Xuất Excel rồi nạp lại
+let sheet = XLSXWriter.Sheet(name: "Giao dịch", rows: [
+    ["Ngày", "Giờ", "Loại", "Hạng mục cha", "Hạng mục con", "Ví", "Số tiền", "Diễn giải"].map { XLSXWriter.Cell.text($0) },
+    [.text("26/12/2026"), .text("09:08"), .text("Chi"), .text("Ăn uống"), .text("Cà phê"), .text("Tiền mặt"), .number(50000), .text("A & B <x>")],
+    [.text("25/12/2026"), .text("10:00"), .text("Thu"), .text("Lương"), .text(""), .text("Ngân hàng"), .number(25000000), .text("")],
+    [.text("25/12/2026"), .text("11:00"), .text("Chuyển đi"), .text("Chuyển tiền"), .text(""), .text("Ngân hàng"), .number(2000000), .text("")],
+    [.text("25/12/2026"), .text("11:00"), .text("Chuyển đến"), .text("Chuyển tiền"), .text(""), .text("Tiền mặt"), .number(2000000), .text("")],
+])
+do {
+    let d = XLSXWriter.data([sheet, XLSXWriter.Sheet(name: "Theo tháng", rows: [[.text("Tháng")]])])
+    try d.write(to: URL(fileURLWithPath: "export_test.xlsx"))
+    let r = try ImportParser.parse(data: d, fileName: "export_test.xlsx")
+    print("== xuất rồi nạp: \(r.rows.count) dòng, chuyển \(r.transfers)")
+    for p in r.rows { print("   \(p.kind.rawValue) \(p.amount) [\(p.category) / \(p.sub)] [\(p.wallet)] \(p.transfer) \(p.note)") }
+    if r.rows.count != 4 || r.transfers != 2 || r.rows.first(where: { $0.amount == 50000 })?.note != "A & B <x>" { print("   SAI xuất/nạp"); failed = true }
+    if r.rows.first(where: { $0.amount == 2000000 && $0.wallet == "Tiền mặt" })?.kind != .thu { print("   SAI chiều chuyển"); failed = true }
+} catch { print("LỖI xuất/nạp \(error)"); failed = true }
 exit(failed ? 1 : 0)
