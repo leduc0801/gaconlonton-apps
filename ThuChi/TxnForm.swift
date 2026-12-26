@@ -11,18 +11,42 @@ struct TxnForm: View {
     @State private var walletID: UUID?
     @State private var date = Date()
     @State private var note = ""
+    @State private var sub = ""
     @State private var loaded = false
     @State private var flash = false
     @State private var confirmDelete = false
     @FocusState private var noteFocus: Bool
 
     private var amount: Int64 { Int64(digits) ?? 0 }
-    private var cats: [Category] { store.categories(kind) }
+    private var cats: [Category] { store.gridCategories(kind) }
+    private var subList: [String] { categoryID.flatMap { store.category($0) }.map { store.subs(of: $0) } ?? [] }
     private var isEdit: Bool { if case .edit = mode { return true } else { return false } }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                if !isEdit {
+                    let picks = store.quickPicks()
+                    if !picks.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(picks) { q in
+                                    Button { apply(q) } label: {
+                                        HStack(spacing: 6) {
+                                            CatIcon(category: store.category(q.categoryID), size: 22)
+                                            Text((q.sub.isEmpty ? (store.category(q.categoryID)?.name ?? "") : q.sub) + " " + Fmt.short(q.amount))
+                                                .font(.subheadline)
+                                        }
+                                        .padding(.horizontal, 10).padding(.vertical, 6)
+                                        .background(Color(.secondarySystemBackground), in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Picker("Loại", selection: $kind) {
                     Text("Chi").tag(Kind.chi)
                     Text("Thu").tag(Kind.thu)
@@ -52,7 +76,7 @@ struct TxnForm: View {
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
                     ForEach(cats) { c in
-                        Button { categoryID = c.id } label: {
+                        Button { if categoryID != c.id { sub = "" }; categoryID = c.id } label: {
                             VStack(spacing: 6) {
                                 CatIcon(category: c, size: 40, filled: c.id == categoryID)
                                     .overlay(Circle().stroke(Color(hex: c.color), lineWidth: c.id == categoryID ? 0 : 1.5))
@@ -60,6 +84,22 @@ struct TxnForm: View {
                             }
                         }
                         .buttonStyle(.plain)
+                    }
+                }
+
+                if !subList.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(subList, id: \.self) { sname in
+                                Button { sub = (sub == sname ? "" : sname) } label: {
+                                    Text(sname).font(.subheadline)
+                                        .padding(.horizontal, 12).padding(.vertical, 6)
+                                        .foregroundStyle(sub == sname ? Color.white : Color.primary)
+                                        .background(sub == sname ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
                     }
                 }
 
@@ -109,7 +149,8 @@ struct TxnForm: View {
         .onAppear(perform: load)
         .onChange(of: kind) { _, k in
             if let c = categoryID, store.category(c)?.kind == k { return }
-            categoryID = store.categories(k).first?.id
+            categoryID = store.gridCategories(k).first?.id
+            sub = ""
         }
         .confirmationDialog("Xoá khoản này?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Xoá", role: .destructive) {
@@ -125,12 +166,16 @@ struct TxnForm: View {
         switch mode {
         case .quick:
             walletID = store.data.wallets.first?.id
-            categoryID = store.categories(.chi).first?.id
-            if store.demo { digits = "85000"; note = "Phở sáng" }
+            categoryID = store.gridCategories(.chi).first?.id
+            if store.demo { digits = "50000"; sub = "Cà phê" }
         case .edit(let t):
             kind = t.kind; digits = String(t.amount); categoryID = t.categoryID
-            walletID = t.walletID; date = t.date; note = t.note
+            walletID = t.walletID; date = t.date; note = t.note; sub = t.sub ?? ""
         }
+    }
+
+    private func apply(_ q: Store.Quick) {
+        categoryID = q.categoryID; sub = q.sub; digits = String(q.amount); kind = q.kind
     }
 
     private func save() {
@@ -140,14 +185,16 @@ struct TxnForm: View {
             let cal = Calendar.current
             var when = date
             if cal.isDateInToday(date) { when = Date() }
-            store.upsert(Txn(date: when, amount: amount, kind: kind, categoryID: c, walletID: w, note: note.trimmingCharacters(in: .whitespaces)))
-            digits = ""; note = ""; date = Date(); noteFocus = false
+            store.upsert(Txn(date: when, amount: amount, kind: kind, categoryID: c, walletID: w, note: note.trimmingCharacters(in: .whitespaces),
+                             sub: sub.isEmpty ? nil : sub))
+            digits = ""; note = ""; sub = ""; date = Date(); noteFocus = false
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             withAnimation { flash = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { withAnimation { flash = false } }
         case .edit(let t):
             var n = t
             n.kind = kind; n.amount = amount; n.categoryID = c; n.walletID = w; n.note = note.trimmingCharacters(in: .whitespaces)
+            n.sub = sub.isEmpty ? nil : sub
             if !Calendar.current.isDate(t.date, inSameDayAs: date) { n.date = date }
             store.upsert(n)
             dismiss()

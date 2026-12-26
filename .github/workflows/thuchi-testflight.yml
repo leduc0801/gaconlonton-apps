@@ -46,7 +46,7 @@ jobs:
       - name: Kiểm thử bộ đọc file (macOS)
         run: |
           swiftc -O -o parsertest ThuChi/Models.swift ThuChi/XLSXReader.swift ThuChi/ImportParser.swift tests/main.swift
-          ./parsertest tests/misa_kieu_1.xlsx=7 tests/misa_kieu_2.xlsx=3 tests/kieu_3.csv=3 | tee parser.log
+          ./parsertest tests/misa_bang_ke.xlsx=9 tests/misa_kieu_1.xlsx=8 tests/misa_kieu_2.xlsx=3 tests/kieu_3.csv=3 | tee parser.log
       - name: Tạo Xcode project (XcodeGen)
         if: success() || failure()
         run: brew install xcodegen >/dev/null && xcodegen generate

@@ -8,6 +8,8 @@ struct ParsedTxn {
     var wallet: String
     var note: String
     var key: String
+    var sub: String = ""
+    var transfer: Bool = false
 }
 
 struct ImportResult: Identifiable {
@@ -18,12 +20,14 @@ struct ImportResult: Identifiable {
     var skipped: Int
     var transfers: Int
     var columns: [String]
+    var openings: [String: Int64] = [:]   // số dư đầu kỳ theo ví (tên sheet)
+    var sheets: [String] = []
     static func catKey(_ k: Kind, _ name: String) -> String { k.rawValue + "|" + ImportParser.norm(name) }
 
     struct SourceCat: Identifiable { var id: String { key }; let key: String; let name: String; let kind: Kind; let count: Int; let total: Int64 }
     var sourceCategories: [SourceCat] {
         var d: [String: SourceCat] = [:]
-        for r in rows {
+        for r in rows where !r.transfer {
             let k = ImportResult.catKey(r.kind, r.category)
             let old = d[k]
             d[k] = SourceCat(key: k, name: r.category, kind: r.kind, count: (old?.count ?? 0) + 1, total: (old?.total ?? 0) + r.amount)
@@ -126,22 +130,39 @@ enum ImportParser {
 
     static func parse(data: Data, fileName: String) throws -> ImportResult {
         let sheets = try SheetReader.read(data: data, fileName: fileName)
-        var best: ImportResult?
+        var parts: [ImportResult] = []
         for (name, rows) in sheets {
-            if let r = parse(rows: rows, sheet: name, fileName: fileName), r.rows.count > (best?.rows.count ?? -1) { best = r }
+            if let r = parse(rows: rows, sheet: name, fileName: fileName, multi: sheets.count > 1), !r.rows.isEmpty { parts.append(r) }
         }
-        guard let b = best else { throw ImportError.noHeader }
-        return b
+        guard var all = parts.first else { throw ImportError.noHeader }
+        for p in parts.dropFirst() {
+            all.rows += p.rows; all.skipped += p.skipped; all.transfers += p.transfers
+            all.openings.merge(p.openings) { a, _ in a }
+            all.sheets += p.sheets
+        }
+        all.sheet = all.sheets.joined(separator: ", ")
+        all.rows.sort { $0.date < $1.date }
+        return all
     }
+
+    static func clean(_ s: String) -> String {
+        s.replacingOccurrences(of: "\u{00A0}", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    static func walletName(_ sheet: String) -> String {
+        let s = clean(sheet)
+        return s.prefix(1).uppercased() + s.dropFirst()
+    }
+    /// Ghi chú do app tự sinh, không cần giữ.
+    static let noiseNotes: Set<String> = ["ghi chep dinh ky"]
 
     enum ImportError: Error, LocalizedError {
         case noHeader
         var errorDescription: String? {
-            "Không tìm thấy dòng tiêu đề có cột Ngày và Số tiền (hoặc Thu/Chi). Anh gửi file này cho người làm app để bổ sung cách đọc."
+            "Không tìm thấy dòng tiêu đề có cột Ngày và Số tiền (hoặc Thu/Chi)."
         }
     }
 
-    static func parse(rows: [[String]], sheet: String, fileName: String) -> ImportResult? {
+    static func parse(rows: [[String]], sheet: String, fileName: String, multi: Bool = false) -> ImportResult? {
         var headerIdx = -1
         var cols = Cols()
         for (i, r) in rows.prefix(40).enumerated() {
@@ -152,7 +173,19 @@ enum ImportParser {
         let header = rows[headerIdx]
         func cell(_ r: [String], _ i: Int?) -> String {
             guard let i = i, i < r.count else { return "" }
-            return r[i].trimmingCharacters(in: .whitespacesAndNewlines)
+            return clean(r[i])
+        }
+        // Tên sheet là tên ví khi file không có cột ví (Sổ thu chi xuất mỗi ví một sheet).
+        let generic = norm(sheet).range(of: "^(sheet ?[0-9]*|csv|trang tinh ?[0-9]*)$", options: .regularExpression) != nil
+        let sheetWallet = (cols.wallet == nil && (multi || !generic)) ? walletName(sheet) : ""
+        // Số dư đầu kỳ ở phần đầu sheet.
+        var openings: [String: Int64] = [:]
+        if !sheetWallet.isEmpty {
+            outer: for r in rows.prefix(headerIdx) {
+                for (j, v) in r.enumerated() where norm(v).hasPrefix("so du dau") {
+                    for w in r.dropFirst(j + 1) where !clean(w).isEmpty { openings[sheetWallet] = money(w); break outer }
+                }
+            }
         }
         let body = Array(rows.dropFirst(headerIdx + 1))
         let hasNeg = cols.amount.map { ai in body.contains { money(cell($0, ai)) < 0 } } ?? false
@@ -160,12 +193,11 @@ enum ImportParser {
         var skipped = 0, transfers = 0
         var seen: [String: Int] = [:]
         for r in body {
-            if r.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).isEmpty }) { continue }
+            if r.allSatisfy({ clean($0).isEmpty }) { continue }
             guard let date = parseDate(cell(r, cols.date), time: cell(r, cols.time)) else { skipped += 1; continue }
             var amt: Int64 = 0
             var kind: Kind = .chi
             let typeText = norm(cell(r, cols.type))
-            if typeText.contains("chuyen") { transfers += 1; continue }
             if cols.income != nil || cols.expense != nil, cols.amount == nil {
                 let a = money(cell(r, cols.income)), b = money(cell(r, cols.expense))
                 if a != 0 { amt = abs(a); kind = .thu } else { amt = abs(b); kind = .chi }
@@ -182,15 +214,29 @@ enum ImportParser {
                 }
             }
             guard amt > 0 else { skipped += 1; continue }
-            var cat = cell(r, cols.cat)
-            if cat.isEmpty { cat = cell(r, cols.parentCat) }
+            let parent = cell(r, cols.parentCat), child = cell(r, cols.cat)
+            var cat = "", sub = ""
+            if cols.parentCat != nil {
+                cat = parent.isEmpty ? child : parent
+                sub = parent.isEmpty ? "" : child
+            } else { cat = child }
+            var note = cell(r, cols.note)
+            if noiseNotes.contains(norm(note)) { note = "" }
+            let nn = norm(note)
+            let isTransfer = typeText.contains("chuyen") ||
+                (cat.isEmpty && ["chuyen tu", "chuyen toi", "chuyen den", "chuyen sang", "chuyen vao"].contains { nn.hasPrefix($0) })
+            if isTransfer { transfers += 1; cat = "Chuyển tiền"; sub = "" }
             if cat.isEmpty { cat = kind == .chi ? "Khác" : "Thu khác" }
-            let note = cell(r, cols.note)
-            let base = "\(Int64(date.timeIntervalSince1970))|\(amt)|\(kind.rawValue)|\(norm(cat))|\(norm(note))"
+            let wallet = cols.wallet != nil ? cell(r, cols.wallet) : sheetWallet
+            let base = "\(Int64(date.timeIntervalSince1970))|\(amt)|\(kind.rawValue)|\(norm(wallet))|\(norm(cat))|\(norm(sub))|\(nn)"
             let n = (seen[base] ?? 0) + 1
             seen[base] = n
-            out.append(ParsedTxn(date: date, amount: amt, kind: kind, category: cat, wallet: cell(r, cols.wallet), note: note, key: base + "#\(n)"))
+            out.append(ParsedTxn(date: date, amount: amt, kind: kind, category: cat, wallet: wallet, note: note,
+                                 key: base + "#\(n)", sub: sub, transfer: isTransfer))
         }
-        return ImportResult(fileName: fileName, sheet: sheet, rows: out, skipped: skipped, transfers: transfers, columns: cols.describe(header))
+        var res = ImportResult(fileName: fileName, sheet: sheet, rows: out, skipped: skipped, transfers: transfers, columns: cols.describe(header))
+        res.openings = openings
+        res.sheets = [sheet]
+        return res
     }
 }

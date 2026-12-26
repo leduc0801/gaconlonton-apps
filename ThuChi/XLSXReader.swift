@@ -10,7 +10,7 @@ enum SheetReader {
             case .notZip: return "File không phải Excel .xlsx hợp lệ."
             case .missing(let s): return "Thiếu phần \(s) trong file Excel."
             case .inflate: return "Không giải nén được file Excel."
-            case .oldXLS: return "File .xls đời cũ chưa đọc được. Anh mở bằng Excel/Numbers rồi lưu lại thành .xlsx hoặc .csv."
+            case .oldXLS: return "File .xls đời cũ chưa đọc được. Hãy mở bằng Excel hoặc Numbers rồi lưu lại thành .xlsx hoặc .csv."
             case .unreadable: return "Không đọc được nội dung file."
             }
         }

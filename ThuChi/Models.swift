@@ -11,6 +11,9 @@ struct Category: Codable, Identifiable, Hashable {
     var kind: Kind
     var symbol: String
     var color: String
+    var subs: [String]? = nil        // hạng mục con
+    var excluded: Bool? = nil        // không tính vào báo cáo
+    var isTransfer: Bool { ImportParser.norm(name) == "chuyen tien" }
 }
 
 struct Wallet: Codable, Identifiable, Hashable {
@@ -28,6 +31,8 @@ struct Txn: Codable, Identifiable, Hashable {
     var walletID: UUID
     var note: String = ""
     var importKey: String? = nil
+    var sub: String? = nil           // hạng mục con
+    var transfer: Bool? = nil        // chuyển tiền giữa các ví: không tính thu/chi
 }
 
 struct AppData: Codable {
@@ -42,19 +47,21 @@ enum Defaults {
 
     static var categories: [Category] {
         [
-            Category(name: "Ăn uống", kind: .chi, symbol: "fork.knife", color: "#FF9F43"),
-            Category(name: "Đi lại", kind: .chi, symbol: "car.fill", color: "#3B6EF6"),
-            Category(name: "Nhà cửa", kind: .chi, symbol: "house.fill", color: "#8E6CEF"),
-            Category(name: "Điện nước", kind: .chi, symbol: "bolt.fill", color: "#F5B700"),
-            Category(name: "Con cái", kind: .chi, symbol: "figure.2.and.child.holdinghands", color: "#FF6B9A"),
-            Category(name: "Mua sắm", kind: .chi, symbol: "bag.fill", color: "#20B2AA"),
-            Category(name: "Sức khoẻ", kind: .chi, symbol: "cross.case.fill", color: "#1FA971"),
-            Category(name: "Hiếu hỉ", kind: .chi, symbol: "gift.fill", color: "#E5484D"),
-            Category(name: "Giải trí", kind: .chi, symbol: "gamecontroller.fill", color: "#C77DFF"),
+            Category(name: "Ăn uống", kind: .chi, symbol: "fork.knife", color: "#FF9F43", subs: ["Đi chợ/siêu thị", "Ăn tiệm", "Cà phê"]),
+            Category(name: "Đi lại", kind: .chi, symbol: "car.fill", color: "#3B6EF6", subs: ["Xăng xe", "Gửi xe", "Taxi/thuê xe", "Sửa chữa xe"]),
+            Category(name: "Nhà cửa", kind: .chi, symbol: "house.fill", color: "#8E6CEF", subs: ["Tiền nhà", "Sửa chữa nhà cửa", "Mua sắm đồ đạc"]),
+            Category(name: "Dịch vụ sinh hoạt", kind: .chi, symbol: "bolt.fill", color: "#F5B700", subs: ["Điện", "Nước", "Internet", "Điện thoại di động"]),
+            Category(name: "Con cái", kind: .chi, symbol: "figure.2.and.child.holdinghands", color: "#FF6B9A", subs: ["Học phí", "Sách vở", "Sữa", "Đồ chơi"]),
+            Category(name: "Mua sắm", kind: .chi, symbol: "bag.fill", color: "#20B2AA", subs: ["Quần áo", "Đồ dùng"]),
+            Category(name: "Sức khoẻ", kind: .chi, symbol: "cross.case.fill", color: "#1FA971", subs: ["Khám chữa bệnh", "Thuốc men", "Bảo hiểm"]),
+            Category(name: "Hiếu hỉ", kind: .chi, symbol: "gift.fill", color: "#E5484D", subs: ["Cưới hỏi", "Ma chay", "Quà tặng"]),
+            Category(name: "Hưởng thụ", kind: .chi, symbol: "gamecontroller.fill", color: "#C77DFF", subs: ["Vui chơi giải trí", "Du lịch", "Làm đẹp"]),
             Category(name: "Học tập", kind: .chi, symbol: "book.fill", color: "#5B8DEF"),
             Category(name: "Khác", kind: .chi, symbol: "ellipsis.circle.fill", color: "#9AA3AE"),
             Category(name: "Lương", kind: .thu, symbol: "banknote.fill", color: "#1FA971"),
             Category(name: "Thưởng", kind: .thu, symbol: "star.fill", color: "#F5B700"),
+            Category(name: "Được cho/tặng", kind: .thu, symbol: "gift.fill", color: "#FF6B9A"),
+            Category(name: "Lãi tiết kiệm", kind: .thu, symbol: "chart.line.uptrend.xyaxis", color: "#2EC4B6"),
             Category(name: "Thu khác", kind: .thu, symbol: "plus.circle.fill", color: "#20B2AA"),
         ]
     }

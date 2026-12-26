@@ -12,7 +12,7 @@ struct LedgerView: View {
         let q = ImportParser.norm(query)
         if q.isEmpty { return store.txns(inMonth: month) }
         return store.data.txns.filter { t in
-            ImportParser.norm(t.note).contains(q) || ImportParser.norm(store.category(t.categoryID)?.name ?? "").contains(q)
+            ImportParser.norm(t.note).contains(q) || ImportParser.norm(store.label(t)).contains(q)
         }
     }
     private var groups: [DayGroup] {
@@ -75,14 +75,14 @@ struct TxnRow: View {
         HStack(spacing: 12) {
             CatIcon(category: c)
             VStack(alignment: .leading, spacing: 2) {
-                Text(c?.name ?? "Không rõ").font(.subheadline.weight(.semibold))
+                Text(store.label(t)).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(t.note.isEmpty ? (store.wallet(t.walletID)?.name ?? "") : t.note)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             Text(Fmt.signed(t.amount, t.kind))
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(t.kind == .thu ? Color.thuGreen : Color.primary)
+                .foregroundStyle(t.transfer == true ? Color.secondary : (t.kind == .thu ? Color.thuGreen : Color.primary))
         }
     }
 }

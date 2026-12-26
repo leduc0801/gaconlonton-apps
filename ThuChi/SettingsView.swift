@@ -23,7 +23,7 @@ struct SettingsView: View {
                         Label("Nạp từ file Excel hoặc CSV", systemImage: "square.and.arrow.down")
                     }
                 } header: { Text("Nạp dữ liệu") } footer: {
-                    Text("Dùng file xuất từ ứng dụng sổ thu chi khác. App tự tìm các cột Ngày, Số tiền, Thu/Chi, Danh mục, Ví, Ghi chú. Nạp lại cùng file không bị trùng.")
+                    Text("Dùng file Excel xuất từ ứng dụng sổ thu chi khác (bảng kê thu chi). App tự nhận cột Ngày, Giờ, Số tiền thu/chi, Hạng mục cha/con, Diễn giải; mỗi sheet là một ví. Nạp lại cùng file không bị trùng.")
                 }
                 Section("Danh mục và ví") {
                     NavigationLink { CategoriesView() } label: { Label("Danh mục", systemImage: "square.grid.2x2") }
@@ -63,7 +63,7 @@ struct SettingsView: View {
             } message: { Text(errorText ?? "") }
             .confirmationDialog("Xoá toàn bộ ghi chép, danh mục và ví?", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Xoá hết", role: .destructive) { store.wipe() }
-            } message: { Text("Không khôi phục được. Anh nên xuất CSV trước.") }
+            } message: { Text("Không khôi phục được. Nên xuất CSV trước.") }
         }
     }
 
@@ -87,6 +87,7 @@ struct ImportView: View {
     @State private var map: [String: UUID] = [:]   // khoá danh mục nguồn -> danh mục app; không có = tạo mới
     @State private var done: (added: Int, dup: Int)?
     @State private var ready = false
+    @State private var onlyFile = false
 
     var body: some View {
         Form {
@@ -98,12 +99,18 @@ struct ImportView: View {
                 let thu = result.rows.filter { $0.kind == .thu }.reduce(Int64(0)) { $0 + $1.amount }
                 let chi = result.rows.filter { $0.kind == .chi }.reduce(Int64(0)) { $0 + $1.amount }
                 Text("Thu \(Fmt.money(thu)) · Chi \(Fmt.money(chi))").font(.subheadline)
-                if result.skipped + result.transfers > 0 {
-                    Text("Bỏ qua \(result.skipped) dòng không có ngày/số tiền" + (result.transfers > 0 ? ", \(result.transfers) dòng chuyển khoản giữa ví" : ""))
+                if result.transfers > 0 {
+                    Text("\(result.transfers) khoản chuyển tiền giữa các ví: giữ để số dư ví đúng, không tính vào thu chi.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                if result.skipped > 0 {
+                    Text("Bỏ qua \(result.skipped) dòng không có ngày hoặc số tiền.").font(.caption).foregroundStyle(.secondary)
+                }
                 if !result.wallets.isEmpty {
-                    Text("Ví: " + result.wallets.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                    Text("Ví: " + result.wallets.map { w in
+                        if let o = result.openings[w], o != 0 { return w + " (số dư đầu " + Fmt.plain(o) + ")" }
+                        return w
+                    }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                 }
                 DisclosureGroup("Cột đã nhận ra") {
                     ForEach(result.columns, id: \.self) { Text($0).font(.caption) }
@@ -126,7 +133,12 @@ struct ImportView: View {
                     }
                 }
             } header: { Text("Ghép danh mục") } footer: {
-                Text("\"Giữ tên này\" sẽ tạo danh mục mới đúng như trong file của anh.")
+                Text("\"Giữ tên này\" sẽ tạo danh mục mới đúng như trong file. Hạng mục con được giữ nguyên.")
+            }
+            Section {
+                Toggle("Chỉ giữ danh mục có trong file", isOn: $onlyFile)
+            } footer: {
+                Text("Bật để bỏ các danh mục mặc định chưa dùng, lưới Ghi nhanh sẽ giống sổ cũ của bạn.")
             }
             Section {
                 if let d = done {
@@ -135,7 +147,7 @@ struct ImportView: View {
                     Button("Xong") { dismiss() }
                 } else {
                     Button {
-                        done = store.applyImport(result, map: map)
+                        done = store.applyImport(result, map: map, onlyFileCategories: onlyFile)
                     } label: {
                         Text("Nạp \(result.rows.count) khoản").bold().frame(maxWidth: .infinity)
                     }
@@ -148,6 +160,7 @@ struct ImportView: View {
         .onAppear {
             guard !ready else { return }
             ready = true
+            onlyFile = store.data.txns.isEmpty
             for sc in result.sourceCategories {
                 if let c = store.categories(sc.kind).first(where: { ImportParser.norm($0.name) == ImportParser.norm(sc.name) }) { map[sc.key] = c.id }
             }
@@ -173,13 +186,15 @@ struct CategoriesView: View {
                     HStack(spacing: 12) {
                         CatIcon(category: c, size: 30)
                         TextField("Tên", text: nameBinding(c.id))
+                        Spacer()
+                        Toggle("Tính vào báo cáo", isOn: countBinding(c.id)).labelsHidden()
                     }
                 }
                 .onDelete { idx in
                     let ids = idx.map { store.categories(kind)[$0].id }
                     ids.forEach { store.deleteCategory($0) }
                 }
-            } footer: { Text("Xoá danh mục thì các khoản của nó chuyển sang \"Khác\".") }
+            } footer: { Text("Công tắc: tắt để không tính danh mục vào báo cáo thu chi (ví dụ tiền đầu tư, tiền đi vay). Xoá danh mục thì các khoản của nó chuyển sang \"Khác\".") }
             Section("Thêm danh mục") {
                 HStack {
                     TextField("Tên danh mục mới", text: $newName)
@@ -192,6 +207,12 @@ struct CategoriesView: View {
         }
         .navigationTitle("Danh mục")
         .onDisappear { store.save() }
+    }
+
+    private func countBinding(_ id: UUID) -> Binding<Bool> {
+        Binding(get: { store.category(id)?.excluded != true }, set: { v in
+            if let i = store.data.categories.firstIndex(where: { $0.id == id }) { store.data.categories[i].excluded = v ? nil : true }
+        })
     }
 
     private func nameBinding(_ id: UUID) -> Binding<String> {

@@ -12,7 +12,11 @@ for path in CommandLine.arguments.dropFirst() {
         let chi = r.rows.filter { $0.kind == .chi }.reduce(Int64(0)) { $0 + $1.amount }
         print("== \(file): sheet \(r.sheet), \(r.rows.count) dòng, bỏ \(r.skipped), chuyển \(r.transfers), thu \(thu), chi \(chi)")
         print("   cột: " + r.columns.joined(separator: " | "))
-        for p in r.rows.prefix(4) { print("   \(p.date) \(p.kind.rawValue) \(p.amount) [\(p.category)] [\(p.wallet)] \(p.note)") }
+        for p in r.rows.suffix(5) { print("   \(p.date) \(p.kind.rawValue) \(p.amount) [\(p.category) / \(p.sub)] [\(p.wallet)] \(p.transfer ? "CHUYEN " : "")\(p.note)") }
+        print("   số dư đầu: \(r.openings)  sheets: \(r.sheets)")
+        var bal: [String: Int64] = r.openings
+        for p in r.rows { bal[p.wallet, default: 0] += p.kind == .thu ? p.amount : -p.amount }
+        print("   số dư cuối tính lại: \(bal)")
         print("   danh mục: " + r.sourceCategories.map { "\($0.name)(\($0.kind.rawValue))" }.joined(separator: ", "))
         if expect >= 0 && r.rows.count != expect { print("   SAI: mong \(expect) dòng"); failed = true }
     } catch {

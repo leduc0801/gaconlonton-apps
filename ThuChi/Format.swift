@@ -23,6 +23,7 @@ enum Fmt {
     }
     static let vi = Locale(identifier: "vi_VN")
     static let day: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "EEEE, dd/MM"; return f }()
+    static let time: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "HH:mm"; return f }()
     static let date: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "dd/MM/yyyy"; return f }()
     static let monthShort: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "M/yy"; return f }()
     static func monthTitle(_ d: Date) -> String {
