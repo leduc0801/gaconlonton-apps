@@ -6,6 +6,8 @@ struct LichApp: App {
     @StateObject private var cal = CalendarService()
     @Environment(\.scenePhase) private var phase
 
+    init() { HTheme.accent = .lichGon }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -38,8 +40,9 @@ extension LichApp {
 }
 
 enum Theme {
-    static let accent = Color.hEmerald
+    static var accent: Color { Color.hAccent }
     static let gold = Color.hAmber
+    static let star = Color(hissaHex: 0xE0A82E)
     static let good = Color.hEmerald
     static let careful = Color.hBrick
     static let sunday = Color.hBrick
@@ -198,7 +201,7 @@ struct ScoreBadge: View {
                     Image(systemName: i < score.stars ? "star.fill" : "star").font(.caption)
                 }
             }
-            .foregroundStyle(Theme.gold)
+            .foregroundStyle(Theme.star)
             Text(score.label(noun)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.tone(score.tone))
             Spacer(minLength: 0)
             Text("\(score.good) thuận · \(score.careful) lưu ý").font(.caption).foregroundStyle(.secondary)

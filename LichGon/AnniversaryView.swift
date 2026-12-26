@@ -52,7 +52,7 @@ struct AnniversaryListView: View {
                                     store.data.settings.holidayOverrides[h.id] = !st.holidayOn(h)
                                 } label: {
                                     Image(systemName: st.holidayOn(h) ? "bell.fill" : "bell.slash").font(.caption)
-                                        .foregroundStyle(st.holidayOn(h) ? Color.hEmerald : Color.hFaint)
+                                        .foregroundStyle(st.holidayOn(h) ? Color.hAccent : Color.hFaint)
                                 }
                                 .buttonStyle(.borderless)
                             }

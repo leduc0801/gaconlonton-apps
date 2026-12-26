@@ -39,7 +39,7 @@ struct SettingsView: View {
                 } header: { Text("Phần lưu ý hiển thị") }
                 Section {
                     Label("Dữ liệu của bạn chỉ nằm trên iPhone này", systemImage: "lock.shield.fill")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.hEmeraldDeep)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.hAccentDeep)
                     Text("Lịch Gọn không có máy chủ, không có tài khoản và không kết nối Internet. Hồ sơ, ngày nhớ, cài đặt lưu trong app trên máy; lịch Google, Outlook được đọc ngay trên máy và không gửi đi đâu. Không quảng cáo, không theo dõi.")
                         .font(.subheadline).foregroundStyle(Color.hSoft)
                     Button("Xoá toàn bộ dữ liệu trong app", role: .destructive) { confirmReset = true }
@@ -121,7 +121,7 @@ struct SettingsView: View {
                     }
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 30)
-                    .background(on ? Color.hEmerald : Color.hLine2, in: RoundedRectangle(cornerRadius: 8))
+                    .background(on ? Color.hAccent : Color.hLine2, in: RoundedRectangle(cornerRadius: 8))
                     .foregroundStyle(on ? .white : Color.hSoft)
                     .buttonStyle(.plain)
                 }

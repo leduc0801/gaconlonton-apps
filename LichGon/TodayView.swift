@@ -57,7 +57,7 @@ struct TodayView: View {
                 let sum = WorkSummary.make(events: work.isEmpty ? all : work, day: now, st: store.data.settings)
                 if sum.isWorkday && filter != .personal {
                     HStack(spacing: 6) {
-                        HPill(text: "\(work.count) lịch làm việc", tone: .grn)
+                        HPill(text: "\(work.count) lịch làm việc", tone: .acc)
                         HPill(text: "Bận \(sum.busyText)", tone: sum.busyMinutes >= 300 ? .amb : .gray)
                         Spacer(minLength: 0)
                     }
@@ -68,7 +68,7 @@ struct TodayView: View {
                 if let next = all.first(where: { !$0.allDay && $0.start > Date() && filter.keep($0) }) {
                     let mins = Int(next.start.timeIntervalSince(Date()) / 60)
                     Label("Tiếp theo: \(next.title) lúc \(Fmt.time(next.start))\(mins < 180 ? " (còn \(mins) phút)" : "")", systemImage: "clock")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Color.hEmeraldDeep)
+                        .font(.subheadline.weight(.medium)).foregroundStyle(Color.hAccentDeep)
                 }
                 let evs = all.filter { filter.keep($0) }
                 if evs.isEmpty {

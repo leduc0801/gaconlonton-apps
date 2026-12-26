@@ -17,7 +17,7 @@ struct Provider: TimelineProvider {
     }
 }
 
-private let red = Color.hEmerald
+private let red = Color(hissaHex: 0x8E3B5C)
 private let gold = Color.hAmber
 
 struct LichWidgetView: View {

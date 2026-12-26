@@ -26,9 +26,9 @@ struct WesternView: View {
         let s = h.sign
         return Card {
             HStack(spacing: 14) {
-                Text(Astro.signSymbols[s]).font(.system(size: 46)).foregroundStyle(Theme.gold)
+                Text(Astro.signSymbols[s]).font(.system(size: 46)).foregroundStyle(Theme.accent)
                     .frame(width: 70, height: 70)
-                    .background(Theme.gold.opacity(0.12), in: Circle())
+                    .background(Color.hAccentTint, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Astro.signs[s]).font(.title2.bold())
                     Text("\(Astro.signDates[s]) · \(Astro.elements[Astro.element(s)]) · \(Astro.rulers[s])")
@@ -36,7 +36,7 @@ struct WesternView: View {
                     HStack(spacing: 2) {
                         let avg = Int(h.average.rounded())
                         ForEach(0..<5, id: \.self) { i in Image(systemName: i < avg ? "star.fill" : "star").font(.caption) }
-                    }.foregroundStyle(Theme.gold)
+                    }.foregroundStyle(Theme.star)
                 }
                 Spacer(minLength: 0)
             }
@@ -78,7 +78,7 @@ struct WesternView: View {
                         Spacer()
                         HStack(spacing: 1) {
                             ForEach(0..<5, id: \.self) { i in Image(systemName: i < a.stars ? "star.fill" : "star").font(.caption2) }
-                        }.foregroundStyle(Theme.gold)
+                        }.foregroundStyle(Theme.star)
                     }
                     Text(a.text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
