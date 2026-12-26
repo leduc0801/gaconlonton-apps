@@ -285,7 +285,7 @@ enum Demo {
         var cs = cats
         if let i = cs.firstIndex(where: { $0.name == "Ăn uống" }) { cs[i].subs = ["Cà phê", "Ăn tiệm", "Đi chợ/siêu thị"] }
         var d = AppData(categories: cs, wallets: wallets, txns: txns)
-        d.budget = 20_000_000
+        d.budget = 25_000_000
         d.recurring = [Recurring(kind: .chi, amount: 50_000, categoryID: cid("Ăn uống"), sub: "Cà phê", walletID: wallets[0].id, freq: .day, next: today.addingTimeInterval(86_400 + 8 * 3600))]
         return d
     }

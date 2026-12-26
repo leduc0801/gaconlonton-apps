@@ -9,12 +9,14 @@ xcrun simctl install "$DEV" "$APP"
 mkdir -p shots
 shot(){ # tên, tab, report
   xcrun simctl terminate "$DEV" com.leduc.thuchigon 2>/dev/null
-  SIMCTL_CHILD_THUCHI_DEMO=1 SIMCTL_CHILD_THUCHI_TAB="$2" SIMCTL_CHILD_THUCHI_REPORT="${3:-0}" xcrun simctl launch "$DEV" com.leduc.thuchigon >/dev/null
+  SIMCTL_CHILD_THUCHI_DEMO=1 SIMCTL_CHILD_THUCHI_TAB="$2" SIMCTL_CHILD_THUCHI_REPORT="${3:-0}" SIMCTL_CHILD_THUCHI_PANE="${4:-0}" xcrun simctl launch "$DEV" com.leduc.thuchigon >/dev/null
   sleep 5; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
 shot 1_ghi_nhanh 0
 shot 2_so 1
 shot 3_bao_cao_thang 2 0
-shot 4_bao_cao_danh_muc 2 1
-shot 5_xu_huong 2 2
-shot 6_cai_dat 3
+shot 4_bao_cao_nam 2 1
+shot 5_bao_cao_danh_muc 2 2
+shot 6_xu_huong 2 3
+shot 7_cai_dat 3
+shot 8_chuyen_vi 0 0 2
 ls -la shots

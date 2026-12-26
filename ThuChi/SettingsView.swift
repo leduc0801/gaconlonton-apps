@@ -52,7 +52,7 @@ struct SettingsView: View {
                     HStack {
                         Label("Ngân sách chi mỗi tháng", systemImage: "gauge.with.dots.needle.33percent")
                         Spacer()
-                        TextField("Không đặt", value: budgetBinding, format: .number)
+                        TextField("Không đặt", value: budgetBinding, format: .number.locale(Fmt.vi))
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 140)
                     }
                     Toggle(isOn: $remind) { Label("Nhắc ghi chép mỗi ngày", systemImage: "bell") }
@@ -272,7 +272,7 @@ struct WalletsView: View {
                         TextField("Tên ví", text: nameBinding(w.id)).font(.headline)
                         HStack {
                             Text("Số dư đầu").font(.caption).foregroundStyle(.secondary)
-                            TextField("0", value: openingBinding(w.id), format: .number)
+                            TextField("0", value: openingBinding(w.id), format: .number.locale(Fmt.vi))
                                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                         }
                         Text("Số dư hiện tại: " + Fmt.money(store.balance(w))).font(.caption).foregroundStyle(.secondary)

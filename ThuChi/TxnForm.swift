@@ -18,11 +18,18 @@ struct TxnForm: View {
     @State private var loaded = false
     @State private var flash = false
     @State private var confirmDelete = false
+    @State private var showAllCats = false
     @FocusState private var noteFocus: Bool
 
     private var kind: Kind { pane == .thu ? .thu : .chi }
     private var amount: Int64 { Int64(digits) ?? 0 }
     private var cats: [Category] { store.gridCategories(kind) }
+    /// Lưới chỉ hiện 7 danh mục hay dùng + ô "Tất cả"; danh mục đang chọn luôn có mặt.
+    private var gridCats: [Category] {
+        var list = Array(cats.prefix(7))
+        if !list.isEmpty, let id = categoryID, !list.contains(where: { $0.id == id }), let c = store.category(id) { list[list.count - 1] = c }
+        return list
+    }
     private var subList: [String] { categoryID.flatMap { store.category($0) }.map { store.subs(of: $0) } ?? [] }
     private var editing: Txn? { if case .edit(let t) = mode { return t } else { return nil } }
     private var isEdit: Bool { editing != nil }
@@ -35,7 +42,7 @@ struct TxnForm: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 if !isEdit { quickPicks }
 
                 if !isTransferEdit {
@@ -48,7 +55,7 @@ struct TxnForm: View {
                 }
 
                 Text(Fmt.money(amount))
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: 38, weight: .bold, design: .rounded))
                     .foregroundStyle(pane == .thu ? Color.thuGreen : Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.top, 2)
@@ -103,6 +110,7 @@ struct TxnForm: View {
             .background(.bar)
         }
         .navigationTitle(isEdit ? "Sửa khoản" : "Ghi nhanh")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isEdit {
                 ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() } }
@@ -160,17 +168,51 @@ struct TxnForm: View {
     }
 
     private var categoryGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 12) {
-            ForEach(cats) { c in
-                Button { if categoryID != c.id { sub = "" }; categoryID = c.id } label: {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 10) {
+            ForEach(gridCats) { c in
+                Button { pick(c.id) } label: { catTile(c, selected: c.id == categoryID) }
+                    .buttonStyle(.plain)
+            }
+            if cats.count > 7 {
+                Button { showAllCats = true } label: {
                     VStack(spacing: 6) {
-                        CatIcon(category: c, size: 40, filled: c.id == categoryID)
-                            .overlay(Circle().stroke(Color(hex: c.color), lineWidth: c.id == categoryID ? 0 : 1.5))
-                        Text(c.name).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
+                        ZStack {
+                            Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 1.5)
+                            Image(systemName: "square.grid.2x2").foregroundStyle(.secondary)
+                        }
+                        .frame(width: 40, height: 40)
+                        Text("Tất cả").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
             }
+        }
+        .sheet(isPresented: $showAllCats) {
+            NavigationStack {
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
+                        ForEach(cats) { c in
+                            Button { pick(c.id); showAllCats = false } label: { catTile(c, selected: c.id == categoryID) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding()
+                }
+                .navigationTitle(kind == .chi ? "Danh mục chi" : "Danh mục thu")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { showAllCats = false } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private func pick(_ id: UUID) { if categoryID != id { sub = "" }; categoryID = id }
+
+    private func catTile(_ c: Category, selected: Bool) -> some View {
+        VStack(spacing: 6) {
+            CatIcon(category: c, size: 40, filled: selected)
+                .overlay(Circle().stroke(Color(hex: c.color), lineWidth: selected ? 0 : 1.5))
+            Text(c.name).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
@@ -220,6 +262,7 @@ struct TxnForm: View {
             toWalletID = store.data.wallets.dropFirst().first?.id
             categoryID = store.gridCategories(.chi).first?.id
             if store.demo { digits = "50000"; sub = "Cà phê" }
+            if store.demo, ProcessInfo.processInfo.environment["THUCHI_PANE"] == "2" { pane = .chuyen; digits = "2000000"; sub = "" }
         case .edit(let t):
             pane = t.transfer == true ? .chuyen : (t.kind == .thu ? .thu : .chi)
             digits = String(t.amount); categoryID = t.categoryID
