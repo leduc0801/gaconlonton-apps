@@ -230,7 +230,7 @@ function startReview() {
 // ---- Sao của tôi: chòm sao 60 bài, huy hiệu 12 khoá ----
 function chom() {
   const W = 340, H = 150, pts = KH.flatMap((k, ki) => k.bai.map((b, bi) => { const h = hash(b.id); return { x: 14 + (ki % 6) * 54 + (h % 26), y: 16 + Math.floor(ki / 6) * 68 + bi * 11 + (h >>> 8) % 8, on: P.xong[b.id] !== undefined, ki }; }));
-  const lines = pts.slice(1).map((q, n) => pts[n].ki === q.ki ? `<path d="M${pts[n].x} ${pts[n].y}L${q.x} ${q.y}" stroke="#0E7C5A" stroke-width="1.3" opacity="${q.on && pts[n].on ? .8 : .15}"/>` : "").join("");
+  const lines = pts.slice(1).map((q, n) => pts[n].ki === q.ki ? `<path d="M${pts[n].x} ${pts[n].y}L${q.x} ${q.y}" stroke="#2F5BB7" stroke-width="1.3" opacity="${q.on && pts[n].on ? .8 : .15}"/>` : "").join("");
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Đã thắp ${soSao()} trên 60 sao">${lines}${pts.map(q => q.on ? `<path transform="translate(${q.x} ${q.y})" d="${star5(6.5)}" fill="#F6C24E" stroke="#E0A93A" stroke-width="2" stroke-linejoin="round"/>` : `<circle cx="${q.x}" cy="${q.y}" r="3" fill="#8A938C" opacity=".5"/>`).join("")}</svg>`;
 }
 function me() {

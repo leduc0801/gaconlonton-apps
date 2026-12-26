@@ -9,9 +9,9 @@ function moon(mood = "cuoi", kinh = true, label = "Biểu đồ cột và ngôi 
   const spark = (x, y, r) => `<path transform="translate(${x} ${y})" d="${star5(r, .4)}" fill="#F6C24E"/>`;
   const sp = mood === "vui" ? spark(-78, -70, 10) + spark(84, 6, 8) + spark(-30, -92, 6) : "";
   return `<svg class="art" viewBox="-104 -104 214 214" role="img" aria-label="${label}"><defs>${GOLD}</defs>
-<circle r="94" fill="#E4F2EC"/>
+<circle r="94" fill="#E6EEFB"/>
 <g stroke="${O}" stroke-width="7" stroke-linejoin="round"><rect x="-66" y="10" width="34" height="58" rx="9" fill="#fff3bf"/><rect x="-14" y="-22" width="34" height="90" rx="9" fill="url(#g)"/><rect x="38" y="-54" width="34" height="122" rx="9" fill="url(#g)"/></g>
-<path d="M-64-10L-4-40L44-66" fill="none" stroke="#0E7C5A" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+<path d="M-64-10L-4-40L44-66" fill="none" stroke="#2F5BB7" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
 <path transform="translate(58 -82)" d="${star5(24)}" fill="#F6C24E" stroke="#F6C24E" stroke-width="9" stroke-linejoin="round"/>${sp}</svg>`;
 }
 const bigStar = (s = 120) => `<svg viewBox="-40 -40 80 80" width="${s}" height="${s}" aria-hidden="true"><path d="${star5(26)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="12" stroke-linejoin="round"/></svg>`;
