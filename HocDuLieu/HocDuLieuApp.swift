@@ -7,7 +7,7 @@ struct HocDuLieuApp: App {
         WindowGroup {
             GameView()
                 .ignoresSafeArea()
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(.light)
         }
     }
 }
