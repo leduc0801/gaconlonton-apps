@@ -41,9 +41,8 @@ struct SettingsView: View {
                 } header: { Text("Nạp dữ liệu") } footer: {
                     Text("Dùng file Excel xuất từ ứng dụng sổ thu chi khác (bảng kê thu chi). App tự nhận cột Ngày, Giờ, Số tiền thu/chi, Hạng mục cha/con, Diễn giải; mỗi sheet là một ví. Nạp lại cùng file không bị trùng.")
                 }
-                Section("Danh mục, ví, định kỳ") {
+                Section("Danh mục và định kỳ") {
                     NavigationLink { CategoriesView() } label: { Label("Danh mục", systemImage: "square.grid.2x2") }
-                    NavigationLink { WalletsView() } label: { Label("Ví / tài khoản", systemImage: "wallet.pass") }
                     NavigationLink { RecurringView() } label: {
                         Label("Khoản định kỳ (\(store.data.recurring?.count ?? 0))", systemImage: "repeat")
                     }

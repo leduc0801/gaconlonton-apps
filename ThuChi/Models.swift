@@ -13,13 +13,40 @@ struct Category: Codable, Identifiable, Hashable {
     var color: String
     var subs: [String]? = nil        // hạng mục con
     var excluded: Bool? = nil        // không tính vào báo cáo
-    var isTransfer: Bool { ImportParser.norm(name) == "chuyen tien" }
+    var fixed: Bool? = nil           // mặc định là khoản định kỳ (tiền nhà, hoá đơn, lương...)
+    var isTransfer: Bool { ["chuyen tien", "dieu chinh so du"].contains(ImportParser.norm(name)) }
+}
+
+enum WalletType: String, Codable, CaseIterable, Identifiable {
+    case spend, saving, invest, lent, debt
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .spend: return "Tiền dùng hằng ngày"
+        case .saving: return "Tiền gửi tiết kiệm"
+        case .invest: return "Đầu tư"
+        case .lent: return "Cho vay"
+        case .debt: return "Khoản vay, thẻ tín dụng"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .spend: return "wallet.pass.fill"
+        case .saving: return "building.columns.fill"
+        case .invest: return "chart.line.uptrend.xyaxis"
+        case .lent: return "person.2.fill"
+        case .debt: return "creditcard.fill"
+        }
+    }
+    var isLiability: Bool { self == .debt }
 }
 
 struct Wallet: Codable, Identifiable, Hashable {
     var id: UUID = UUID()
     var name: String
     var opening: Int64 = 0
+    var type: WalletType? = nil
+    var kindOf: WalletType { type ?? .spend }
 }
 
 struct Txn: Codable, Identifiable, Hashable {
@@ -34,6 +61,7 @@ struct Txn: Codable, Identifiable, Hashable {
     var sub: String? = nil           // hạng mục con
     var transfer: Bool? = nil        // chuyển tiền giữa các ví: không tính thu/chi
     var pair: UUID? = nil            // khoản đối ứng của lần chuyển ví
+    var fixed: Bool? = nil           // định kỳ (true) / đột xuất (false); nil = theo danh mục
 }
 
 enum Freq: String, Codable, CaseIterable, Identifiable {
@@ -77,31 +105,24 @@ enum Defaults {
 
     static var categories: [Category] {
         [
-            Category(name: "Ăn uống", kind: .chi, symbol: "fork.knife", color: "#FF9F43", subs: ["Đi chợ/siêu thị", "Ăn tiệm", "Cà phê"]),
-            Category(name: "Đi lại", kind: .chi, symbol: "car.fill", color: "#3B6EF6", subs: ["Xăng xe", "Gửi xe", "Taxi/thuê xe", "Sửa chữa xe"]),
-            Category(name: "Nhà cửa", kind: .chi, symbol: "house.fill", color: "#8E6CEF", subs: ["Tiền nhà", "Sửa chữa nhà cửa", "Mua sắm đồ đạc"]),
-            Category(name: "Dịch vụ sinh hoạt", kind: .chi, symbol: "bolt.fill", color: "#F5B700", subs: ["Điện", "Nước", "Internet", "Điện thoại di động"]),
-            Category(name: "Con cái", kind: .chi, symbol: "figure.2.and.child.holdinghands", color: "#FF6B9A", subs: ["Học phí", "Sách vở", "Sữa", "Đồ chơi"]),
-            Category(name: "Mua sắm", kind: .chi, symbol: "bag.fill", color: "#20B2AA", subs: ["Quần áo", "Đồ dùng"]),
-            Category(name: "Sức khoẻ", kind: .chi, symbol: "cross.case.fill", color: "#1FA971", subs: ["Khám chữa bệnh", "Thuốc men", "Bảo hiểm"]),
-            Category(name: "Hiếu hỉ", kind: .chi, symbol: "gift.fill", color: "#E5484D", subs: ["Cưới hỏi", "Ma chay", "Quà tặng"]),
-            Category(name: "Hưởng thụ", kind: .chi, symbol: "gamecontroller.fill", color: "#C77DFF", subs: ["Vui chơi giải trí", "Du lịch", "Làm đẹp"]),
-            Category(name: "Học tập", kind: .chi, symbol: "book.fill", color: "#5B8DEF"),
-            Category(name: "Khác", kind: .chi, symbol: "ellipsis.circle.fill", color: "#9AA3AE"),
-            Category(name: "Cho vay", kind: .chi, symbol: "hand.raised.fill", color: "#F77F00", excluded: true),
-            Category(name: "Trả nợ", kind: .chi, symbol: "arrow.uturn.left.circle.fill", color: "#9AA3AE", excluded: true),
-            Category(name: "Lương", kind: .thu, symbol: "banknote.fill", color: "#1FA971"),
+            Category(name: "Ăn uống", kind: .chi, symbol: "fork.knife", color: "#FF9F43", subs: ["Đi chợ/siêu thị", "Ăn ngoài", "Cà phê"]),
+            Category(name: "Nhà & hoá đơn", kind: .chi, symbol: "house.fill", color: "#8E6CEF",
+                     subs: ["Tiền nhà", "Điện", "Nước", "Internet", "Điện thoại", "Sửa chữa"], fixed: true),
+            Category(name: "Đi lại", kind: .chi, symbol: "car.fill", color: "#3B6EF6", subs: ["Xăng xe", "Gửi xe", "Taxi", "Sửa xe"]),
+            Category(name: "Con cái", kind: .chi, symbol: "figure.2.and.child.holdinghands", color: "#FF6B9A", subs: ["Học phí", "Sữa, bỉm", "Đồ dùng"]),
+            Category(name: "Mua sắm", kind: .chi, symbol: "bag.fill", color: "#20B2AA", subs: ["Quần áo", "Đồ gia dụng", "Làm đẹp"]),
+            Category(name: "Sức khoẻ", kind: .chi, symbol: "cross.case.fill", color: "#1FA971", subs: ["Khám bệnh", "Thuốc", "Bảo hiểm"]),
+            Category(name: "Giải trí & du lịch", kind: .chi, symbol: "airplane", color: "#C77DFF", subs: ["Vui chơi", "Du lịch", "Thể thao"]),
+            Category(name: "Hiếu hỉ & khác", kind: .chi, symbol: "gift.fill", color: "#E5484D", subs: ["Cưới hỏi", "Ma chay", "Quà tặng", "Khác"]),
+            Category(name: "Lương", kind: .thu, symbol: "banknote.fill", color: "#1FA971", fixed: true),
             Category(name: "Thưởng", kind: .thu, symbol: "star.fill", color: "#F5B700"),
-            Category(name: "Được cho/tặng", kind: .thu, symbol: "gift.fill", color: "#FF6B9A"),
-            Category(name: "Lãi tiết kiệm", kind: .thu, symbol: "chart.line.uptrend.xyaxis", color: "#2EC4B6"),
+            Category(name: "Lãi, đầu tư", kind: .thu, symbol: "chart.line.uptrend.xyaxis", color: "#2EC4B6"),
             Category(name: "Thu khác", kind: .thu, symbol: "plus.circle.fill", color: "#20B2AA"),
-            Category(name: "Đi vay", kind: .thu, symbol: "hand.raised.fill", color: "#F77F00", excluded: true),
-            Category(name: "Thu nợ", kind: .thu, symbol: "arrow.uturn.left.circle.fill", color: "#9AA3AE", excluded: true),
         ]
     }
 
     static var wallets: [Wallet] {
-        [Wallet(name: "Tiền mặt"), Wallet(name: "Tài khoản ngân hàng")]
+        [Wallet(name: "Tiền mặt", type: .spend), Wallet(name: "Tài khoản ngân hàng", type: .spend)]
     }
 
     /// Đoán biểu tượng theo tên danh mục (dùng khi nạp danh mục từ file).
@@ -111,7 +132,7 @@ enum Defaults {
             (["an", "uong", "com", "cafe", "ca phe", "an sang", "di cho", "thuc pham"], "fork.knife"),
             (["xang", "xe", "taxi", "grab", "di lai", "gui xe", "ve"], "car.fill"),
             (["dien", "nuoc", "internet", "wifi", "dien thoai", "gas"], "bolt.fill"),
-            (["nha", "thue", "sua chua"], "house.fill"),
+            (["nha", "thue", "sua chua", "hoa don"], "house.fill"),
             (["con", "hoc", "sach"], "book.fill"),
             (["mua sam", "quan ao", "giay", "my pham"], "bag.fill"),
             (["suc khoe", "thuoc", "benh", "kham", "bao hiem"], "cross.case.fill"),

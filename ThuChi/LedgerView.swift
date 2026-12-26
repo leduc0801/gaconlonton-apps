@@ -84,7 +84,7 @@ struct TxnRow: View {
             CatIcon(category: c)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.label(t)).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(t.note.isEmpty ? (store.wallet(t.walletID)?.name ?? "") : t.note)
+                Text((t.note.isEmpty ? (store.wallet(t.walletID)?.name ?? "") : t.note) + (t.transfer != true && store.isFixed(t) ? " · Định kỳ" : ""))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()

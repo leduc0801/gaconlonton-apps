@@ -30,7 +30,7 @@ final class Store: ObservableObject {
                 let r = rs[i]
                 if category(r.categoryID) != nil && wallet(r.walletID) != nil {
                     data.txns.append(Txn(date: r.next, amount: r.amount, kind: r.kind, categoryID: r.categoryID, walletID: r.walletID,
-                                         note: r.note, sub: r.sub))
+                                         note: r.note, sub: r.sub, fixed: true))
                 }
                 rs[i].next = r.freq.next(r.next)
                 guardN += 1; changed = true
@@ -88,6 +88,38 @@ final class Store: ObservableObject {
         return true
     }
     func total(_ list: [Txn], _ k: Kind) -> Int64 { list.filter { $0.kind == k && counts($0) }.reduce(0) { $0 + $1.amount } }
+    /// Định kỳ hay đột xuất: theo khoản, nếu chưa chọn thì theo danh mục.
+    func isFixed(_ t: Txn) -> Bool { t.fixed ?? category(t.categoryID)?.fixed ?? false }
+    func total(_ list: [Txn], _ k: Kind, fixed: Bool) -> Int64 {
+        list.filter { $0.kind == k && counts($0) && isFixed($0) == fixed }.reduce(0) { $0 + $1.amount }
+    }
+
+    // MARK: tài sản
+    func balance(_ w: Wallet, at end: Date) -> Int64 {
+        data.txns.filter { $0.walletID == w.id && $0.date < end }.reduce(w.opening) { $0 + ($1.kind == .thu ? $1.amount : -$1.amount) }
+    }
+    /// (tài sản, nợ) — nợ là số dương.
+    func assetsAndDebts(at end: Date? = nil) -> (Int64, Int64) {
+        var a: Int64 = 0, d: Int64 = 0
+        for w in data.wallets {
+            let b = end.map { balance(w, at: $0) } ?? balance(w)
+            if b >= 0 { a += b } else { d += -b }
+        }
+        return (a, d)
+    }
+    func wallets(_ t: WalletType) -> [Wallet] { data.wallets.filter { $0.kindOf == t } }
+    /// Đặt lại số dư thực tế của một ví (ví dụ giá trị đầu tư thay đổi): ghi một khoản điều chỉnh, không tính vào thu chi.
+    func adjust(_ w: Wallet, to value: Int64) {
+        let diff = value - balance(w)
+        guard diff != 0 else { return }
+        let k: Kind = diff > 0 ? .thu : .chi
+        let cid = addCategory("Điều chỉnh số dư", k)
+        if let i = data.categories.firstIndex(where: { $0.id == cid }) {
+            data.categories[i].symbol = "slider.horizontal.3"; data.categories[i].color = "#9AA3AE"
+        }
+        data.txns.append(Txn(date: Date(), amount: abs(diff), kind: k, categoryID: cid, walletID: w.id, note: "Cập nhật số dư", transfer: true))
+        save()
+    }
 
     /// Danh mục cho lưới Ghi nhanh: bỏ "Chuyển tiền", xếp theo số lần dùng 12 tháng gần nhất.
     func gridCategories(_ k: Kind) -> [Category] {
@@ -158,10 +190,10 @@ final class Store: ObservableObject {
         data.categories.append(c)
         return c.id
     }
-    func addWallet(_ name: String) -> UUID {
+    func addWallet(_ name: String, type: WalletType? = nil, opening: Int64 = 0) -> UUID {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let w = data.wallets.first(where: { ImportParser.norm($0.name) == ImportParser.norm(n) }) { return w.id }
-        let w = Wallet(name: n)
+        let w = Wallet(name: n, opening: opening, type: type ?? Store.guessType(n))
         data.wallets.append(w)
         return w.id
     }
@@ -186,6 +218,14 @@ final class Store: ObservableObject {
     func wipe() {
         data = AppData(categories: Defaults.categories, wallets: Defaults.wallets, txns: [])
         save()
+    }
+    static func guessType(_ name: String) -> WalletType {
+        let s = ImportParser.norm(name)
+        if s.contains("tiet kiem") || s.contains("tien gui") { return .saving }
+        if s.contains("chung khoan") || s.contains("dau tu") || s.contains("vang") || s.contains("co phieu") { return .invest }
+        if s.contains("cho vay") { return .lent }
+        if s.contains("vay") || s.contains("tin dung") || s.contains("no ") || s.hasPrefix("no") || s.contains("tra gop") { return .debt }
+        return .spend
     }
     func walletName(_ id: UUID?) -> String { id.flatMap { wallet($0)?.name } ?? "Chọn ví" }
 
@@ -213,7 +253,7 @@ final class Store: ObservableObject {
                 if let w = walletIDs[p.wallet] { wid = w } else { wid = addWallet(p.wallet); walletIDs[p.wallet] = wid }
             }
             data.txns.append(Txn(date: p.date, amount: p.amount, kind: p.kind, categoryID: cid, walletID: wid, note: p.note,
-                                 importKey: p.key, sub: p.sub.isEmpty ? nil : p.sub, transfer: p.transfer ? true : nil))
+                                 importKey: p.key, sub: p.sub.isEmpty ? nil : p.sub, transfer: p.transfer ? true : nil, fixed: p.fixed))
             keys.insert(p.key)
             added += 1
         }
@@ -241,26 +281,32 @@ final class Store: ObservableObject {
     /// Sheet "Giao dịch" cùng tên cột với bộ nạp (sao lưu và nạp lại được), sheet "Theo tháng" để xem nhanh.
     func exportSheets() -> [XLSXWriter.Sheet] {
         typealias C = XLSXWriter.Cell
-        var rows: [[C]] = [["Ngày", "Giờ", "Loại", "Hạng mục cha", "Hạng mục con", "Ví", "Số tiền", "Diễn giải"].map { C.text($0) }]
+        var rows: [[C]] = [["Ngày", "Giờ", "Loại", "Hạng mục cha", "Hạng mục con", "Ví", "Số tiền", "Diễn giải", "Kiểu"].map { C.text($0) }]
         for t in data.txns.sorted(by: { $0.date < $1.date }) {
             let type = t.transfer == true ? (t.kind == .thu ? "Chuyển đến" : "Chuyển đi") : t.kind.title
             rows.append([.text(Fmt.date.string(from: t.date)), .text(Fmt.time.string(from: t.date)), .text(type),
                          .text(category(t.categoryID)?.name ?? ""), .text(t.sub ?? ""), .text(wallet(t.walletID)?.name ?? ""),
-                         .number(t.amount), .text(t.note)])
+                         .number(t.amount), .text(t.note), .text(t.transfer == true ? "" : (isFixed(t) ? "Định kỳ" : "Đột xuất"))])
         }
         let cal = Calendar.current
         let byMonth = Dictionary(grouping: data.txns, by: { cal.monthStart($0.date) })
-        var months: [[C]] = [["Tháng", "Thu", "Chi", "Còn lại"].map { C.text($0) }]
+        var months: [[C]] = [["Tháng", "Thu", "Chi", "Còn lại", "Thu định kỳ", "Thu đột xuất", "Chi định kỳ", "Chi đột xuất"].map { C.text($0) }]
         for m in byMonth.keys.sorted(by: >) {
             let l = byMonth[m]!
             let thu = total(l, .thu), chi = total(l, .chi)
-            months.append([.text(Fmt.monthTitle(m)), .number(thu), .number(chi), .number(thu - chi)])
+            months.append([.text(Fmt.monthTitle(m)), .number(thu), .number(chi), .number(thu - chi),
+                           .number(total(l, .thu, fixed: true)), .number(total(l, .thu, fixed: false)),
+                           .number(total(l, .chi, fixed: true)), .number(total(l, .chi, fixed: false))])
         }
-        var wallets: [[C]] = [["Ví", "Số dư đầu", "Số dư hiện tại"].map { C.text($0) }]
-        for w in data.wallets { wallets.append([.text(w.name), .number(w.opening), .number(balance(w))]) }
-        return [XLSXWriter.Sheet(name: "Giao dịch", rows: rows, widths: [12, 7, 11, 20, 20, 18, 14, 30]),
-                XLSXWriter.Sheet(name: "Theo tháng", rows: months, widths: [16, 15, 15, 15]),
-                XLSXWriter.Sheet(name: "Ví", rows: wallets, widths: [22, 15, 15])]
+        var wallets: [[C]] = [["Ví / tài khoản", "Loại", "Số dư đầu", "Số dư hiện tại"].map { C.text($0) }]
+        for w in data.wallets { wallets.append([.text(w.name), .text(w.kindOf.title), .number(w.opening), .number(balance(w))]) }
+        let (a, d) = assetsAndDebts()
+        wallets.append([.text("Tổng tài sản"), .text(""), .text(""), .number(a)])
+        wallets.append([.text("Tổng nợ"), .text(""), .text(""), .number(d)])
+        wallets.append([.text("Tài sản ròng"), .text(""), .text(""), .number(a - d)])
+        return [XLSXWriter.Sheet(name: "Giao dịch", rows: rows, widths: [12, 7, 11, 20, 20, 18, 14, 30, 10]),
+                XLSXWriter.Sheet(name: "Theo tháng", rows: months, widths: [16, 15, 15, 15, 15, 15, 15, 15]),
+                XLSXWriter.Sheet(name: "Tài sản", rows: wallets, widths: [24, 24, 15, 15])]
     }
 
     func writeExcel() -> URL? {
@@ -274,16 +320,20 @@ enum Demo {
     /// Dữ liệu minh hoạ cho ảnh chụp màn hình (không lưu).
     static func make() -> AppData {
         let cats = Defaults.categories
-        let wallets = Defaults.wallets
+        let wallets = Defaults.wallets + [Wallet(name: "Sổ tiết kiệm", opening: 120_000_000, type: .saving),
+                                          Wallet(name: "Chứng khoán", opening: 45_000_000, type: .invest),
+                                          Wallet(name: "Vay mua nhà", opening: -650_000_000, type: .debt),
+                                          Wallet(name: "Thẻ tín dụng", opening: 0, type: .debt)]
         func cid(_ n: String) -> UUID { cats.first { $0.name == n }!.id }
         var txns: [Txn] = []
+        let tchi = UUID(), tthu = UUID()
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         var seed: UInt64 = 42
         func rnd(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(n)) }
-        let daily: [(String, String, String, Int)] = [("Ăn uống", "Cà phê", "", 50), ("Ăn uống", "Ăn tiệm", "Cơm trưa", 60), ("Ăn uống", "Cà phê", "", 50),
-                                                      ("Đi lại", "Xăng xe", "", 80), ("Ăn uống", "Đi chợ/siêu thị", "Siêu thị", 350), ("Hưởng thụ", "Vui chơi giải trí", "Xem phim", 160),
-                                                      ("Con cái", "Sách vở", "", 120), ("Ăn uống", "Đi chợ/siêu thị", "Đi chợ", 220)]
+        let daily: [(String, String, String, Int)] = [("Ăn uống", "Cà phê", "", 50), ("Ăn uống", "Ăn ngoài", "Cơm trưa", 60), ("Ăn uống", "Cà phê", "", 50),
+                                                      ("Đi lại", "Xăng xe", "", 80), ("Ăn uống", "Đi chợ/siêu thị", "Siêu thị", 350), ("Giải trí & du lịch", "Vui chơi", "Xem phim", 160),
+                                                      ("Mua sắm", "Đồ gia dụng", "", 120), ("Ăn uống", "Đi chợ/siêu thị", "Đi chợ", 220)]
         for back in 0..<120 {
             guard let d = cal.date(byAdding: .day, value: -back, to: today) else { continue }
             let n = 1 + rnd(3)
@@ -295,13 +345,20 @@ enum Demo {
             }
             let dom = cal.component(.day, from: d)
             if dom == 5 { txns.append(Txn(date: d.addingTimeInterval(9 * 3600), amount: 25_000_000, kind: .thu, categoryID: cid("Lương"), walletID: wallets[1].id, note: "Lương tháng")) }
-            if dom == 10 { txns.append(Txn(date: d.addingTimeInterval(10 * 3600), amount: 6_500_000, kind: .chi, categoryID: cid("Nhà cửa"), walletID: wallets[1].id, note: "Tiền nhà")) }
-            if dom == 15 { txns.append(Txn(date: d.addingTimeInterval(10 * 3600), amount: Int64(800 + rnd(400)) * 1000, kind: .chi, categoryID: cid("Dịch vụ sinh hoạt"), walletID: wallets[1].id, note: "Điện, nước, mạng")) }
-            if dom == 20 { txns.append(Txn(date: d.addingTimeInterval(19 * 3600), amount: 1_500_000, kind: .chi, categoryID: cid("Con cái"), walletID: wallets[1].id, note: "Học phí vẽ")) }
-            if dom == 25 && back > 30 { txns.append(Txn(date: d.addingTimeInterval(18 * 3600), amount: 500_000, kind: .chi, categoryID: cid("Hiếu hỉ"), walletID: wallets[0].id, note: "Đám cưới bạn")) }
+            if dom == 10 {
+                let a = UUID(), b = UUID()
+                txns.append(Txn(id: a, date: d.addingTimeInterval(10 * 3600), amount: 8_000_000, kind: .chi, categoryID: tchi, walletID: wallets[1].id, note: "Trả góp nhà", transfer: true, pair: b))
+                txns.append(Txn(id: b, date: d.addingTimeInterval(10 * 3600), amount: 8_000_000, kind: .thu, categoryID: tthu, walletID: wallets[4].id, note: "Trả góp nhà", transfer: true, pair: a))
+                txns.append(Txn(date: d.addingTimeInterval(10 * 3600), amount: 3_200_000, kind: .chi, categoryID: cid("Nhà & hoá đơn"), walletID: wallets[1].id, note: "Lãi vay nhà", sub: "Tiền nhà"))
+            }
+            if dom == 15 { txns.append(Txn(date: d.addingTimeInterval(10 * 3600), amount: Int64(800 + rnd(400)) * 1000, kind: .chi, categoryID: cid("Nhà & hoá đơn"), walletID: wallets[1].id, note: "", sub: "Điện")) }
+            if dom == 20 { txns.append(Txn(date: d.addingTimeInterval(19 * 3600), amount: 1_500_000, kind: .chi, categoryID: cid("Con cái"), walletID: wallets[1].id, note: "Học vẽ", sub: "Học phí", fixed: true)) }
+            if dom == 25 && back > 30 { txns.append(Txn(date: d.addingTimeInterval(18 * 3600), amount: 500_000, kind: .chi, categoryID: cid("Hiếu hỉ & khác"), walletID: wallets[0].id, note: "Đám cưới bạn", sub: "Cưới hỏi")) }
         }
         var cs = cats
-        if let i = cs.firstIndex(where: { $0.name == "Ăn uống" }) { cs[i].subs = ["Cà phê", "Ăn tiệm", "Đi chợ/siêu thị"] }
+        if let i = cs.firstIndex(where: { $0.name == "Ăn uống" }) { cs[i].subs = ["Cà phê", "Ăn ngoài", "Đi chợ/siêu thị"] }
+        cs.append(Category(id: tchi, name: "Chuyển tiền", kind: .chi, symbol: "arrow.left.arrow.right", color: "#9AA3AE"))
+        cs.append(Category(id: tthu, name: "Chuyển tiền", kind: .thu, symbol: "arrow.left.arrow.right", color: "#9AA3AE"))
         var d = AppData(categories: cs, wallets: wallets, txns: txns)
         d.budget = 25_000_000
         d.recurring = [Recurring(kind: .chi, amount: 50_000, categoryID: cid("Ăn uống"), sub: "Cà phê", walletID: wallets[0].id, freq: .day, next: today.addingTimeInterval(86_400 + 8 * 3600))]

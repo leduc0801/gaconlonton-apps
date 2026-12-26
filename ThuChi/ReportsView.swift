@@ -47,11 +47,29 @@ struct ReportsView: View {
                 row("Chi so với tháng trước", (diff >= 0 ? "+" : "") + Fmt.pct(diff, prevChi), diff > 0 ? .chiRed : .thuGreen)
             }
         }
+        fixedSplit(list)
         topSpend(list)
-        Section("Số dư ví (đến nay)") {
-            ForEach(store.data.wallets) { w in
-                row(w.name, Fmt.money(store.balance(w)), store.balance(w) < 0 ? .chiRed : .primary)
-            }
+    }
+
+    @ViewBuilder private func fixedSplit(_ list: [Txn]) -> some View {
+        let tf = store.total(list, .thu, fixed: true), tv = store.total(list, .thu, fixed: false)
+        let cf = store.total(list, .chi, fixed: true), cv = store.total(list, .chi, fixed: false)
+        Section {
+            splitRow("Thu định kỳ", tf, tf + tv, .thuGreen)
+            splitRow("Thu đột xuất", tv, tf + tv, .thuGreen)
+            splitRow("Chi định kỳ", cf, cf + cv, .chiRed)
+            splitRow("Chi đột xuất", cv, cf + cv, .chiRed)
+        } header: { Text("Định kỳ và đột xuất") } footer: {
+            Text("Định kỳ: khoản đều đặn như lương, tiền nhà, hoá đơn, học phí. Đột xuất: phát sinh không thường xuyên.")
+        }
+    }
+
+    private func splitRow(_ t: String, _ v: Int64, _ total: Int64, _ c: Color) -> some View {
+        HStack {
+            Text(t)
+            Spacer()
+            Text(Fmt.pct(v, total)).font(.caption).foregroundStyle(.secondary)
+            Text(Fmt.plain(v)).bold().foregroundStyle(c).frame(minWidth: 100, alignment: .trailing)
         }
     }
 
@@ -82,6 +100,20 @@ struct ReportsView: View {
         }
     }
 
+    private struct FixPoint: Identifiable { let id = UUID(); let label: String; let kind: String; let value: Double }
+    private func fixedMonths(ofYear y: Date) -> [FixPoint] {
+        let cal = Calendar.current
+        guard let start = cal.dateInterval(of: .year, for: y)?.start else { return [] }
+        var out: [FixPoint] = []
+        for i in 0..<12 {
+            guard let m = cal.date(byAdding: .month, value: i, to: start) else { continue }
+            let l = store.txns(inMonth: m)
+            out.append(FixPoint(label: "T\(i + 1)", kind: "Định kỳ", value: Double(store.total(l, .chi, fixed: true)) / 1_000_000))
+            out.append(FixPoint(label: "T\(i + 1)", kind: "Đột xuất", value: Double(store.total(l, .chi, fixed: false)) / 1_000_000))
+        }
+        return out
+    }
+
     @ViewBuilder private var yearReport: some View {
         let list = store.txns(inYear: year)
         let thu = store.total(list, .thu), chi = store.total(list, .chi)
@@ -100,6 +132,16 @@ struct ReportsView: View {
         }
         Section("Thu chi từng tháng (triệu đồng)") {
             barChart(ms)
+        }
+        fixedSplit(list)
+        Section("Chi định kỳ và đột xuất từng tháng (triệu đồng)") {
+            Chart(fixedMonths(ofYear: year)) { p in
+                BarMark(x: .value("Tháng", p.label), y: .value("Triệu", p.value))
+                    .foregroundStyle(by: .value("Kiểu", p.kind))
+            }
+            .chartForegroundStyleScale(["Định kỳ": Color(hex: "#8E6CEF"), "Đột xuất": Color(hex: "#FF9F43")])
+            .frame(height: 200)
+            .padding(.vertical, 8)
         }
         Section("Chi nhiều nhất trong năm") {
             let s = slices(list, .chi, prevList: [])

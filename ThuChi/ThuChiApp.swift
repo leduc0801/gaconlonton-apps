@@ -61,8 +61,10 @@ struct ContentView: View {
                 .tabItem { Label("Sổ", systemImage: "list.bullet.rectangle") }.tag(1)
             ReportsView()
                 .tabItem { Label("Báo cáo", systemImage: "chart.pie.fill") }.tag(2)
+            AssetsView()
+                .tabItem { Label("Tài sản", systemImage: "building.columns.fill") }.tag(3)
             SettingsView()
-                .tabItem { Label("Cài đặt", systemImage: "gearshape.fill") }.tag(3)
+                .tabItem { Label("Cài đặt", systemImage: "gearshape.fill") }.tag(4)
         }
     }
 }

@@ -13,12 +13,13 @@ for path in CommandLine.arguments.dropFirst() {
         print("== \(file): sheet \(r.sheet), \(r.rows.count) dòng, bỏ \(r.skipped), chuyển \(r.transfers), thu \(thu), chi \(chi)")
         print("   cột: " + r.columns.joined(separator: " | "))
         for p in r.rows.suffix(5) { print("   \(p.date) \(p.kind.rawValue) \(p.amount) [\(p.category) / \(p.sub)] [\(p.wallet)] \(p.transfer ? "CHUYEN " : "")\(p.note)") }
-        print("   số dư đầu: \(r.openings)  sheets: \(r.sheets)")
+        print("   số dư đầu: \(r.openings)  sheets: \(r.sheets)  định kỳ: \(r.rows.filter { $0.fixed == true }.count)")
         var bal: [String: Int64] = r.openings
         for p in r.rows { bal[p.wallet, default: 0] += p.kind == .thu ? p.amount : -p.amount }
         print("   số dư cuối tính lại: \(bal)")
         print("   danh mục: " + r.sourceCategories.map { "\($0.name)(\($0.kind.rawValue))" }.joined(separator: ", "))
         if expect >= 0 && r.rows.count != expect { print("   SAI: mong \(expect) dòng"); failed = true }
+        if file.hasSuffix("misa_bang_ke.xlsx") && r.rows.filter({ $0.fixed == true }).count != 2 { print("   SAI: mong 2 khoản định kỳ"); failed = true }
     } catch {
         print("== \(file): LỖI \(error.localizedDescription)"); failed = true
     }

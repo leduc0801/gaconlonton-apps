@@ -10,6 +10,7 @@ struct ParsedTxn {
     var key: String
     var sub: String = ""
     var transfer: Bool = false
+    var fixed: Bool? = nil
 }
 
 struct ImportResult: Identifiable {
@@ -54,12 +55,12 @@ enum ImportParser {
 
     struct Cols {
         var date: Int?, time: Int?, amount: Int?, income: Int?, expense: Int?, type: Int?
-        var cat: Int?, parentCat: Int?, wallet: Int?, note: Int?
+        var cat: Int?, parentCat: Int?, wallet: Int?, note: Int?, fixed: Int?
         var usable: Bool { date != nil && (amount != nil || income != nil || expense != nil) }
         func describe(_ h: [String]) -> [String] {
             func n(_ i: Int?, _ label: String) -> String? { i.map { "\(label): \(h[$0])" } }
             return [n(date, "Ngày"), n(time, "Giờ"), n(amount, "Số tiền"), n(income, "Thu"), n(expense, "Chi"), n(type, "Loại"),
-                    n(parentCat, "Nhóm"), n(cat, "Danh mục"), n(wallet, "Ví"), n(note, "Ghi chú")].compactMap { $0 }
+                    n(parentCat, "Nhóm"), n(cat, "Danh mục"), n(wallet, "Ví"), n(note, "Ghi chú"), n(fixed, "Kiểu")].compactMap { $0 }
         }
     }
 
@@ -71,6 +72,7 @@ enum ImportParser {
             let w = Set(s.split(separator: " ").map(String.init))
             if c.date == nil, s == "ngay" || s.hasPrefix("ngay ") || s.contains("thoi gian") || s == "date" { c.date = i; continue }
             if c.time == nil, s == "gio" || s == "time" { c.time = i; continue }
+            if c.fixed == nil, s == "kieu" || s == "dinh ky/dot xuat" || s == "dinh ky" { c.fixed = i; continue }
             if c.income == nil, s == "thu" || s == "tien thu" || s == "so tien thu" || s == "khoan thu" || s == "income" { c.income = i; continue }
             if c.expense == nil, s == "chi" || s == "tien chi" || s == "so tien chi" || s == "khoan chi" || s == "expense" { c.expense = i; continue }
             if c.amount == nil, s.contains("so tien") || s == "tien" || s.contains("gia tri") || s == "amount" || s.hasPrefix("so tien") { c.amount = i; continue }
@@ -223,7 +225,10 @@ enum ImportParser {
                 sub = parent.isEmpty ? "" : child
             } else { cat = child }
             var note = cell(r, cols.note)
-            if noiseNotes.contains(norm(note)) { note = "" }
+            var fixed: Bool? = nil
+            if noiseNotes.contains(norm(note)) { note = ""; fixed = true }   // "Ghi chép định kỳ" của Sổ thu chi
+            let fx = norm(cell(r, cols.fixed))
+            if fx.contains("dinh ky") { fixed = true } else if fx.contains("dot xuat") { fixed = false }
             let nn = norm(note)
             let isTransfer = typeText.contains("chuyen") ||
                 (cat.isEmpty && ["chuyen tu", "chuyen toi", "chuyen den", "chuyen sang", "chuyen vao"].contains { nn.hasPrefix($0) })
@@ -234,7 +239,7 @@ enum ImportParser {
             let n = (seen[base] ?? 0) + 1
             seen[base] = n
             out.append(ParsedTxn(date: date, amount: amt, kind: kind, category: cat, wallet: wallet, note: note,
-                                 key: base + "#\(n)", sub: sub, transfer: isTransfer))
+                                 key: base + "#\(n)", sub: sub, transfer: isTransfer, fixed: isTransfer ? nil : fixed))
         }
         var res = ImportResult(fileName: fileName, sheet: sheet, rows: out, skipped: skipped, transfers: transfers, columns: cols.describe(header))
         res.openings = openings

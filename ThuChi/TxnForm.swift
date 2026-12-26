@@ -15,6 +15,7 @@ struct TxnForm: View {
     @State private var note = ""
     @State private var sub = ""
     @State private var repeatFreq: Freq?
+    @State private var fixedChoice: Bool?          // nil = theo danh mục
     @State private var loaded = false
     @State private var flash = false
     @State private var confirmDelete = false
@@ -26,6 +27,7 @@ struct TxnForm: View {
     private var cats: [Category] { store.gridCategories(kind) }
     /// Lưới chỉ hiện 7 danh mục hay dùng + ô "Tất cả"; danh mục đang chọn luôn có mặt.
     private var gridCats: [Category] {
+        if cats.count <= 8 { return cats }
         var list = Array(cats.prefix(7))
         if !list.isEmpty, let id = categoryID, !list.contains(where: { $0.id == id }), let c = store.category(id) { list[list.count - 1] = c }
         return list
@@ -34,6 +36,10 @@ struct TxnForm: View {
     private var editing: Txn? { if case .edit(let t) = mode { return t } else { return nil } }
     private var isEdit: Bool { editing != nil }
     private var isTransferEdit: Bool { editing?.transfer == true }
+    private var effectiveFixed: Bool {
+        if repeatFreq != nil { return true }
+        return fixedChoice ?? (categoryID.flatMap { store.category($0)?.fixed } ?? false)
+    }
     private var canSave: Bool {
         guard amount > 0, walletID != nil else { return false }
         if pane == .chuyen { return isTransferEdit || (toWalletID != nil && toWalletID != walletID) }
@@ -49,7 +55,7 @@ struct TxnForm: View {
                     Picker("Loại", selection: $pane) {
                         Text("Chi").tag(Pane.chi)
                         Text("Thu").tag(Pane.thu)
-                        if !isEdit && store.data.wallets.count > 1 { Text("Chuyển ví").tag(Pane.chuyen) }
+                        if !isEdit && store.data.wallets.count > 1 { Text("Chuyển tiền").tag(Pane.chuyen) }
                     }
                     .pickerStyle(.segmented)
                 }
@@ -74,7 +80,7 @@ struct TxnForm: View {
                         Spacer()
                         walletMenu("Đến ví", $toWalletID)
                     }
-                    Text("Chuyển tiền giữa các ví không tính vào thu chi, chỉ đổi số dư ví.")
+                    Text("Dùng khi rút tiền, gửi tiết kiệm, đầu tư, trả nợ, cho vay. Không tính vào thu chi, chỉ đổi số dư.")
                         .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 } else if !isTransferEdit {
                     categoryGrid
@@ -86,6 +92,7 @@ struct TxnForm: View {
                         .textFieldStyle(.roundedBorder)
                         .focused($noteFocus)
                         .submitLabel(.done)
+                    if pane != .chuyen && !isTransferEdit { fixedChip }
                     if !isEdit && pane != .chuyen { repeatMenu }
                 }
 
@@ -173,7 +180,7 @@ struct TxnForm: View {
                 Button { pick(c.id) } label: { catTile(c, selected: c.id == categoryID) }
                     .buttonStyle(.plain)
             }
-            if cats.count > 7 {
+            if cats.count > 8 {
                 Button { showAllCats = true } label: {
                     VStack(spacing: 6) {
                         ZStack {
@@ -206,7 +213,7 @@ struct TxnForm: View {
         }
     }
 
-    private func pick(_ id: UUID) { if categoryID != id { sub = "" }; categoryID = id }
+    private func pick(_ id: UUID) { if categoryID != id { sub = ""; fixedChoice = nil }; categoryID = id }
 
     private func catTile(_ c: Category, selected: Bool) -> some View {
         VStack(spacing: 6) {
@@ -234,11 +241,28 @@ struct TxnForm: View {
 
     private func walletMenu(_ label: String?, _ sel: Binding<UUID?>) -> some View {
         Menu {
-            ForEach(store.data.wallets) { w in Button(w.name) { sel.wrappedValue = w.id } }
+            ForEach(WalletType.allCases) { t in
+                let ws = store.wallets(t)
+                if !ws.isEmpty {
+                    Section(t.title) { ForEach(ws) { w in Button(w.name) { sel.wrappedValue = w.id } } }
+                }
+            }
         } label: {
             Label((label.map { $0 + ": " } ?? "") + store.walletName(sel.wrappedValue), systemImage: "wallet.pass")
                 .font(.subheadline)
         }
+    }
+
+    private var fixedChip: some View {
+        Button { fixedChoice = !effectiveFixed } label: {
+            Text(effectiveFixed ? "Định kỳ" : "Đột xuất")
+                .font(.subheadline)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .foregroundStyle(effectiveFixed ? Color.white : Color.primary)
+                .background(effectiveFixed ? Color(hex: "#8E6CEF") : Color(.secondarySystemBackground), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(repeatFreq != nil)
     }
 
     private var repeatMenu: some View {
@@ -246,9 +270,10 @@ struct TxnForm: View {
             Button("Không lặp lại") { repeatFreq = nil }
             ForEach(Freq.allCases) { f in Button(f.title) { repeatFreq = f } }
         } label: {
-            Label(repeatFreq?.title ?? "Lặp lại", systemImage: "repeat")
+            Image(systemName: "repeat")
                 .font(.subheadline)
-                .labelStyle(.titleAndIcon)
+                .padding(8)
+                .background(repeatFreq == nil ? Color(.secondarySystemBackground) : Color.accentColor.opacity(0.15), in: Circle())
                 .foregroundStyle(repeatFreq == nil ? Color.secondary : Color.accentColor)
         }
     }
@@ -266,12 +291,12 @@ struct TxnForm: View {
         case .edit(let t):
             pane = t.transfer == true ? .chuyen : (t.kind == .thu ? .thu : .chi)
             digits = String(t.amount); categoryID = t.categoryID
-            walletID = t.walletID; date = t.date; note = t.note; sub = t.sub ?? ""
+            walletID = t.walletID; date = t.date; note = t.note; sub = t.sub ?? ""; fixedChoice = t.fixed
         }
     }
 
     private func apply(_ q: Store.Quick) {
-        categoryID = q.categoryID; sub = q.sub; digits = String(q.amount)
+        categoryID = q.categoryID; sub = q.sub; digits = String(q.amount); fixedChoice = nil
         pane = q.kind == .thu ? .thu : .chi
     }
 
@@ -285,14 +310,15 @@ struct TxnForm: View {
             if pane == .chuyen, let to = toWalletID {
                 store.saveTransfer(from: w, to: to, amount: amount, date: when, note: cleanNote)
             } else if let c = categoryID {
+                let catFixed = store.category(c)?.fixed ?? false
                 store.upsert(Txn(date: when, amount: amount, kind: kind, categoryID: c, walletID: w, note: cleanNote,
-                                 sub: sub.isEmpty ? nil : sub))
+                                 sub: sub.isEmpty ? nil : sub, fixed: effectiveFixed == catFixed ? nil : effectiveFixed))
                 if let f = repeatFreq {
                     store.addRecurring(Recurring(kind: kind, amount: amount, categoryID: c, sub: sub.isEmpty ? nil : sub,
                                                  walletID: w, note: cleanNote, freq: f, next: f.next(when)))
                 }
             }
-            digits = ""; note = ""; sub = ""; repeatFreq = nil; date = Date(); noteFocus = false
+            digits = ""; note = ""; sub = ""; repeatFreq = nil; fixedChoice = nil; date = Date(); noteFocus = false
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             withAnimation { flash = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { withAnimation { flash = false } }
@@ -301,6 +327,8 @@ struct TxnForm: View {
             n.amount = amount; n.note = cleanNote
             if !isTransferEdit, let c = categoryID {
                 n.kind = kind; n.categoryID = c; n.walletID = w; n.sub = sub.isEmpty ? nil : sub
+                let catFixed = store.category(c)?.fixed ?? false
+                n.fixed = effectiveFixed == catFixed ? nil : effectiveFixed
             }
             if !Calendar.current.isDate(t.date, inSameDayAs: date) { n.date = date }
             store.upsert(n)
