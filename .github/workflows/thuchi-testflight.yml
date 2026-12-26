@@ -47,6 +47,8 @@ jobs:
         run: |
           swiftc -O -o parsertest ThuChi/Models.swift ThuChi/XLSXReader.swift ThuChi/ImportParser.swift ThuChi/XLSXWriter.swift tests/main.swift
           ./parsertest tests/misa_bang_ke.xlsx=9 tests/misa_kieu_1.xlsx=8 tests/misa_kieu_2.xlsx=3 tests/kieu_3.csv=3 | tee parser.log
+          python3 -m pip install --quiet --break-system-packages openpyxl 2>/dev/null || python3 -m pip install --quiet openpyxl
+          python3 -c "import openpyxl,zipfile; zipfile.ZipFile('export_test.xlsx').testzip(); wb=openpyxl.load_workbook('export_test.xlsx'); print('openpyxl đọc được:', [(ws.title, ws.max_row, [c.value for c in ws[2]]) for ws in wb.worksheets])"
       - name: Tạo Xcode project (XcodeGen)
         if: success() || failure()
         run: brew install xcodegen >/dev/null && xcodegen generate
