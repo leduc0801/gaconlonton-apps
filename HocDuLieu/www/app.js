@@ -89,7 +89,7 @@ function rowKhoa(k, i) {
 function openKhoa(k) { if (!khoaMo(k)) return unlockSheet(k); khoa(k); }
 function unlockSheet(k) {
   const prev = KH.slice(0, k.so - 1).filter(x => !khoaXong(x)), left = prev.reduce((s, x) => s + 5 - soXong(x) + (P.kt[x.id] ? 0 : 1), 0);
-  const d = overlay(`<svg viewBox="-40 -40 80 80" width="56" height="56" aria-hidden="true"><defs>${GOLD}</defs><rect x="-22" y="-6" width="44" height="34" rx="8" fill="url(#g)" stroke="#3a254f" stroke-width="4"/><path d="M-12-6v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#3a254f" stroke-width="5"/><circle cy="10" r="5" fill="#3a254f"/></svg>
+  const d = overlay(`<svg viewBox="-40 -40 80 80" width="56" height="56" aria-hidden="true"><defs>${GOLD}</defs><rect x="-22" y="-6" width="44" height="34" rx="8" fill="url(#g)" stroke="#15211B" stroke-width="4"/><path d="M-12-6v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#15211B" stroke-width="5"/><circle cy="10" r="5" fill="#15211B"/></svg>
 <h2>Mở khoá "${esc(k.ten)}"</h2><p>${esc(k.gioi_thieu)}</p>
 <button class="choice" id="seq"><span class="ic">${LOCK}</span><span><b>Học tuần tự</b><small>Hoàn thành ${prev.length === 1 ? "khoá " + prev[0].so : prev.length + " khoá trước"} (còn ${left} bước)</small></span></button>
 <button class="choice" id="skip"><span class="ic">★</span><span><b>Thi vượt ${NTEST} câu</b><small>Đúng từ ${PASS}/${NTEST} câu là mở ngay khoá này</small></span></button>
@@ -230,8 +230,8 @@ function startReview() {
 // ---- Sao của tôi: chòm sao 60 bài, huy hiệu 12 khoá ----
 function chom() {
   const W = 340, H = 150, pts = KH.flatMap((k, ki) => k.bai.map((b, bi) => { const h = hash(b.id); return { x: 14 + (ki % 6) * 54 + (h % 26), y: 16 + Math.floor(ki / 6) * 68 + bi * 11 + (h >>> 8) % 8, on: P.xong[b.id] !== undefined, ki }; }));
-  const lines = pts.slice(1).map((q, n) => pts[n].ki === q.ki ? `<path d="M${pts[n].x} ${pts[n].y}L${q.x} ${q.y}" stroke="#fff" stroke-width="1.3" opacity="${q.on && pts[n].on ? .8 : .15}"/>` : "").join("");
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Đã thắp ${soSao()} trên 60 sao">${lines}${pts.map(q => q.on ? `<path transform="translate(${q.x} ${q.y})" d="${star5(6.5)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="3" stroke-linejoin="round"/>` : `<circle cx="${q.x}" cy="${q.y}" r="3" fill="#fff" opacity=".4"/>`).join("")}</svg>`;
+  const lines = pts.slice(1).map((q, n) => pts[n].ki === q.ki ? `<path d="M${pts[n].x} ${pts[n].y}L${q.x} ${q.y}" stroke="#0E7C5A" stroke-width="1.3" opacity="${q.on && pts[n].on ? .8 : .15}"/>` : "").join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Đã thắp ${soSao()} trên 60 sao">${lines}${pts.map(q => q.on ? `<path transform="translate(${q.x} ${q.y})" d="${star5(6.5)}" fill="#F6C24E" stroke="#E0A93A" stroke-width="2" stroke-linejoin="round"/>` : `<circle cx="${q.x}" cy="${q.y}" r="3" fill="#8A938C" opacity=".5"/>`).join("")}</svg>`;
 }
 function me() {
   tab = "sao";
