@@ -89,8 +89,8 @@ function home() {
   const chain = alive && P.streak > 1 ? LX(`Chuỗi ${P.streak} ngày. `, `${P.streak}-day streak. `) : "";
   const mid = unfinished(t, pick(t)).length, read = seen(h.id);
   const [title, sub, btn] = s !== undefined
-    ? [LX("Hẹn bạn<br>ngày mai", "See you<br>tomorrow"), LX(`${chain}Hôm nay bạn đúng ${s}/${N} câu.`, `${chain}Today you got ${s}/${N} right.`), LX("Đọc lại bài hôm nay", "Read today's lesson again")]
-    : [LX("Vũ trụ<br>mỗi ngày", "Space<br>every day"), chain ? chain + LX("Học tiếp để giữ chuỗi.", "Keep going to keep your streak.") : LX("Một bài ngắn, năm câu đố, một vành đai sáng.", "One short lesson, five questions, one glowing ring."),
+    ? [LX("Hẹn bạn mai nhé", "See you tomorrow"), LX(`${chain}Hôm nay bạn đúng ${s}/${N} câu.`, `${chain}Today you got ${s}/${N} right.`), LX("Đọc lại bài hôm nay", "Read today's lesson again")]
+    : [LX("Vũ trụ mỗi ngày", "Space every day"), chain ? chain + LX("Học tiếp để giữ chuỗi.", "Keep going to keep your streak.") : LX("Một bài ngắn, năm câu đố, một vành đai sáng.", "One short lesson, five questions, one glowing ring."),
        mid ? LX(`Đố tiếp câu ${Math.min(mid + 1, N)}`, `Continue from question ${Math.min(mid + 1, N)}`) : read ? LX("Đố nhanh 5 câu", "Quick quiz, 5 questions") : LX("Bắt đầu bài hôm nay", "Start today's lesson")];
   const f = s === undefined ? 1 : s / N, mood = s === undefined ? "cuoi" : s < 2 ? "ngu" : s < 4 ? "cuoi" : "vui";
   paint("home", `<h1>${title}</h1><p class="sub">${sub}</p><div class="grow"></div><button class="say" aria-live="polite"></button><button class="tap" aria-label="${LX("Nghe chuyện lạ khác", "Hear another fun fact")}">${planet(f, "big", 0, mood)}</button>${card(h, true)}<button class="cta go">${btn}</button>`, "tim", true);

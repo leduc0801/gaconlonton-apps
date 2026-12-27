@@ -10,7 +10,7 @@ xcrun simctl install "$DEV" "$APP"
 mkdir -p shots
 shot(){ # tên, js, ngôn ngữ
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
-  xcrun simctl spawn "$DEV" defaults delete $BID >/dev/null 2>&1
+  xcrun simctl uninstall "$DEV" $BID >/dev/null 2>&1; xcrun simctl install "$DEV" "$APP"
   SIMCTL_CHILD_VUTRU_DEMO="$2" xcrun simctl launch "$DEV" $BID -AppleLanguages "(${3:-vi})" -AppleLocale "${3:-vi}" >/dev/null
   sleep 6; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
 DONE="start();while(i<5){answer(i==2?(set[i].dap_an+1)%3:set[i].dap_an);if(++i<5)ask()}end();"
