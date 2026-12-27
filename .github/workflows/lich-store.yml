@@ -4,7 +4,7 @@
 name: Lich Store
 on:
   push:
-    branches: ["lich/store", "lich/submit", "lich/cancel"]
+    branches: ["lich/store", "lich/submit", "lich/cancel", "lich/attach"]
 jobs:
   store:
     runs-on: ubuntu-latest
@@ -15,7 +15,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUNDLE_ID: com.leduc.lichgon
-          STEP: ${{ github.ref == 'refs/heads/lich/submit' && 'submit' || (github.ref == 'refs/heads/lich/cancel' && 'cancel' || 'prep') }}
+          STEP: ${{ github.ref == 'refs/heads/lich/submit' && 'submit' || (github.ref == 'refs/heads/lich/cancel' && 'cancel' || (github.ref == 'refs/heads/lich/attach' && 'attach' || 'prep')) }}
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/asc_store.py ci/store_shots
