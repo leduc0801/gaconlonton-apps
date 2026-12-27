@@ -1,2 +1,77 @@
-[{"run": true, "bundle": "com.leduc.nhaymay", "version": "1.1", "submit": true, "waitBuildMin": 20,
-  "whatsNew": {"vi": "Thêm tiếng Anh: câu hỏi và giao diện tự đổi theo ngôn ngữ của máy.", "en-US": "Now in English: questions and menus follow your device language."}}]
+[
+ {
+  "run": true,
+  "bundle": "com.leduc.birdup",
+  "version": "1.2",
+  "submit": true,
+  "waitBuildMin": 5,
+  "addLocales": {
+   "en-US": {
+    "name": "Bird Up: Cactus Desert",
+    "subtitle": "Flap through the cactus desert",
+    "description": "Bird Up is a simple yet addictive flapping game: tap the screen to lift your little bird, slip through rows of cacti in the desert and collect coins along the way.\n\n• One tap to play: easy to learn, hard to master\n• The farther you fly, the faster it gets and the narrower the gaps\n• Grab coins, break your record and reach the Top 5 board\n• See your stats: games played, total score, total coins and wing flaps\n• Bright artwork, cheerful sounds and a mute button\n• Plays offline, no ads, no account, no data collected\n\nHow far can you fly?\n\n\nMade by gaconlonton.",
+    "keywords": "bird,flap,arcade,tap game,offline,cactus,desert,casual,coins,high score,one tap,endless,fly",
+    "promotionalText": "Tap to fly, slip between the cacti, grab coins and beat your best. Plays offline, no ads. By gaconlonton."
+   }
+  },
+  "whatsNew": {
+   "vi": "Thêm tiếng Anh: giao diện tự đổi theo ngôn ngữ của máy.",
+   "en-US": "Now in English: the game follows your device language."
+  },
+  "shots": {
+   "en-US": {
+    "APP_IPHONE_67": {
+     "dir": "shots/birdup/en-US",
+     "files": [
+      "iphone69_01_home.png",
+      "iphone69_02_play.png",
+      "iphone69_03_over.png",
+      "iphone69_04_top.png",
+      "iphone69_05_stats.png"
+     ]
+    },
+    "APP_IPAD_PRO_3GEN_129": {
+     "dir": "shots/birdup/en-US",
+     "files": [
+      "ipad13_01_home.png",
+      "ipad13_02_play.png",
+      "ipad13_03_over.png",
+      "ipad13_04_top.png",
+      "ipad13_05_stats.png"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "run": true,
+  "bundle": "com.leduc.bevuihoctoan",
+  "version": "1.1",
+  "submit": true,
+  "waitBuildMin": 5,
+  "whatsNew": {
+   "vi": "Thêm tiếng Anh: câu hỏi, giao diện và giọng đọc đề tự đổi theo ngôn ngữ của máy.",
+   "en-US": "Now in English: questions, menus and read-aloud follow your device language."
+  }
+ },
+ {
+  "run": true,
+  "bundle": "com.leduc.sovasao",
+  "version": "1.0.3",
+  "submit": true,
+  "waitBuildMin": 5,
+  "addLocales": {
+   "en-US": {
+    "name": "Đố Sao",
+    "subtitle": "Five quick science questions",
+    "keywords": "quiz,trivia,space,science,moon,planets,calendar,numbers,geography,daily,brain,facts",
+    "promotionalText": "Five questions a day, one Moon to fill. By gaconlonton.",
+    "description": "Đố Sao is a daily quiz about space, science, numbers, geography and the calendar.\n\n• Five questions a day: the more you get right, the fuller your Moon\n• A short explanation after every answer, so you learn something each time\n• Learn: bite-sized lessons on the Sun, the Moon, black holes, probability and more, each ending with a quick quiz\n• Tonight's Moon: see the lunar day and how much of the Moon is lit\n• A fun fact every day\n• League (optional): make a group with friends and climb the weekly table\n\nPlay without an account. Your progress stays on your phone. No ads.\n\nMade by gaconlonton."
+   }
+  },
+  "whatsNew": {
+   "vi": "Thêm tiếng Anh cho câu đố, bài Tìm hiểu và giao diện khi máy đặt tiếng Anh.",
+   "en-US": "Now in English: questions, lessons and menus follow your device language."
+  }
+ }
+]
