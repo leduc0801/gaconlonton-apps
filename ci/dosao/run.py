@@ -11,7 +11,7 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 STEP, VERSION, BUILD_NO = os.environ["STEP"], os.environ.get("VERSION", ""), os.environ.get("BUILD_NO", "")
 NAME = "Đố Sao"
-NAME_FALLBACK = ["Đố Sao: Đố vui mỗi ngày", "Đố Sao - Câu đố vũ trụ"]
+NAME_FALLBACK = ["Đố Sao: Đố vui kiến thức", "Đố Sao: Đố vui mỗi ngày"]
 EDIT = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 def now(): return time.strftime("%H:%M:%S UTC", time.gmtime())
 def tok():
@@ -116,7 +116,8 @@ if STEP == "prep":
     WHATS = "Đổi tên app thành Đố Sao. Vẫn 5 câu đố vũ trụ mỗi ngày, bài đọc Tìm hiểu, nhóm và bảng hạng như cũ."
     for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")[1]["data"]:
         a = loc["attributes"]; d = (a.get("description") or "")
-        d = d.replace("Số & Sao: Đố vui là app", "Đố Sao (tên cũ Số & Sao: Đố vui) là app").replace("Số & Sao: Đố vui", "Đố Sao")
+        for old in ("Số & Sao: Đố vui kiến thức là app", "Số & Sao: Đố vui là app"): d = d.replace(old, "Đố Sao (tên cũ Số & Sao) là app")
+        d = d.replace("Số & Sao: Đố vui kiến thức", "Đố Sao").replace("Số & Sao: Đố vui", "Đố Sao")
         attrs = {"description": d}
         if VERSION != "1.0" : attrs["whatsNew"] = WHATS
         need(*call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", res("appStoreVersionLocalizations", loc["id"], attrs)), "mô tả + có gì mới " + a["locale"])
