@@ -191,7 +191,7 @@ function end() {
   $(".link").onclick = home;
   $(".cta").onclick = () => chiaSe(ketQuaChu());
 }
-const ketQuaChu = () => `Số & Sao đố vui ${day.split("-").reverse().join("/")}: mình đúng ${right()}/${N} ${res.map(x => x ? "🟩" : "🟥").join("")}. Bạn thử không?${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`;
+const ketQuaChu = () => `Đố Sao ${day.split("-").reverse().join("/")}: mình đúng ${right()}/${N} ${res.map(x => x ? "🟩" : "🟥").join("")}. Bạn thử không?${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`;
 async function chiaSe(t) {
   if (native("share")) return native("share").postMessage(t);
   try { await navigator.clipboard.writeText(t); $("#msg").textContent = "Đã chép, dán vào tin nhắn để gửi bạn."; } catch (e) { $("#msg").textContent = t; }

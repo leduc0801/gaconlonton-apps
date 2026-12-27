@@ -11,7 +11,7 @@ function face(mood) {
   return `<g class="face">${eyes}${mouth}<g fill="#ff8f6b" opacity=".85"><ellipse cx="-55" cy="19" rx="11" ry="7"/><ellipse cx="55" cy="19" rx="11" ry="7"/></g></g>`;
 }
 // Kính phi công trên trán, cùng bộ với icon app
-const GOGGLES = `<g class="kinh"><path d="M-86-50Q0-66 86-50" fill="none" stroke="#3a254f" stroke-width="17"/><path d="M-86-50Q0-66 86-50" fill="none" stroke="#8b5a33" stroke-width="10"/>${[-27, 27].map(x => `<circle cx="${x}" cy="-54" r="23" fill="#ffc233" stroke="#3a254f" stroke-width="5"/><circle cx="${x}" cy="-54" r="16" fill="#93dbff" stroke="#3a254f" stroke-width="3"/><circle cx="${x - 6}" cy="-61" r="4.5" fill="#fff"/>`).join("")}</g>`;
+const GOGGLES = `<g class="kinh"><path d="M-86-50Q0-66 86-50" fill="none" stroke="#3a254f" stroke-width="17"/><path d="M-86-50Q0-66 86-50" fill="none" stroke="#484068" stroke-width="10"/>${[-27, 27].map(x => `<circle cx="${x}" cy="-54" r="23" fill="#ffc233" stroke="#3a254f" stroke-width="5"/><circle cx="${x}" cy="-54" r="16" fill="#93dbff" stroke="#3a254f" stroke-width="3"/><circle cx="${x - 6}" cy="-61" r="4.5" fill="#fff"/>`).join("")}</g>`;
 // f = phần sáng từ 0 tới 1; west = sáng bên trái (trăng cuối tháng)
 function moon(f, cls = "", size = 0, mood = "", west = false, label = "") {
   const rx = Math.abs(1 - 2 * f) * 100, id = "k" + Math.random().toString(36).slice(2, 7);
