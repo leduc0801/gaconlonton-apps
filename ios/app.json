@@ -2,7 +2,7 @@
   "expo": {
     "name": "Little Pilot Math",
     "slug": "little-pilot-math",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

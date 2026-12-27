@@ -6,7 +6,7 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
 const IS_APP=!!(window.ReactNativeWebView||(window.Capacitor&&(window.Capacitor.isNativePlatform?window.Capacitor.isNativePlatform():true)));
 const KEY='phicong_toanhoc_v1';
 const APP_VERSION='1.0.2';
-function def(){return{v:1,name:'Phi công nhí',grade:4,plane:'airliner',diff:'vua',chosen:false,lang:'vi',stars:500,fuel:0,level:1,cp:0,got:[],
+function def(){return{v:1,name:'Phi công nhí',grade:4,plane:'airliner',diff:'vua',chosen:false,lang:((navigator.languages&&navigator.languages[0])||navigator.language||'vi').toLowerCase().indexOf('vi')===0?'vi':'en',stars:500,fuel:0,level:1,cp:0,got:[],
  tp:{},st:{},correct:0,wrong:0,streak:0,best:0,trophies:[],visited:[],sound:true,wrongLog:[],pendingQ:null,hits:0,skins:['classic'],skin:'classic',badges:[],mission:null,flightHits:0}}
 let STORE_OK=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){STORE_OK=false}
 /* Xin trình duyệt giữ dữ liệu lâu dài (không tự xóa khi máy thiếu dung lượng) */
