@@ -1,0 +1,42 @@
+name: VuTru
+options:
+  bundleIdPrefix: com.leduc
+  developmentLanguage: vi
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  VuTru:
+    type: application
+    platform: iOS
+    sources:
+      - path: VuTru
+        excludes: ["Info.plist", "www", "www/**"]
+      - path: VuTru/www
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leduc.vutru
+        PRODUCT_NAME: VuTru
+        INFOPLIST_FILE: VuTru/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-B AppIcon-C"
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  VuTru:
+    build:
+      targets:
+        VuTru: all
+    archive:
+      config: Release
