@@ -98,6 +98,15 @@ if STEP == "submit":
     time.sleep(10)
     print(f"[{now()}] 1.0.3 trạng thái: {target()['attributes']['appStoreState']}")
 
+if STEP == "readver":
+    RV = os.environ.get("READ_VER", "1.0.4")
+    for i in range(30):
+        d = call("GET", f"/v1/builds?filter[app]={AID}&filter[preReleaseVersion.version]={RV}&sort=-uploadedDate&limit=5")[1].get("data", [])
+        print(f"[{now()}] build {RV}:", [(b["attributes"]["version"], b["attributes"]["processingState"]) for b in d]); sys.stdout.flush()
+        if d and d[0]["attributes"]["processingState"] != "PROCESSING": break
+        time.sleep(30)
+    sys.exit(0)
+
 if STEP == "read":
     for i in range(30):
         d = call("GET", f"/v1/builds?filter[app]={AID}&filter[preReleaseVersion.version]=1.0.3&sort=-uploadedDate&limit=5")[1].get("data", [])
