@@ -1,0 +1,33 @@
+{
+ "copyright": "2026 gaconlonton",
+ "supportUrl": "https://docs.google.com/document/d/1rURc_XPtRyq8wiP3q4S6XU9Qszy1Dwq7eB6Vf-62uh0/view",
+ "privacyPolicyUrl": "https://docs.google.com/document/d/1rURc_XPtRyq8wiP3q4S6XU9Qszy1Dwq7eB6Vf-62uh0/view",
+ "primaryCategory": "FINANCE",
+ "screenshots": [
+  "1_ghi_nhanh.png",
+  "2_so.png",
+  "3_bao_cao_thang.png",
+  "6_tai_san.png",
+  "4_bao_cao_nam.png",
+  "5_bao_cao_danh_muc.png",
+  "8_chuyen_tien.png",
+  "0_man_chao.png"
+ ],
+ "reviewNotes": "No account or sign-in is needed and the app works fully offline; all data is stored only on the device (no server, no analytics, no ads, no in-app purchases). The app's text is in Vietnamese. How to test: on the Ghi (Record) tab enter an amount with the keypad, pick a category and tap Lưu (Save). Sổ (Ledger) lists entries by day. Báo cáo (Reports) shows month, year and category reports, split into recurring (Định kỳ) and one-off (Đột xuất). Tài sản (Assets) shows net worth: cash, savings, investments, property and vehicles, minus loans; tap the Thêm (Add) row to add one. Cài đặt (Settings) has import from an Excel/CSV file, export to Excel, budget, daily reminder (local notification) and optional Face ID lock. The app does not give financial advice and does not connect to any bank.",
+ "locales": {
+  "vi": {
+   "name": "Tài Chính Gọn",
+   "subtitle": "Thu chi, tài sản, riêng tư",
+   "promotionalText": "Ghi thu chi trong vài giây, xem tài sản ròng gồm tiền gửi, đầu tư, nhà đất, xe cộ và khoản vay. Dữ liệu chỉ nằm trên iPhone của bạn. Không quảng cáo. By gaconlonton.",
+   "keywords": "thu chi,chi tiêu,sổ thu chi,quản lý tiền,tài chính cá nhân,ngân sách,tài sản,tiết kiệm,khoản vay",
+   "description": "Tài Chính Gọn là ứng dụng quản lý tài chính cá nhân đơn giản: ghi thu chi nhanh và theo dõi tổng tài sản, khoản vay của bạn.\n\n• Ghi nhanh: bàn phím số lớn, chọn danh mục một chạm, có gợi ý các khoản hay ghi.\n• Danh mục gọn: 8 mục chi và 4 mục thu quen thuộc, có mục con, sửa thêm tuỳ ý.\n• Định kỳ và đột xuất: tách riêng tiền nhà, học phí, lương với các khoản phát sinh, cả khi ghi lẫn trong báo cáo.\n• Tài sản: tiền mặt, tài khoản, tiền gửi tiết kiệm, đầu tư, vàng, ngoại tệ, nhà đất, ô tô, xe máy, cho vay, khoản vay và thẻ tín dụng. Xem tài sản ròng và biến động 12 tháng.\n• Chuyển tiền giữa các ví, gửi tiết kiệm, trả nợ mà không bị tính vào thu chi.\n• Báo cáo tháng, năm và theo danh mục, tỷ lệ để dành, so với tháng trước.\n• Ngân sách tháng, khoản định kỳ tự ghi, lời nhắc ghi chép mỗi ngày.\n• Nạp dữ liệu từ file Excel hoặc CSV của ứng dụng sổ thu chi khác. Xuất toàn bộ ra Excel để lưu trữ hoặc chuyển máy.\n• Khoá bằng Face ID.\n\nDữ liệu của bạn chỉ nằm trên iPhone của bạn: không tài khoản, không đăng nhập, không gửi lên máy chủ, không quảng cáo, không theo dõi.\n\nỨng dụng dùng để ghi chép, không phải tư vấn tài chính và không kết nối với ngân hàng.\n\nPhát triển bởi gaconlonton."
+  },
+  "en-US": {
+   "name": "Tài Chính Gọn",
+   "subtitle": "Simple money and net worth",
+   "promotionalText": "Record income and spending in seconds and see your net worth: savings, investments, property, vehicles and loans. Your data stays on your iPhone. No ads. By gaconlonton.",
+   "keywords": "money,expense,budget,income,spending,personal finance,net worth,savings,loan,excel",
+   "description": "Tài Chính Gọn is a simple personal finance app: quickly record income and expenses and keep track of your assets and loans. The app's menus are in Vietnamese.\n\n• Fast entry: large keypad, one-tap categories and suggestions for frequent items.\n• A short category list: 8 expense and 4 income categories with subcategories, all editable.\n• Recurring vs one-off: separate rent, school fees and salary from unexpected items, both when recording and in reports.\n• Assets: cash, bank accounts, savings deposits, investments, gold, foreign currency, property, cars, motorbikes, money lent, loans and credit cards. See your net worth and its 12-month trend.\n• Transfers between wallets, savings deposits and loan repayments are not counted as income or spending.\n• Monthly, yearly and category reports, savings rate and month-over-month change.\n• Monthly budget, automatic recurring entries and a daily reminder.\n• Import from an Excel or CSV file exported by another money app. Export everything to Excel to keep a backup or move to a new phone.\n• Optional Face ID lock.\n\nYour data stays only on your iPhone: no account, no sign-in, no server, no ads, no tracking.\n\nThe app is for record keeping, not financial advice, and does not connect to any bank.\n\nMade by gaconlonton."
+  }
+ }
+}

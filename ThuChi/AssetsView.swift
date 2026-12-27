@@ -57,7 +57,7 @@ struct AssetsView: View {
                     }
                 }
                 Section {
-                    Button { adding = true } label: { Label("Thêm ví, sổ tiết kiệm, khoản đầu tư hoặc khoản vay", systemImage: "plus.circle") }
+                    Button { adding = true } label: { Label("Thêm ví, tiết kiệm, đầu tư, nhà đất, xe hoặc khoản vay", systemImage: "plus.circle") }
                 } footer: {
                     Text("Gửi tiết kiệm, trả nợ, cho vay: dùng \"Chuyển tiền\" ở tab Ghi. Giá trị đầu tư thay đổi: mở khoản đó và bấm Cập nhật số dư.")
                 }
