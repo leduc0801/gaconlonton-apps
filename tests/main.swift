@@ -45,6 +45,7 @@ do {
         [.text("Sổ tiết kiệm"), .text("Tiền gửi tiết kiệm"), .number(100000000), .number(100000000)],
         [.text("Vay mua nhà"), .text("Khoản vay, thẻ tín dụng"), .number(-50000000), .number(-50000000)],
         [.text("Vàng"), .text("Đầu tư, vàng, ngoại tệ"), .number(20000000), .number(20000000)],
+        [.text("Ô tô"), .text("Nhà đất, xe cộ"), .number(600000000), .number(600000000)],
         [.text("Tổng tài sản"), .text(""), .text(""), .number(0)],
         [.text("Tài sản ròng"), .text(""), .text(""), .number(0)],
     ])
@@ -56,7 +57,7 @@ do {
     if r.rows.count != 4 || r.transfers != 2 || r.rows.first(where: { $0.amount == 50000 })?.note != "A & B <x>" { print("   SAI xuất/nạp"); failed = true }
     if r.rows.first(where: { $0.amount == 2000000 && $0.wallet == "Tiền mặt" })?.kind != .thu { print("   SAI chiều chuyển"); failed = true }
     print("   loại ví: \(r.walletTypes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.rawValue)" }) số dư đầu: \(r.openings.sorted { $0.key < $1.key })")
-    if r.walletTypes.count != 4 || r.walletTypes["Vay mua nhà"] != .debt || r.walletTypes["Vàng"] != .invest || r.walletTypes["Sổ tiết kiệm"] != .saving
+    if r.walletTypes.count != 5 || r.walletTypes["Ô tô"] != .property || r.walletTypes["Vay mua nhà"] != .debt || r.walletTypes["Vàng"] != .invest || r.walletTypes["Sổ tiết kiệm"] != .saving
         || r.openings["Vay mua nhà"] != -50000000 || r.openings["Tiền mặt"] != 300000 { print("   SAI sheet Tài sản"); failed = true }
 } catch { print("LỖI xuất/nạp \(error)"); failed = true }
 exit(failed ? 1 : 0)

@@ -225,6 +225,8 @@ final class Store: ObservableObject {
         if s.contains("chung khoan") || s.contains("dau tu") || s.contains("vang") || s.contains("co phieu") { return .invest }
         if s.contains("cho vay") { return .lent }
         if s.contains("vay") || s.contains("tin dung") || s.contains("no ") || s.hasPrefix("no") || s.contains("tra gop") { return .debt }
+        let w = Set(s.split(separator: " ").map(String.init))
+        if !w.isDisjoint(with: ["nha", "dat", "xe", "oto"]) || s.contains("o to") || s.contains("can ho") || s.contains("chung cu") || s.contains("bat dong san") { return .property }
         return .spend
     }
     func walletName(_ id: UUID?) -> String { id.flatMap { wallet($0)?.name } ?? "Chọn ví" }
@@ -335,6 +337,8 @@ enum Demo {
         base[0].opening = 30_000_000; base[1].opening = 20_000_000
         let wallets = base + [Wallet(name: "Sổ tiết kiệm", opening: 200_000_000, type: .saving),
                                           Wallet(name: "Chứng khoán", opening: 45_000_000, type: .invest),
+                                          Wallet(name: "Căn hộ", opening: 2_400_000_000, type: .property),
+                                          Wallet(name: "Xe máy", opening: 35_000_000, type: .property),
                                           Wallet(name: "Vay mua nhà", opening: -180_000_000, type: .debt),
                                           Wallet(name: "Thẻ tín dụng", opening: 0, type: .debt)]
         func cid(_ n: String) -> UUID { cats.first { $0.name == n }!.id }

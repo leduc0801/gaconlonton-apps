@@ -105,17 +105,18 @@ struct AddWalletView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Tên (ví dụ Ví MoMo, Sổ tiết kiệm, Vay mua nhà)", text: $name)
+                TextField("Tên (ví dụ Ví MoMo, Sổ tiết kiệm, Căn hộ, Ô tô, Vay mua nhà)", text: $name)
                 Picker("Loại", selection: $type) { ForEach(WalletType.allCases) { Text($0.title).tag($0) } }
                 HStack {
-                    Text(type.isLiability ? "Số tiền đang nợ" : "Số dư hiện có")
+                    Text(type.isLiability ? "Số tiền đang nợ" : (type == .property ? "Giá trị ước tính" : "Số dư hiện có"))
                     Spacer()
                     TextField("0", value: $amount, format: .number.locale(Fmt.vi))
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 }
             } footer: {
                 Text(type.isLiability ? "Khoản nợ được trừ vào tài sản ròng. Mỗi lần trả nợ, dùng Chuyển tiền từ tài khoản sang khoản vay này."
-                                      : "Số dư hiện có là số tiền đang có, dùng làm số dư đầu.")
+                                      : (type == .property ? "Nhà đất, ô tô, xe máy... ghi theo giá trị ước tính, được cộng vào tài sản ròng. Khi giá thay đổi, mở tài sản này và bấm Cập nhật giá trị. Không tính vào thu chi."
+                                                           : "Số dư hiện có là số tiền đang có, dùng làm số dư đầu."))
             }
         }
         .hScreen()
@@ -149,7 +150,7 @@ struct WalletDetail: View {
         if let w = store.wallet(walletID) {
             List {
                 Section {
-                    HStack { Text("Số dư hiện tại"); Spacer(); Text(Fmt.money(store.balance(w))).bold() }
+                    HStack { Text(w.kindOf == .property ? "Giá trị hiện tại" : "Số dư hiện tại"); Spacer(); Text(Fmt.money(store.balance(w))).bold() }
                     TextField("Tên", text: nameBinding)
                     Picker("Loại", selection: typeBinding) { ForEach(WalletType.allCases) { Text($0.title).tag($0) } }
                     HStack {
@@ -158,7 +159,7 @@ struct WalletDetail: View {
                         TextField("0", value: openingBinding, format: .number.locale(Fmt.vi))
                             .keyboardType(.numbersAndPunctuation).multilineTextAlignment(.trailing)
                     }
-                    Button("Cập nhật số dư thực tế") { newBalance = store.balance(w); showAdjust = true }
+                    Button(w.kindOf == .property ? "Cập nhật giá trị" : "Cập nhật số dư thực tế") { newBalance = store.balance(w); showAdjust = true }
                 }
                 Section("Gần đây") {
                     let recent = store.data.txns.filter { $0.walletID == walletID }.sorted { $0.date > $1.date }.prefix(30)

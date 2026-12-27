@@ -18,13 +18,14 @@ struct Category: Codable, Identifiable, Hashable {
 }
 
 enum WalletType: String, Codable, CaseIterable, Identifiable {
-    case spend, saving, invest, lent, debt
+    case spend, saving, invest, property, lent, debt
     var id: String { rawValue }
     /// Đọc lại loại ví từ cột "Loại" của sheet Tài sản (file app tự xuất).
     static func from(title raw: String) -> WalletType? {
         let s = raw.lowercased()
         if s.contains("vay") && !s.contains("cho vay") || s.contains("thẻ") || s.contains("nợ") { return .debt }
         if s.contains("cho vay") { return .lent }
+        if s.contains("nhà đất") || s.contains("xe cộ") { return .property }
         if s.contains("tiết kiệm") || s.contains("tiền gửi") { return .saving }
         if s.contains("đầu tư") || s.contains("vàng") { return .invest }
         if s.contains("hằng ngày") { return .spend }
@@ -35,6 +36,7 @@ enum WalletType: String, Codable, CaseIterable, Identifiable {
         case .spend: return "Tiền dùng hằng ngày"
         case .saving: return "Tiền gửi tiết kiệm"
         case .invest: return "Đầu tư, vàng, ngoại tệ"
+        case .property: return "Nhà đất, xe cộ"
         case .lent: return "Cho vay"
         case .debt: return "Khoản vay, thẻ tín dụng"
         }
@@ -44,6 +46,7 @@ enum WalletType: String, Codable, CaseIterable, Identifiable {
         case .spend: return "wallet.pass.fill"
         case .saving: return "building.columns.fill"
         case .invest: return "chart.line.uptrend.xyaxis"
+        case .property: return "house.fill"
         case .lent: return "person.2.fill"
         case .debt: return "creditcard.fill"
         }
