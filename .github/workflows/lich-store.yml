@@ -1,0 +1,21 @@
+# Lịch Gọn → hồ sơ App Store.
+#  • push nhánh lich/store  : điền hồ sơ (mô tả, ảnh, độ tuổi, giá miễn phí, quốc gia, liên hệ duyệt). Không gửi.
+#  • push nhánh lich/submit : gửi Apple duyệt (chỉ khi anh Đức đồng ý).
+name: Lich Store
+on:
+  push:
+    branches: ["lich/store", "lich/submit", "lich/cancel"]
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.leduc.lichgon
+          STEP: ${{ github.ref == 'refs/heads/lich/submit' && 'submit' || (github.ref == 'refs/heads/lich/cancel' && 'cancel' || 'prep') }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_store.py ci/store_shots

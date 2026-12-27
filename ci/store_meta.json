@@ -1,0 +1,26 @@
+{
+ "copyright": "2026 gaconlonton",
+ "supportUrl": "https://docs.google.com/document/d/1P0Ul3XlP7TOqEqfQCJF9f0pHqJXUxMBe9gNeYpbKTek/view",
+ "privacyPolicyUrl": "https://docs.google.com/document/d/1P0Ul3XlP7TOqEqfQCJF9f0pHqJXUxMBe9gNeYpbKTek/view",
+ "primaryCategory": "PRODUCTIVITY",
+ "screenshots": [
+  "1_hom_nay.png",
+  "2_lich_thang.png",
+  "6_ngay_nho.png",
+  "6b_le_tet.png",
+  "3_luu_y_ngay.png",
+  "w1_tay_ngay.png",
+  "w5_than_so.png",
+  "0_chao.png"
+ ],
+ "reviewNotes": "Thank you for reviewing Lịch Gọn (a Vietnamese lunar calendar; the app's text is in Vietnamese).\n\n1. Purpose: a lunar/solar calendar for Vietnamese users. It shows the calendars already on the iPhone (work and personal) with the lunar date, reminds users of death anniversaries, family ceremonies, monthly full-moon/new-moon days and traditional lunar holidays, and shows day/month/year notes (Vietnamese astrology, Western zodiac, numerology) for reference and entertainment only.\n2. Access: no account, no sign-in, no demo account needed. The app works fully offline.\n3. Main features: Hôm nay (Today) shows the lunar date, good hours and today's events; Lịch (Calendar) is the month grid with a date converter and good-day finder; Lưu ý (Notes) shows Eastern and Western notes after entering a birth date in the welcome screen or in Cài đặt (Settings) > Hồ sơ; Ngày nhớ (Remembered days) lets you add anniversaries and turn lunar holiday reminders on or off; Cài đặt (Settings) has calendar groups, work hours and reminders.\n4. Permissions: Calendar access (optional) is used only on the device to show and add events. Notifications are local reminders. If calendar access is declined the app still works.\n5. External services: none. No server, no network calls, no third-party SDKs, analytics, ads or in-app purchases. Data never leaves the device (Data Not Collected).\n6. Regional differences: none; the content is aimed at Vietnamese users worldwide.\n7. Regulated or sensitive content: none. The app is free.",
+ "locales": {
+  "vi": {
+   "name": "Lịch Gọn",
+   "subtitle": "Lịch âm, ngày giỗ và tử vi",
+   "promotionalText": "Lịch âm gọn gàng: gom lịch làm việc và cá nhân, nhắc ngày giỗ, rằm, mùng 1 và lễ Tết. Dữ liệu chỉ trên iPhone của bạn, không quảng cáo. By gaconlonton.",
+   "keywords": "lịch âm,lịch vạn niên,âm lịch,ngày giỗ,tử vi,bát tự,hoàng đạo,thần số học,ngày tốt,tiết khí,widget",
+   "description": "Lịch Gọn là lịch âm dương gọn gàng cho người Việt: gom lịch làm việc và lịch cá nhân trên iPhone vào một chỗ, nhắc ngày giỗ, ngày rằm, mùng 1 và lễ Tết âm lịch, kèm lưu ý theo ngày, tháng, năm.\n\nDỮ LIỆU CHỈ NẰM TRÊN IPHONE CỦA BẠN\nLịch Gọn không có máy chủ, không có tài khoản, không kết nối Internet, không quảng cáo và không thu thập dữ liệu. Ngày sinh, ngày giỗ và cài đặt chỉ lưu trong ứng dụng trên máy.\n\nLỊCH LÀM VIỆC VÀ CÁ NHÂN\n• Hiện các lịch đã có trên iPhone (Outlook cơ quan, Google, iCloud) cùng ngày âm lịch.\n• Đánh dấu từng lịch là Công việc hoặc Cá nhân, lọc nhanh trong ngày.\n• Tính giờ bận, giờ trống trong giờ làm, báo cuộc họp tiếp theo.\n• Tuỳ chọn tóm tắt lịch mỗi sáng.\n\nÂM LỊCH VÀ NGÀY TỐT\n• Ngày âm, can chi, ngày hoàng đạo hay hắc đạo, trực, tiết khí, giờ hoàng đạo.\n• Lịch tháng có ngày âm dưới từng ngày, đổi ngày âm dương, chọn ngày tốt trong hai tháng tới.\n\nNGÀY NHỚ VÀ LỄ TẾT\n• Thêm ngày giỗ, lễ cúng riêng của gia đình, sinh nhật, kỷ niệm, theo âm hoặc dương lịch. Tự tính lần giỗ thứ mấy, tròn bao nhiêu tuổi.\n• Nhắc trước 7 ngày, 1 ngày và đúng ngày. Ghi 5 năm tới vào lịch iPhone nếu muốn.\n• Nhắc mùng 1, ngày rằm và 34 ngày lễ âm lịch: Tết, vía Thần Tài, Rằm tháng Giêng, Hàn thực, Giỗ Tổ, Phật đản, Đoan ngọ, Vu lan, Trung thu, Trùng cửu, ông Công ông Táo và nhiều ngày khác. Bật tắt từng ngày, cùng các tiết khí như Thanh minh, Đông chí.\n\nLƯU Ý THEO NGÀY, THÁNG, NĂM\n• Á Đông: tử vi, bát tự, ngày hoàng đạo, sao chiếu mệnh theo tuổi của bạn.\n• Phương Tây: cung hoàng đạo theo ngày, tháng, năm (tình cảm, công việc, tài chính, sức khoẻ), hợp cung, thần số học đầy đủ.\n\nWIDGET\n• Widget màn hình chính và màn hình khoá: ngày âm, ngày lễ, ngày hoàng đạo.\n\nPhần lưu ý tử vi, chiêm tinh, thần số học chỉ mang tính tham khảo và giải trí.\n\nPhát triển bởi gaconlonton."
+  }
+ }
+}
