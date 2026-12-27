@@ -1,4 +1,4 @@
-# Chỉ đọc: soát ngôn ngữ en/vi trên App Store Connect của mọi app (kết quả mã hoá trong log).
+# Soát ngôn ngữ en/vi (ci/l10n/MODE=read, kết quả mã hoá) hoặc ghi bản cập nhật theo ci/l10n/jobs.json (MODE=update).
 name: L10n read
 on:
   push:
@@ -14,4 +14,4 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           pip install --quiet pyjwt cryptography
-          python3 ci/l10n/asc_l10n_read.py
+          if [ -f ci/l10n/MODE ] && grep -q update ci/l10n/MODE; then python3 ci/l10n/asc_update.py; else python3 ci/l10n/asc_l10n_read.py; fi
