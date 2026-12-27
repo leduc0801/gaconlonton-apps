@@ -1,0 +1,50 @@
+# Gắn video quay iPhone vào App Review mà không để lộ video: job tạo cặp khoá RSA chỉ nằm trong job,
+# đẩy khoá công khai lên nhánh thuchi/videokey; video được mã hoá bằng khoá đó rồi đẩy lên thuchi/videoblob;
+# job giải mã trong bộ nhớ, rút bản khỏi hàng chờ, gắn video, gửi lại, rồi xoá 2 nhánh.
+name: ThuChi Review Video
+on:
+  push:
+    branches: ["thuchi/video"]
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Khoá tạm
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/k" && cd "$RUNNER_TEMP/k"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out priv.pem 2>/dev/null
+          openssl pkey -in priv.pem -pubout -out pub.pem
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan tmpkey && git rm -rfq . && cp "$RUNNER_TEMP/k/pub.pem" pub.pem && git add pub.pem && git commit -qm key
+          git push -f origin tmpkey:thuchi/videokey
+          git checkout -q thuchi/video
+      - name: Chờ video mã hoá
+        run: |
+          for i in $(seq 1 100); do
+            if git fetch -q origin thuchi/videoblob 2>/dev/null; then echo found; break; fi
+            sleep 15
+          done
+          mkdir -p "$RUNNER_TEMP/v" && cd "$RUNNER_TEMP/v"
+          git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:key.enc > key.enc
+          git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:video.enc > video.enc
+          openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/k/priv.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in key.enc -out aes.key
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass file:aes.key -in video.enc -out video.mp4
+          ls -la video.mp4 && sha256sum video.mp4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.leduc.thuchigon
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_video.py "$RUNNER_TEMP/v/video.mp4"
+      - if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/k" "$RUNNER_TEMP/v"
+          git push origin --delete thuchi/videoblob thuchi/videokey || true
