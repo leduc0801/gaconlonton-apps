@@ -3,6 +3,7 @@ name: L10n read
 on:
   push:
     branches: ["claude/project-thread-d7jak6"]
+    paths: ["ci/l10n/**"]
 jobs:
   read:
     runs-on: ubuntu-latest
