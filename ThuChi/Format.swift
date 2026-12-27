@@ -16,19 +16,21 @@ enum Fmt {
     /// 14,3 tr · 850 k
     static func short(_ v: Int64) -> String {
         let a = Double(abs(v)); let sign = v < 0 ? "-" : ""
-        if a >= 1_000_000_000 { return sign + String(format: "%.1f tỷ", a / 1_000_000_000).replacingOccurrences(of: ".", with: ",") }
-        if a >= 1_000_000 { return sign + String(format: "%.1f tr", a / 1_000_000).replacingOccurrences(of: ".", with: ",") }
+        if a >= 1_000_000_000 { return sign + String(format: Lang.vi ? "%.1f tỷ" : "%.1f B", a / 1_000_000_000).replacingOccurrences(of: ".", with: ",") }
+        if a >= 1_000_000 { return sign + String(format: Lang.vi ? "%.1f tr" : "%.1f M", a / 1_000_000).replacingOccurrences(of: ".", with: ",") }
         if a >= 1_000 { return sign + String(format: "%.0f k", a / 1_000) }
         return sign + String(format: "%.0f", a)
     }
     static let vi = Locale(identifier: "vi_VN")
-    static let day: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "EEEE, dd/MM"; return f }()
-    static let time: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "HH:mm"; return f }()
-    static let date: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "dd/MM/yyyy"; return f }()
-    static let monthShort: DateFormatter = { let f = DateFormatter(); f.locale = vi; f.dateFormat = "M/yy"; return f }()
+    /// Ngôn ngữ ngày tháng: theo ngôn ngữ giao diện.
+    static let dl = Locale(identifier: Lang.vi ? "vi_VN" : "en_US")
+    static let day: DateFormatter = { let f = DateFormatter(); f.locale = dl; f.dateFormat = "EEEE, dd/MM"; return f }()
+    static let time: DateFormatter = { let f = DateFormatter(); f.locale = dl; f.dateFormat = "HH:mm"; return f }()
+    static let date: DateFormatter = { let f = DateFormatter(); f.locale = dl; f.dateFormat = "dd/MM/yyyy"; return f }()
+    static let monthShort: DateFormatter = { let f = DateFormatter(); f.locale = dl; f.dateFormat = "M/yy"; return f }()
     static func monthTitle(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.month, .year], from: d)
-        return "Tháng \(c.month ?? 1)/\(c.year ?? 2000)"
+        return L("Tháng \(c.month ?? 1)/\(c.year ?? 2000)", "\(c.month ?? 1)/\(c.year ?? 2000)")
     }
     static func pct(_ a: Int64, _ b: Int64) -> String {
         guard b != 0 else { return "0%" }

@@ -25,7 +25,7 @@ struct TxnForm: View {
     private var kind: Kind { pane == .thu ? .thu : .chi }
     private var amount: Int64 { Int64(digits) ?? 0 }
     private var cats: [Category] { store.gridCategories(kind) }
-    /// Lưới chỉ hiện 7 danh mục hay dùng + ô "Tất cả"; danh mục đang chọn luôn có mặt.
+    /// Lưới chỉ hiện 7 danh mục hay dùng + ô L("Tất cả", "All"); danh mục đang chọn luôn có mặt.
     private var gridCats: [Category] {
         if cats.count <= 8 { return cats }
         var list = Array(cats.prefix(7))
@@ -52,10 +52,10 @@ struct TxnForm: View {
                 if !isEdit { quickPicks }
 
                 if !isTransferEdit {
-                    Picker("Loại", selection: $pane) {
-                        Text("Chi").tag(Pane.chi)
-                        Text("Thu").tag(Pane.thu)
-                        if !isEdit && store.data.wallets.count > 1 { Text("Chuyển tiền").tag(Pane.chuyen) }
+                    Picker(L("Loại", "Type"), selection: $pane) {
+                        Text(L("Chi", "Expense")).tag(Pane.chi)
+                        Text(L("Thu", "Income")).tag(Pane.thu)
+                        if !isEdit && store.data.wallets.count > 1 { Text(L("Chuyển tiền", "Transfer")).tag(Pane.chuyen) }
                     }
                     .pickerStyle(.segmented)
                 }
@@ -67,20 +67,20 @@ struct TxnForm: View {
                     .padding(.top, 2)
 
                 HStack {
-                    DatePicker("Ngày", selection: $date, displayedComponents: .date)
+                    DatePicker(L("Ngày", "Date"), selection: $date, displayedComponents: .date)
                         .labelsHidden()
-                        .environment(\.locale, Fmt.vi)
+                        .environment(\.locale, Fmt.dl)
                     Spacer()
-                    if !isTransferEdit { walletMenu(pane == .chuyen ? "Từ ví" : nil, $walletID) }
+                    if !isTransferEdit { walletMenu(pane == .chuyen ? L("Từ ví", "From wallet") : nil, $walletID) }
                 }
 
                 if pane == .chuyen && !isTransferEdit {
                     HStack {
                         Image(systemName: "arrow.down").foregroundStyle(.secondary)
                         Spacer()
-                        walletMenu("Đến ví", $toWalletID)
+                        walletMenu(L("Đến ví", "To wallet"), $toWalletID)
                     }
-                    Text("Dùng khi rút tiền, gửi tiết kiệm, đầu tư, trả nợ, cho vay. Không tính vào thu chi, chỉ đổi số dư.")
+                    Text(L("Dùng khi rút tiền, gửi tiết kiệm, đầu tư, trả nợ, cho vay. Không tính vào thu chi, chỉ đổi số dư.", "Use it for cash withdrawals, savings, investing, paying off loans or lending. It only changes balances and is not counted as income or spending."))
                         .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 } else if !isTransferEdit {
                     categoryGrid
@@ -88,7 +88,7 @@ struct TxnForm: View {
                 }
 
                 HStack(spacing: 8) {
-                    TextField("Ghi chú", text: $note)
+                    TextField(L("Ghi chú", "Note"), text: $note)
                         .textFieldStyle(.roundedBorder)
                         .focused($noteFocus)
                         .submitLabel(.done)
@@ -99,7 +99,7 @@ struct TxnForm: View {
                 if !noteFocus { Keypad(digits: $digits) }
 
                 if isEdit {
-                    Button("Xoá khoản này", role: .destructive) { confirmDelete = true }
+                    Button(L("Xoá khoản này", "Delete this entry"), role: .destructive) { confirmDelete = true }
                         .padding(.top, 4)
                 }
             }
@@ -109,7 +109,7 @@ struct TxnForm: View {
         .hScreen()
         .safeAreaInset(edge: .bottom) {
             Button(action: save) {
-                Text(isEdit ? "Lưu thay đổi" : (pane == .chuyen ? "Chuyển" : "Lưu"))
+                Text(isEdit ? L("Lưu thay đổi", "Save changes") : (pane == .chuyen ? L("Chuyển", "Transfer") : L("Lưu", "Save")))
             }
             .buttonStyle(HButtonStyle())
             .disabled(!canSave)
@@ -118,20 +118,20 @@ struct TxnForm: View {
             .padding(.vertical, 8)
             .background(Color.hBg)
         }
-        .navigationTitle(isEdit ? "Sửa khoản" : "Ghi nhanh")
+        .navigationTitle(isEdit ? L("Sửa khoản", "Edit entry") : "Ghi nhanh")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isEdit {
-                ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Huỷ", "Cancel")) { dismiss() } }
             }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Xong") { noteFocus = false }
+                Button(L("Xong", "Done")) { noteFocus = false }
             }
         }
         .overlay(alignment: .top) {
             if flash {
-                Label("Đã lưu", systemImage: "checkmark.circle.fill")
+                Label(L("Đã lưu", "Saved"), systemImage: "checkmark.circle.fill")
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(.thinMaterial, in: Capsule())
                     .transition(.move(edge: .top).combined(with: .opacity))
@@ -145,8 +145,8 @@ struct TxnForm: View {
             categoryID = store.gridCategories(k).first?.id
             sub = ""
         }
-        .confirmationDialog(isTransferEdit ? "Xoá cả hai phía của lần chuyển ví?" : "Xoá khoản này?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Xoá", role: .destructive) {
+        .confirmationDialog(isTransferEdit ? L("Xoá cả hai phía của lần chuyển ví?", "Delete both sides of this transfer?") : L("Xoá khoản này?", "Delete this entry?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(L("Xoá", "Delete"), role: .destructive) {
                 if let t = editing { store.delete([t.id]) }
                 dismiss()
             }
@@ -191,7 +191,7 @@ struct TxnForm: View {
                             Image(systemName: "square.grid.2x2").foregroundStyle(.secondary)
                         }
                         .frame(width: 40, height: 40)
-                        Text("Tất cả").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Tất cả", "All")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -208,9 +208,9 @@ struct TxnForm: View {
                     }
                     .padding()
                 }
-                .navigationTitle(kind == .chi ? "Danh mục chi" : "Danh mục thu")
+                .navigationTitle(kind == .chi ? L("Danh mục chi", "Spending categories") : L("Danh mục thu", "Income categories"))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { showAllCats = false } } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("Đóng", "Close")) { showAllCats = false } } }
             }
             .presentationDetents([.medium, .large])
         }
@@ -259,7 +259,7 @@ struct TxnForm: View {
 
     private var fixedChip: some View {
         Button { fixedChoice = !effectiveFixed } label: {
-            Text(effectiveFixed ? "Định kỳ" : "Đột xuất")
+            Text(effectiveFixed ? L("Định kỳ", "Recurring") : L("Đột xuất", "One-off"))
                 .font(.subheadline)
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .foregroundStyle(effectiveFixed ? Color.white : Color.primary)
@@ -272,7 +272,7 @@ struct TxnForm: View {
 
     private var repeatMenu: some View {
         Menu {
-            Button("Không lặp lại") { repeatFreq = nil }
+            Button(L("Không lặp lại", "Don't repeat")) { repeatFreq = nil }
             ForEach(Freq.allCases) { f in Button(f.title) { repeatFreq = f } }
         } label: {
             Image(systemName: "repeat")
@@ -292,7 +292,7 @@ struct TxnForm: View {
             walletID = store.data.wallets.first?.id
             toWalletID = store.data.wallets.dropFirst().first?.id
             categoryID = store.gridCategories(.chi).first?.id
-            if store.demo { digits = "50000"; sub = "Cà phê" }
+            if store.demo { digits = "50000"; sub = L("Cà phê", "Coffee") }
             if store.demo, ProcessInfo.processInfo.environment["THUCHI_PANE"] == "2" { pane = .chuyen; digits = "2000000"; sub = "" }
         case .edit(let t):
             pane = t.transfer == true ? .chuyen : (t.kind == .thu ? .thu : .chi)

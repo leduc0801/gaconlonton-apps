@@ -60,8 +60,8 @@ enum ImportParser {
         var usable: Bool { date != nil && (amount != nil || income != nil || expense != nil) }
         func describe(_ h: [String]) -> [String] {
             func n(_ i: Int?, _ label: String) -> String? { i.map { "\(label): \(h[$0])" } }
-            return [n(date, "Ngày"), n(time, "Giờ"), n(amount, "Số tiền"), n(income, "Thu"), n(expense, "Chi"), n(type, "Loại"),
-                    n(parentCat, "Nhóm"), n(cat, "Danh mục"), n(wallet, "Ví"), n(note, "Ghi chú"), n(fixed, "Kiểu")].compactMap { $0 }
+            return [n(date, L("Ngày", "Date")), n(time, L("Giờ", "Time")), n(amount, L("Số tiền", "Amount")), n(income, L("Thu", "Income")), n(expense, L("Chi", "Expense")), n(type, L("Loại", "Type")),
+                    n(parentCat, L("Nhóm", "Group")), n(cat, L("Danh mục", "Category")), n(wallet, L("Ví", "Wallet")), n(note, L("Ghi chú", "Note")), n(fixed, L("Kiểu", "Kind"))].compactMap { $0 }
         }
     }
 
@@ -73,12 +73,12 @@ enum ImportParser {
             let w = Set(s.split(separator: " ").map(String.init))
             if c.date == nil, s == "ngay" || s.hasPrefix("ngay ") || s.contains("thoi gian") || s == "date" { c.date = i; continue }
             if c.time == nil, s == "gio" || s == "time" { c.time = i; continue }
-            if c.fixed == nil, s == "kieu" || s == "dinh ky/dot xuat" || s == "dinh ky" { c.fixed = i; continue }
+            if c.fixed == nil, s == "kieu" || s == "dinh ky/dot xuat" || s == "dinh ky" || s == "kind" || s == "recurring/one off" { c.fixed = i; continue }
             if c.income == nil, s == "thu" || s == "tien thu" || s == "so tien thu" || s == "khoan thu" || s == "income" { c.income = i; continue }
             if c.expense == nil, s == "chi" || s == "tien chi" || s == "so tien chi" || s == "khoan chi" || s == "expense" { c.expense = i; continue }
             if c.amount == nil, s.contains("so tien") || s == "tien" || s.contains("gia tri") || s == "amount" || s.hasPrefix("so tien") { c.amount = i; continue }
             if c.type == nil, w.contains("loai") || s == "thu/chi" || s == "thu chi" || s == "type" { c.type = i; continue }
-            if c.parentCat == nil, s.contains("hang muc cha") || s.contains("danh muc cha") || s.contains("nhom") { c.parentCat = i; continue }
+            if c.parentCat == nil, s.contains("hang muc cha") || s.contains("danh muc cha") || s.contains("nhom") || s.contains("parent") { c.parentCat = i; continue }
             if c.cat == nil, s.contains("hang muc") || s.contains("danh muc") || s == "muc" || s.contains("category") { c.cat = i; continue }
             if c.wallet == nil, s.contains("tai khoan") || s == "vi" || s.contains("vi tien") || s.contains("nguon") || s.contains("account") || s.contains("wallet") { c.wallet = i; continue }
             if c.note == nil, s.contains("dien giai") || s.contains("ghi chu") || s.contains("noi dung") || s.contains("mo ta") || s.contains("note") || s.contains("chi tiet") { c.note = i; continue }
@@ -144,12 +144,12 @@ enum ImportParser {
             all.sheets += p.sheets
         }
         all.sheet = all.sheets.joined(separator: ", ")
-        // File do app xuất: sheet "Tài sản" giữ loại ví và số dư đầu, để đổi máy không lệch số dư.
-        if let ts = sheets.first(where: { norm($0.0) == "tai san" })?.1,
-           let hi = ts.prefix(5).firstIndex(where: { r in r.count >= 3 && norm(r[0]).hasPrefix("vi") && r.contains { norm($0).hasPrefix("so du dau") } }) {
+        // File do app xuất: sheet L("Tài sản", "Assets") giữ loại ví và số dư đầu, để đổi máy không lệch số dư.
+        if let ts = sheets.first(where: { norm($0.0) == "tai san" || norm($0.0) == "assets" })?.1,
+           let hi = ts.prefix(5).firstIndex(where: { r in r.count >= 3 && (norm(r[0]).hasPrefix("vi") || norm(r[0]).hasPrefix("wallet")) && r.contains { norm($0).hasPrefix("so du dau") || norm($0).hasPrefix("opening balance") } }) {
             let h = ts[hi]
-            let oi = h.firstIndex { norm($0).hasPrefix("so du dau") } ?? 2
-            let ti = h.firstIndex { norm($0) == "loai" } ?? 1
+            let oi = h.firstIndex { norm($0).hasPrefix("so du dau") || norm($0).hasPrefix("opening balance") } ?? 2
+            let ti = h.firstIndex { norm($0) == "loai" || norm($0) == "type" } ?? 1
             for r in ts.dropFirst(hi + 1) {
                 guard r.count > oi else { continue }
                 let name = clean(r[0]), type = ti < r.count ? clean(r[ti]) : ""
@@ -175,7 +175,7 @@ enum ImportParser {
     enum ImportError: Error, LocalizedError {
         case noHeader
         var errorDescription: String? {
-            "Không tìm thấy dòng tiêu đề có cột Ngày và Số tiền (hoặc Thu/Chi)."
+            L("Không tìm thấy dòng tiêu đề có cột Ngày và Số tiền (hoặc Thu/Chi).", "Could not find a header row with Date and Amount (or Income/Expense) columns.")
         }
     }
 
@@ -221,7 +221,9 @@ enum ImportParser {
             } else {
                 let a = money(cell(r, cols.amount))
                 amt = abs(a)
-                if typeText.contains("chuyen") {
+                if typeText.contains("transfer") {
+                    kind = typeText.hasSuffix(" in") ? .thu : .chi
+                } else if typeText.contains("chuyen") {
                     kind = (typeText.contains("den") || typeText.contains("vao") || typeText.contains("nhan")) ? .thu : .chi
                 } else if !typeText.isEmpty {
                     let isThu = typeText.hasPrefix("thu") || typeText.contains("income") || typeText.contains("di vay") || typeText.contains("tien vao")
@@ -243,12 +245,12 @@ enum ImportParser {
             var fixed: Bool? = nil
             if noiseNotes.contains(norm(note)) { note = ""; fixed = true }   // "Ghi chép định kỳ" của Sổ thu chi
             let fx = norm(cell(r, cols.fixed))
-            if fx.contains("dinh ky") { fixed = true } else if fx.contains("dot xuat") { fixed = false }
+            if fx.contains("dinh ky") || fx.contains("recurring") { fixed = true } else if fx.contains("dot xuat") || fx.contains("one off") { fixed = false }
             let nn = norm(note)
-            let isTransfer = typeText.contains("chuyen") ||
+            let isTransfer = typeText.contains("chuyen") || typeText.contains("transfer") ||
                 (cat.isEmpty && ["chuyen tu", "chuyen toi", "chuyen den", "chuyen sang", "chuyen vao"].contains { nn.hasPrefix($0) })
-            if isTransfer { transfers += 1; cat = "Chuyển tiền"; sub = "" }
-            if cat.isEmpty { cat = kind == .chi ? "Khác" : "Thu khác" }
+            if isTransfer { transfers += 1; cat = L("Chuyển tiền", "Transfer"); sub = "" }
+            if cat.isEmpty { cat = kind == .chi ? L("Khác", "Other") : L("Thu khác", "Other income") }
             let wallet = cols.wallet != nil ? cell(r, cols.wallet) : sheetWallet
             let base = "\(Int64(date.timeIntervalSince1970))|\(amt)|\(kind.rawValue)|\(norm(wallet))|\(norm(cat))|\(norm(sub))|\(nn)"
             let n = (seen[base] ?? 0) + 1

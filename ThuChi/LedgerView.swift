@@ -32,9 +32,9 @@ struct LedgerView: View {
                     }
                     if store.data.txns.isEmpty {
                         Section {
-                            Label("Ghi khoản đầu tiên ở tab Ghi. Bấm khoản hay ghi để ghi lại chỉ một chạm.", systemImage: "square.and.pencil")
-                            Label("Đang dùng sổ thu chi khác? Xuất Excel rồi nạp ở Cài đặt.", systemImage: "square.and.arrow.down")
-                        } header: { Text("Bắt đầu") }
+                            Label(L("Ghi khoản đầu tiên ở tab Ghi. Bấm khoản hay ghi để ghi lại chỉ một chạm.", "Add your first entry on the Add tab. Tap a frequent entry to record it again with one tap."), systemImage: "square.and.pencil")
+                            Label(L("Đang dùng sổ thu chi khác? Xuất Excel rồi nạp ở Cài đặt.", "Using another money app? Export to Excel and import it in Settings."), systemImage: "square.and.arrow.down")
+                        } header: { Text(L("Bắt đầu", "Get started")) }
                         .font(.subheadline)
                     }
                 }
@@ -56,13 +56,13 @@ struct LedgerView: View {
                     }
                 }
                 if groups.isEmpty {
-                    Text(query.isEmpty ? "Chưa có ghi chép trong tháng này." : "Không tìm thấy khoản nào.")
+                    Text(query.isEmpty ? L("Chưa có ghi chép trong tháng này.", "No entries this month.") : L("Không tìm thấy khoản nào.", "No matching entries."))
                         .foregroundStyle(.secondary)
                 }
             }
             .hScreen()
-            .searchable(text: $query, prompt: "Tìm ghi chú, danh mục")
-            .navigationTitle("Sổ thu chi")
+            .searchable(text: $query, prompt: L("Tìm ghi chú, danh mục", "Search notes, categories"))
+            .navigationTitle(L("Sổ thu chi", "Money book"))
             .sheet(item: $editing) { t in
                 NavigationStack { TxnForm(mode: .edit(t)) }
                     .environmentObject(store)
@@ -85,7 +85,7 @@ struct TxnRow: View {
             CatIcon(category: c)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.label(t)).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text((t.note.isEmpty ? (store.wallet(t.walletID)?.name ?? "") : t.note) + (t.transfer != true && store.isFixed(t) ? " · Định kỳ" : ""))
+                Text((t.note.isEmpty ? (store.wallet(t.walletID)?.name ?? "") : t.note) + (t.transfer != true && store.isFixed(t) ? L(" · Định kỳ", " · Recurring") : ""))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
@@ -103,9 +103,9 @@ struct BudgetBar: View {
         let over = spent > limit
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Ngân sách tháng").font(.caption).foregroundStyle(.secondary)
+                Text(L("Ngân sách tháng", "Monthly budget")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text(over ? "Vượt " + Fmt.plain(spent - limit) : "Còn " + Fmt.plain(limit - spent) + perDay)
+                Text(over ? L("Vượt ", "Over by ") + Fmt.plain(spent - limit) : L("Còn ", "Left ") + Fmt.plain(limit - spent) + perDay)
                     .font(.caption.weight(.semibold)).foregroundStyle(over ? Color.chiRed : Color.secondary)
             }
             ProgressView(value: ratio)
@@ -118,6 +118,6 @@ struct BudgetBar: View {
               let days = cal.range(of: .day, in: .month, for: month)?.count else { return "" }
         let left = days - cal.component(.day, from: Date()) + 1
         guard left > 0, limit > spent else { return "" }
-        return " · " + Fmt.short((limit - spent) / Int64(left)) + "/ngày"
+        return " · " + Fmt.short((limit - spent) / Int64(left)) + L("/ngày", "/day")
     }
 }

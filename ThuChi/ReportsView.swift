@@ -12,8 +12,8 @@ struct ReportsView: View {
         NavigationStack {
             List {
                 Section {
-                    Picker("Báo cáo", selection: $mode) {
-                        Text("Tháng").tag(0); Text("Năm").tag(1); Text("Danh mục").tag(2)
+                    Picker(L("Báo cáo", "Reports"), selection: $mode) {
+                        Text(L("Tháng", "Month")).tag(0); Text(L("Năm", "Year")).tag(1); Text(L("Danh mục", "Category")).tag(2)
                     }
                     .pickerStyle(.segmented)
                     if mode == 0 || mode == 2 { MonthSwitcher(month: $month) }
@@ -26,7 +26,7 @@ struct ReportsView: View {
                 }
             }
             .hScreen()
-            .navigationTitle("Báo cáo")
+            .navigationTitle(L("Báo cáo", "Reports"))
         }
     }
 
@@ -39,13 +39,13 @@ struct ReportsView: View {
         let list = store.txns(inMonth: month)
         let thu = store.total(list, .thu), chi = store.total(list, .chi)
         let prevChi = store.total(store.txns(inMonth: Calendar.current.addMonths(-1, to: month)), .chi)
-        Section("Tổng quan") {
+        Section(L("Tổng quan", "Overview")) {
             SummaryRow(thu: thu, chi: chi)
-            if thu > 0 { row("Tỷ lệ để dành", Fmt.pct(thu - chi, thu), thu - chi >= 0 ? .thuGreen : .chiRed) }
-            row("Chi trung bình mỗi ngày", Fmt.money(chi / Int64(daysCounted(month))), .primary)
+            if thu > 0 { row(L("Tỷ lệ để dành", "Savings rate"), Fmt.pct(thu - chi, thu), thu - chi >= 0 ? .thuGreen : .chiRed) }
+            row(L("Chi trung bình mỗi ngày", "Average spending per day"), Fmt.money(chi / Int64(daysCounted(month))), .primary)
             if prevChi > 0 {
                 let diff = chi - prevChi
-                row("Chi so với tháng trước", (diff >= 0 ? "+" : "") + Fmt.pct(diff, prevChi), diff > 0 ? .chiRed : .thuGreen)
+                row(L("Chi so với tháng trước", "Spending vs last month"), (diff >= 0 ? "+" : "") + Fmt.pct(diff, prevChi), diff > 0 ? .chiRed : .thuGreen)
             }
         }
         fixedSplit(list)
@@ -56,12 +56,12 @@ struct ReportsView: View {
         let tf = store.total(list, .thu, fixed: true), tv = store.total(list, .thu, fixed: false)
         let cf = store.total(list, .chi, fixed: true), cv = store.total(list, .chi, fixed: false)
         Section {
-            splitRow("Thu định kỳ", tf, tf + tv, .thuGreen)
-            splitRow("Thu đột xuất", tv, tf + tv, .thuGreen)
-            splitRow("Chi định kỳ", cf, cf + cv, .chiRed)
-            splitRow("Chi đột xuất", cv, cf + cv, .chiRed)
-        } header: { Text("Định kỳ và đột xuất") } footer: {
-            Text("Định kỳ: khoản đều đặn như lương, tiền nhà, hoá đơn, học phí. Đột xuất: phát sinh không thường xuyên.")
+            splitRow(L("Thu định kỳ", "Recurring income"), tf, tf + tv, .thuGreen)
+            splitRow(L("Thu đột xuất", "One-off income"), tv, tf + tv, .thuGreen)
+            splitRow(L("Chi định kỳ", "Recurring spending"), cf, cf + cv, .chiRed)
+            splitRow(L("Chi đột xuất", "One-off spending"), cv, cf + cv, .chiRed)
+        } header: { Text(L("Định kỳ và đột xuất", "Recurring and one-off")) } footer: {
+            Text(L("Định kỳ: khoản đều đặn như lương, tiền nhà, hoá đơn, học phí. Đột xuất: phát sinh không thường xuyên.", "Recurring: regular items such as salary, rent, bills and school fees. One-off: items that come up now and then."))
         }
     }
 
@@ -75,9 +75,9 @@ struct ReportsView: View {
     }
 
     @ViewBuilder private func topSpend(_ list: [Txn]) -> some View {
-        Section("Khoản chi lớn nhất") {
+        Section(L("Khoản chi lớn nhất", "Largest expenses")) {
             let top = list.filter { $0.kind == .chi && store.counts($0) }.sorted { $0.amount > $1.amount }.prefix(5)
-            if top.isEmpty { Text("Chưa có khoản chi.").foregroundStyle(.secondary) }
+            if top.isEmpty { Text(L("Chưa có khoản chi.", "No spending yet.")).foregroundStyle(.secondary) }
             ForEach(Array(top)) { TxnRow(t: $0) }
         }
     }
@@ -109,8 +109,8 @@ struct ReportsView: View {
         for i in 0..<12 {
             guard let m = cal.date(byAdding: .month, value: i, to: start) else { continue }
             let l = store.txns(inMonth: m)
-            out.append(FixPoint(label: "T\(i + 1)", kind: "Định kỳ", value: Double(store.total(l, .chi, fixed: true)) / 1_000_000))
-            out.append(FixPoint(label: "T\(i + 1)", kind: "Đột xuất", value: Double(store.total(l, .chi, fixed: false)) / 1_000_000))
+            out.append(FixPoint(label: "T\(i + 1)", kind: L("Định kỳ", "Recurring"), value: Double(store.total(l, .chi, fixed: true)) / 1_000_000))
+            out.append(FixPoint(label: "T\(i + 1)", kind: L("Đột xuất", "One-off"), value: Double(store.total(l, .chi, fixed: false)) / 1_000_000))
         }
         return out
     }
@@ -122,36 +122,36 @@ struct ReportsView: View {
         let active = max(1, ms.filter { $0.thu + $0.chi > 0 }.count)
         let prev = store.txns(inYear: Calendar.current.date(byAdding: .year, value: -1, to: year) ?? year)
         let prevChi = store.total(prev, .chi)
-        Section("Tổng quan năm") {
+        Section(L("Tổng quan năm", "Year overview")) {
             SummaryRow(thu: thu, chi: chi)
-            if thu > 0 { row("Tỷ lệ để dành", Fmt.pct(thu - chi, thu), thu - chi >= 0 ? .thuGreen : .chiRed) }
-            row("Chi trung bình mỗi tháng", Fmt.money(chi / Int64(active)), .primary)
+            if thu > 0 { row(L("Tỷ lệ để dành", "Savings rate"), Fmt.pct(thu - chi, thu), thu - chi >= 0 ? .thuGreen : .chiRed) }
+            row(L("Chi trung bình mỗi tháng", "Average spending per month"), Fmt.money(chi / Int64(active)), .primary)
             if prevChi > 0 {
                 let diff = chi - prevChi
-                row("Chi so với năm trước", (diff >= 0 ? "+" : "") + Fmt.pct(diff, prevChi), diff > 0 ? .chiRed : .thuGreen)
+                row(L("Chi so với năm trước", "Spending vs last year"), (diff >= 0 ? "+" : "") + Fmt.pct(diff, prevChi), diff > 0 ? .chiRed : .thuGreen)
             }
         }
-        Section("Thu chi từng tháng (triệu đồng)") {
+        Section(L("Thu chi từng tháng (triệu đồng)", "Income and spending by month (million VND)")) {
             barChart(ms)
         }
         fixedSplit(list)
-        Section("Chi định kỳ và đột xuất từng tháng (triệu đồng)") {
+        Section(L("Chi định kỳ và đột xuất từng tháng (triệu đồng)", "Recurring and one-off spending by month (million VND)")) {
             Chart(fixedMonths(ofYear: year)) { p in
-                BarMark(x: .value("Tháng", p.label), y: .value("Triệu", p.value))
-                    .foregroundStyle(by: .value("Kiểu", p.kind))
+                BarMark(x: .value(L("Tháng", "Month"), p.label), y: .value(L("Triệu", "Million"), p.value))
+                    .foregroundStyle(by: .value(L("Kiểu", "Kind"), p.kind))
             }
-            .chartForegroundStyleScale(["Định kỳ": Color(hex: "#8E6CEF"), "Đột xuất": Color(hex: "#FF9F43")])
+            .chartForegroundStyleScale([L("Định kỳ", "Recurring"): Color(hex: "#8E6CEF"), L("Đột xuất", "One-off"): Color(hex: "#FF9F43")])
             .frame(height: 200)
             .padding(.vertical, 8)
         }
-        Section("Chi nhiều nhất trong năm") {
+        Section(L("Chi nhiều nhất trong năm", "Top spending this year")) {
             let s = slices(list, .chi, prevList: [])
             let total = s.reduce(0) { $0 + $1.amount }
-            if s.isEmpty { Text("Chưa có khoản chi.").foregroundStyle(.secondary) }
+            if s.isEmpty { Text(L("Chưa có khoản chi.", "No spending yet.")).foregroundStyle(.secondary) }
             ForEach(s.prefix(6)) { it in
                 HStack(spacing: 12) {
                     CatIcon(category: it.category, size: 28)
-                    Text(it.category?.name ?? "Không rõ")
+                    Text(it.category?.name ?? L("Không rõ", "Unknown"))
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(Fmt.plain(it.amount)).font(.subheadline.weight(.semibold))
@@ -162,22 +162,22 @@ struct ReportsView: View {
         }
         topSpend(list)
         if yearly.count > 1 {
-            Section("Các năm") {
-                ForEach(yearly, id: \.0) { y in tripleRow("Năm \(y.0)", y.1, y.2) }
+            Section(L("Các năm", "All years")) {
+                ForEach(yearly, id: \.0) { y in tripleRow(L("Năm \(y.0)", "\(y.0)"), y.1, y.2) }
             }
         }
     }
 
     private func barChart(_ t: [MonthPoint]) -> some View {
         Chart(t) { p in
-            BarMark(x: .value("Tháng", p.label), y: .value("Triệu", Double(p.thu) / 1_000_000))
-                .foregroundStyle(by: .value("Loại", "Thu"))
-                .position(by: .value("Loại", "Thu"))
-            BarMark(x: .value("Tháng", p.label), y: .value("Triệu", Double(p.chi) / 1_000_000))
-                .foregroundStyle(by: .value("Loại", "Chi"))
-                .position(by: .value("Loại", "Chi"))
+            BarMark(x: .value(L("Tháng", "Month"), p.label), y: .value(L("Triệu", "Million"), Double(p.thu) / 1_000_000))
+                .foregroundStyle(by: .value(L("Loại", "Type"), L("Thu", "Income")))
+                .position(by: .value(L("Loại", "Type"), L("Thu", "Income")))
+            BarMark(x: .value(L("Tháng", "Month"), p.label), y: .value(L("Triệu", "Million"), Double(p.chi) / 1_000_000))
+                .foregroundStyle(by: .value(L("Loại", "Type"), L("Chi", "Expense")))
+                .position(by: .value(L("Loại", "Type"), L("Chi", "Expense")))
         }
-        .chartForegroundStyleScale(["Thu": Color.thuGreen, "Chi": Color.chiRed])
+        .chartForegroundStyleScale([L("Thu", "Income"): Color.thuGreen, L("Chi", "Expense"): Color.chiRed])
         .frame(height: 230)
         .padding(.vertical, 8)
     }
@@ -207,19 +207,19 @@ struct ReportsView: View {
         let s = slices(cur, catKind, prevList: prev)
         let total = s.reduce(0) { $0 + $1.amount }
         Section {
-            Picker("Loại", selection: $catKind) { Text("Chi").tag(Kind.chi); Text("Thu").tag(Kind.thu) }
+            Picker(L("Loại", "Type"), selection: $catKind) { Text(L("Chi", "Expense")).tag(Kind.chi); Text(L("Thu", "Income")).tag(Kind.thu) }
                 .pickerStyle(.segmented)
             if s.isEmpty {
-                Text("Chưa có dữ liệu.").foregroundStyle(.secondary)
+                Text(L("Chưa có dữ liệu.", "No data yet.")).foregroundStyle(.secondary)
             } else {
                 ZStack {
                     Chart(s) { it in
-                        SectorMark(angle: .value("Số tiền", it.amount), innerRadius: .ratio(0.62), angularInset: 1.5)
+                        SectorMark(angle: .value(L("Số tiền", "Amount"), it.amount), innerRadius: .ratio(0.62), angularInset: 1.5)
                             .foregroundStyle(Color(hex: it.category?.color ?? "#9AA3AE"))
                             .cornerRadius(3)
                     }
                     VStack(spacing: 2) {
-                        Text(catKind == .chi ? "Tổng chi" : "Tổng thu").font(.caption).foregroundStyle(.secondary)
+                        Text(catKind == .chi ? L("Tổng chi", "Total spending") : L("Tổng thu", "Total income")).font(.caption).foregroundStyle(.secondary)
                         Text(Fmt.short(total)).font(.title2.bold())
                     }
                 }
@@ -228,7 +228,7 @@ struct ReportsView: View {
             }
         }
         if !s.isEmpty {
-            Section("Chi tiết và so với tháng trước") {
+            Section(L("Chi tiết và so với tháng trước", "Details and change vs last month")) {
                 ForEach(s) { it in
                     if it.subs.isEmpty {
                         sliceRow(it, total)
@@ -248,7 +248,7 @@ struct ReportsView: View {
         HStack(spacing: 12) {
             CatIcon(category: it.category, size: 30)
             VStack(alignment: .leading, spacing: 2) {
-                Text(it.category?.name ?? "Không rõ").font(.subheadline.weight(.semibold))
+                Text(it.category?.name ?? L("Không rõ", "Unknown")).font(.subheadline.weight(.semibold))
                 Text(Fmt.pct(it.amount, total)).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -260,7 +260,7 @@ struct ReportsView: View {
     }
 
     private func change(_ it: Slice) -> String {
-        if it.prev == 0 { return "mới" }
+        if it.prev == 0 { return L("mới", "new") }
         let d = it.amount - it.prev
         return (d >= 0 ? "+" : "") + Fmt.pct(d, it.prev)
     }
@@ -297,7 +297,7 @@ struct YearSwitcher: View {
         HStack {
             Button { year = Calendar.current.date(byAdding: .year, value: -1, to: year) ?? year } label: { Image(systemName: "chevron.left") }
             Spacer()
-            Text("Năm \(String(Calendar.current.component(.year, from: year)))").font(.headline)
+            Text(L("Năm \(String(Calendar.current.component(.year, from: year)))", "\(String(Calendar.current.component(.year, from: year)))")).font(.headline)
             Spacer()
             Button { year = Calendar.current.date(byAdding: .year, value: 1, to: year) ?? year } label: { Image(systemName: "chevron.right") }
         }

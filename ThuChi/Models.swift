@@ -2,7 +2,7 @@ import Foundation
 
 enum Kind: String, Codable, CaseIterable, Hashable {
     case chi, thu
-    var title: String { self == .chi ? "Chi" : "Thu" }
+    var title: String { self == .chi ? L("Chi", "Expense") : L("Thu", "Income") }
 }
 
 struct Category: Codable, Identifiable, Hashable {
@@ -14,13 +14,13 @@ struct Category: Codable, Identifiable, Hashable {
     var subs: [String]? = nil        // hạng mục con
     var excluded: Bool? = nil        // không tính vào báo cáo
     var fixed: Bool? = nil           // mặc định là khoản định kỳ (tiền nhà, hoá đơn, lương...)
-    var isTransfer: Bool { ["chuyen tien", "dieu chinh so du"].contains(ImportParser.norm(name)) }
+    var isTransfer: Bool { ["chuyen tien", "dieu chinh so du", "transfer", "balance adjustment"].contains(ImportParser.norm(name)) }
 }
 
 enum WalletType: String, Codable, CaseIterable, Identifiable {
     case spend, saving, invest, property, lent, debt
     var id: String { rawValue }
-    /// Đọc lại loại ví từ cột "Loại" của sheet Tài sản (file app tự xuất).
+    /// Đọc lại loại ví từ cột L("Loại", "Type") của sheet Tài sản (file app tự xuất).
     static func from(title raw: String) -> WalletType? {
         let s = raw.lowercased()
         if s.contains("vay") && !s.contains("cho vay") || s.contains("thẻ") || s.contains("nợ") { return .debt }
@@ -29,16 +29,22 @@ enum WalletType: String, Codable, CaseIterable, Identifiable {
         if s.contains("tiết kiệm") || s.contains("tiền gửi") { return .saving }
         if s.contains("đầu tư") || s.contains("vàng") { return .invest }
         if s.contains("hằng ngày") { return .spend }
+        if s.contains("loan") || s.contains("credit") { return .debt }
+        if s.contains("lent") { return .lent }
+        if s.contains("property") || s.contains("vehicle") { return .property }
+        if s.contains("saving") { return .saving }
+        if s.contains("invest") || s.contains("gold") { return .invest }
+        if s.contains("everyday") { return .spend }
         return nil
     }
     var title: String {
         switch self {
-        case .spend: return "Tiền dùng hằng ngày"
-        case .saving: return "Tiền gửi tiết kiệm"
-        case .invest: return "Đầu tư, vàng, ngoại tệ"
-        case .property: return "Nhà đất, xe cộ"
-        case .lent: return "Cho vay"
-        case .debt: return "Khoản vay, thẻ tín dụng"
+        case .spend: return L("Tiền dùng hằng ngày", "Everyday money")
+        case .saving: return L("Tiền gửi tiết kiệm", "Savings deposits")
+        case .invest: return L("Đầu tư, vàng, ngoại tệ", "Investments, gold, foreign currency")
+        case .property: return L("Nhà đất, xe cộ", "Property, vehicles")
+        case .lent: return L("Cho vay", "Money lent")
+        case .debt: return L("Khoản vay, thẻ tín dụng", "Loans, credit cards")
         }
     }
     var symbol: String {
@@ -80,7 +86,7 @@ struct Txn: Codable, Identifiable, Hashable {
 enum Freq: String, Codable, CaseIterable, Identifiable {
     case day, week, month
     var id: String { rawValue }
-    var title: String { self == .day ? "Hằng ngày" : (self == .week ? "Hằng tuần" : "Hằng tháng") }
+    var title: String { self == .day ? L("Hằng ngày", "Daily") : (self == .week ? L("Hằng tuần", "Weekly") : L("Hằng tháng", "Monthly")) }
     func next(_ d: Date) -> Date {
         let cal = Calendar.current
         switch self {
@@ -118,24 +124,24 @@ enum Defaults {
 
     static var categories: [Category] {
         [
-            Category(name: "Ăn uống", kind: .chi, symbol: "fork.knife", color: "#FF9F43", subs: ["Đi chợ/siêu thị", "Ăn ngoài", "Cà phê"]),
-            Category(name: "Nhà & hoá đơn", kind: .chi, symbol: "house.fill", color: "#8E6CEF",
-                     subs: ["Tiền nhà", "Điện", "Nước", "Internet", "Điện thoại", "Sửa chữa"], fixed: true),
-            Category(name: "Đi lại", kind: .chi, symbol: "car.fill", color: "#3B6EF6", subs: ["Xăng xe", "Gửi xe", "Taxi", "Sửa xe"]),
-            Category(name: "Con cái", kind: .chi, symbol: "figure.2.and.child.holdinghands", color: "#FF6B9A", subs: ["Học phí", "Sữa, bỉm", "Đồ dùng"]),
-            Category(name: "Mua sắm", kind: .chi, symbol: "bag.fill", color: "#20B2AA", subs: ["Quần áo", "Đồ gia dụng", "Làm đẹp"]),
-            Category(name: "Sức khoẻ", kind: .chi, symbol: "cross.case.fill", color: "#1FA971", subs: ["Khám bệnh", "Thuốc", "Bảo hiểm"]),
-            Category(name: "Giải trí & du lịch", kind: .chi, symbol: "airplane", color: "#C77DFF", subs: ["Vui chơi", "Du lịch", "Thể thao"]),
-            Category(name: "Hiếu hỉ & khác", kind: .chi, symbol: "gift.fill", color: "#E5484D", subs: ["Cưới hỏi", "Ma chay", "Quà tặng", "Khác"]),
-            Category(name: "Lương", kind: .thu, symbol: "banknote.fill", color: "#1FA971", fixed: true),
-            Category(name: "Thưởng", kind: .thu, symbol: "star.fill", color: "#F5B700"),
-            Category(name: "Lãi, đầu tư", kind: .thu, symbol: "chart.line.uptrend.xyaxis", color: "#2EC4B6"),
-            Category(name: "Thu khác", kind: .thu, symbol: "plus.circle.fill", color: "#20B2AA"),
+            Category(name: L("Ăn uống", "Food & drink"), kind: .chi, symbol: "fork.knife", color: "#FF9F43", subs: [L("Đi chợ/siêu thị", "Groceries"), L("Ăn ngoài", "Eating out"), L("Cà phê", "Coffee")]),
+            Category(name: L("Nhà & hoá đơn", "Home & bills"), kind: .chi, symbol: "house.fill", color: "#8E6CEF",
+                     subs: [L("Tiền nhà", "Rent"), L("Điện", "Electricity"), L("Nước", "Water"), "Internet", L("Điện thoại", "Phone"), L("Sửa chữa", "Repairs")], fixed: true),
+            Category(name: L("Đi lại", "Transport"), kind: .chi, symbol: "car.fill", color: "#3B6EF6", subs: [L("Xăng xe", "Fuel"), L("Gửi xe", "Parking"), "Taxi", L("Sửa xe", "Vehicle repairs")]),
+            Category(name: L("Con cái", "Children"), kind: .chi, symbol: "figure.2.and.child.holdinghands", color: "#FF6B9A", subs: [L("Học phí", "School fees"), L("Sữa, bỉm", "Milk, diapers"), L("Đồ dùng", "Supplies")]),
+            Category(name: L("Mua sắm", "Shopping"), kind: .chi, symbol: "bag.fill", color: "#20B2AA", subs: [L("Quần áo", "Clothes"), L("Đồ gia dụng", "Household items"), L("Làm đẹp", "Beauty")]),
+            Category(name: L("Sức khoẻ", "Health"), kind: .chi, symbol: "cross.case.fill", color: "#1FA971", subs: [L("Khám bệnh", "Doctor visits"), L("Thuốc", "Medicine"), L("Bảo hiểm", "Insurance")]),
+            Category(name: L("Giải trí & du lịch", "Fun & travel"), kind: .chi, symbol: "airplane", color: "#C77DFF", subs: [L("Vui chơi", "Entertainment"), L("Du lịch", "Travel"), L("Thể thao", "Sports")]),
+            Category(name: L("Hiếu hỉ & khác", "Gifts & other"), kind: .chi, symbol: "gift.fill", color: "#E5484D", subs: [L("Cưới hỏi", "Weddings"), L("Ma chay", "Funerals"), L("Quà tặng", "Gifts"), L("Khác", "Other")]),
+            Category(name: L("Lương", "Salary"), kind: .thu, symbol: "banknote.fill", color: "#1FA971", fixed: true),
+            Category(name: L("Thưởng", "Bonus"), kind: .thu, symbol: "star.fill", color: "#F5B700"),
+            Category(name: L("Lãi, đầu tư", "Interest, investments"), kind: .thu, symbol: "chart.line.uptrend.xyaxis", color: "#2EC4B6"),
+            Category(name: L("Thu khác", "Other income"), kind: .thu, symbol: "plus.circle.fill", color: "#20B2AA"),
         ]
     }
 
     static var wallets: [Wallet] {
-        [Wallet(name: "Tiền mặt", type: .spend), Wallet(name: "Tài khoản ngân hàng", type: .spend)]
+        [Wallet(name: L("Tiền mặt", "Cash"), type: .spend), Wallet(name: L("Tài khoản ngân hàng", "Bank account"), type: .spend)]
     }
 
     /// Đoán biểu tượng theo tên danh mục (dùng khi nạp danh mục từ file).

@@ -7,11 +7,11 @@ enum SheetReader {
         case notZip, missing(String), inflate, oldXLS, unreadable
         var errorDescription: String? {
             switch self {
-            case .notZip: return "File không phải Excel .xlsx hợp lệ."
-            case .missing(let s): return "Thiếu phần \(s) trong file Excel."
-            case .inflate: return "Không giải nén được file Excel."
-            case .oldXLS: return "File .xls đời cũ chưa đọc được. Hãy mở bằng Excel hoặc Numbers rồi lưu lại thành .xlsx hoặc .csv."
-            case .unreadable: return "Không đọc được nội dung file."
+            case .notZip: return L("File không phải Excel .xlsx hợp lệ.", "The file is not a valid Excel .xlsx file.")
+            case .missing(let s): return L("Thiếu phần \(s) trong file Excel.", "The Excel file is missing part \(s).")
+            case .inflate: return L("Không giải nén được file Excel.", "Could not unzip the Excel file.")
+            case .oldXLS: return L("File .xls đời cũ chưa đọc được. Hãy mở bằng Excel hoặc Numbers rồi lưu lại thành .xlsx hoặc .csv.", "Old .xls files can't be read yet. Open it in Excel or Numbers and save it as .xlsx or .csv.")
+            case .unreadable: return L("Không đọc được nội dung file.", "Could not read the file.")
             }
         }
     }

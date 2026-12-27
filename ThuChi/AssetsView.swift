@@ -24,14 +24,14 @@ struct AssetsView: View {
                 let a = ad.0, d = ad.1
                 Section {
                     VStack(spacing: 6) {
-                        Text("Tài sản ròng").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Tài sản ròng", "Net worth")).font(.caption).foregroundStyle(.secondary)
                         Text(Fmt.money(a - d)).font(.system(size: 30, weight: .bold, design: .rounded))
                             .foregroundStyle(a - d < 0 ? Color.chiRed : Color.primary)
                             .lineLimit(1).minimumScaleFactor(0.5)
                         HStack {
-                            VStack { Text("Tài sản").font(.caption).foregroundStyle(.secondary); Text(Fmt.plain(a)).font(.subheadline.bold()).foregroundStyle(Color.thuGreen) }
+                            VStack { Text(L("Tài sản", "Assets")).font(.caption).foregroundStyle(.secondary); Text(Fmt.plain(a)).font(.subheadline.bold()).foregroundStyle(Color.thuGreen) }
                                 .frame(maxWidth: .infinity)
-                            VStack { Text("Nợ").font(.caption).foregroundStyle(.secondary); Text(Fmt.plain(d)).font(.subheadline.bold()).foregroundStyle(Color.chiRed) }
+                            VStack { Text(L("Nợ", "Debts")).font(.caption).foregroundStyle(.secondary); Text(Fmt.plain(d)).font(.subheadline.bold()).foregroundStyle(Color.chiRed) }
                                 .frame(maxWidth: .infinity)
                         }
                         .padding(.top, 4)
@@ -57,21 +57,21 @@ struct AssetsView: View {
                     }
                 }
                 Section {
-                    Button { adding = true } label: { Label("Thêm ví, tiết kiệm, đầu tư, nhà đất, xe hoặc khoản vay", systemImage: "plus.circle") }
+                    Button { adding = true } label: { Label(L("Thêm ví, tiết kiệm, đầu tư, nhà đất, xe hoặc khoản vay", "Add a wallet, savings, investment, property, vehicle or loan"), systemImage: "plus.circle") }
                 } footer: {
-                    Text("Gửi tiết kiệm, trả nợ, cho vay: dùng \"Chuyển tiền\" ở tab Ghi. Giá trị đầu tư thay đổi: mở khoản đó và bấm Cập nhật số dư.")
+                    Text(L("Gửi tiết kiệm, trả nợ, cho vay: dùng \"Chuyển tiền\" ở tab Ghi. Giá trị đầu tư thay đổi: mở khoản đó và bấm Cập nhật số dư.", "Saving, paying off a loan or lending money: use \"Transfer\" on the Add tab. When an investment changes in value, open it and tap Update balance."))
                 }
-                Section("Tài sản ròng 12 tháng (triệu đồng)") {
+                Section(L("Tài sản ròng 12 tháng (triệu đồng)", "Net worth, last 12 months (million VND)")) {
                     Chart(trend) { p in
-                        LineMark(x: .value("Tháng", p.label), y: .value("Triệu", p.value))
-                        PointMark(x: .value("Tháng", p.label), y: .value("Triệu", p.value))
+                        LineMark(x: .value(L("Tháng", "Month"), p.label), y: .value(L("Triệu", "Million"), p.value))
+                        PointMark(x: .value(L("Tháng", "Month"), p.label), y: .value(L("Triệu", "Million"), p.value))
                     }
                     .frame(height: 180)
                     .padding(.vertical, 8)
                 }
             }
             .hScreen()
-            .navigationTitle("Tài sản")
+            .navigationTitle(L("Tài sản", "Assets"))
             .sheet(isPresented: $adding) { NavigationStack { AddWalletView() }.environmentObject(store) }
         }
     }
@@ -87,7 +87,7 @@ struct AssetsView: View {
             Text(w.name)
             Spacer()
             if w.kindOf.isLiability {
-                Text(b < 0 ? "Còn nợ " + Fmt.plain(-b) : Fmt.plain(b)).font(.subheadline.weight(.semibold)).foregroundStyle(b < 0 ? Color.chiRed : Color.primary)
+                Text(b < 0 ? L("Còn nợ ", "Still owed ") + Fmt.plain(-b) : Fmt.plain(b)).font(.subheadline.weight(.semibold)).foregroundStyle(b < 0 ? Color.chiRed : Color.primary)
             } else {
                 Text(Fmt.plain(b)).font(.subheadline.weight(.semibold)).foregroundStyle(b < 0 ? Color.chiRed : Color.primary)
             }
@@ -105,27 +105,27 @@ struct AddWalletView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Tên (ví dụ Ví MoMo, Sổ tiết kiệm, Căn hộ, Ô tô, Vay mua nhà)", text: $name)
-                Picker("Loại", selection: $type) { ForEach(WalletType.allCases) { Text($0.title).tag($0) } }
+                TextField(L("Tên (ví dụ Ví MoMo, Sổ tiết kiệm, Căn hộ, Ô tô, Vay mua nhà)", "Name (e.g. E-wallet, Savings book, Apartment, Car, Mortgage)"), text: $name)
+                Picker(L("Loại", "Type"), selection: $type) { ForEach(WalletType.allCases) { Text($0.title).tag($0) } }
                 HStack {
-                    Text(type.isLiability ? "Số tiền đang nợ" : (type == .property ? "Giá trị ước tính" : "Số dư hiện có"))
+                    Text(type.isLiability ? L("Số tiền đang nợ", "Amount owed") : (type == .property ? L("Giá trị ước tính", "Estimated value") : L("Số dư hiện có", "Current balance")))
                     Spacer()
                     TextField("0", value: $amount, format: .number.locale(Fmt.vi))
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 }
             } footer: {
-                Text(type.isLiability ? "Khoản nợ được trừ vào tài sản ròng. Mỗi lần trả nợ, dùng Chuyển tiền từ tài khoản sang khoản vay này."
-                                      : (type == .property ? "Nhà đất, ô tô, xe máy... ghi theo giá trị ước tính, được cộng vào tài sản ròng. Khi giá thay đổi, mở tài sản này và bấm Cập nhật giá trị. Không tính vào thu chi."
-                                                           : "Số dư hiện có là số tiền đang có, dùng làm số dư đầu."))
+                Text(type.isLiability ? L("Khoản nợ được trừ vào tài sản ròng. Mỗi lần trả nợ, dùng Chuyển tiền từ tài khoản sang khoản vay này.", "Debts are subtracted from your net worth. Each time you pay it down, use Transfer from your account to this loan.")
+                                      : (type == .property ? L("Nhà đất, ô tô, xe máy... ghi theo giá trị ước tính, được cộng vào tài sản ròng. Khi giá thay đổi, mở tài sản này và bấm Cập nhật giá trị. Không tính vào thu chi.", "Property, cars, motorbikes... are recorded at their estimated value and added to your net worth. When the value changes, open it and tap Update value. Not counted as income or spending.")
+                                                           : L("Số dư hiện có là số tiền đang có, dùng làm số dư đầu.", "The current balance is the money you have now; it becomes the opening balance.")))
             }
         }
         .hScreen()
-        .navigationTitle("Thêm mới")
+        .navigationTitle(L("Thêm mới", "Add new"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button(L("Huỷ", "Cancel")) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Lưu") {
+                Button(L("Lưu", "Save")) {
                     let v = abs(amount ?? 0)
                     _ = store.addWallet(name, type: type, opening: type.isLiability ? -v : v)
                     store.save()
@@ -150,20 +150,20 @@ struct WalletDetail: View {
         if let w = store.wallet(walletID) {
             List {
                 Section {
-                    HStack { Text(w.kindOf == .property ? "Giá trị hiện tại" : "Số dư hiện tại"); Spacer(); Text(Fmt.money(store.balance(w))).bold() }
-                    TextField("Tên", text: nameBinding)
-                    Picker("Loại", selection: typeBinding) { ForEach(WalletType.allCases) { Text($0.title).tag($0) } }
+                    HStack { Text(w.kindOf == .property ? L("Giá trị hiện tại", "Current value") : L("Số dư hiện tại", "Current balance")); Spacer(); Text(Fmt.money(store.balance(w))).bold() }
+                    TextField(L("Tên", "Name"), text: nameBinding)
+                    Picker(L("Loại", "Type"), selection: typeBinding) { ForEach(WalletType.allCases) { Text($0.title).tag($0) } }
                     HStack {
-                        Text("Số dư đầu")
+                        Text(L("Số dư đầu", "Opening balance"))
                         Spacer()
                         TextField("0", value: openingBinding, format: .number.locale(Fmt.vi))
                             .keyboardType(.numbersAndPunctuation).multilineTextAlignment(.trailing)
                     }
-                    Button(w.kindOf == .property ? "Cập nhật giá trị" : "Cập nhật số dư thực tế") { newBalance = store.balance(w); showAdjust = true }
+                    Button(w.kindOf == .property ? L("Cập nhật giá trị", "Update value") : L("Cập nhật số dư thực tế", "Update actual balance")) { newBalance = store.balance(w); showAdjust = true }
                 }
-                Section("Gần đây") {
+                Section(L("Gần đây", "Recent")) {
                     let recent = store.data.txns.filter { $0.walletID == walletID }.sorted { $0.date > $1.date }.prefix(30)
-                    if recent.isEmpty { Text("Chưa có khoản nào.").foregroundStyle(.secondary) }
+                    if recent.isEmpty { Text(L("Chưa có khoản nào.", "Nothing here yet.")).foregroundStyle(.secondary) }
                     ForEach(Array(recent)) { t in
                         VStack(alignment: .leading, spacing: 2) {
                             TxnRow(t: t)
@@ -175,25 +175,25 @@ struct WalletDetail: View {
                 }
                 if store.data.wallets.count > 1 {
                     Section {
-                        Button("Xoá ví này", role: .destructive) { confirmDelete = true }
-                    } footer: { Text("Các khoản của ví này sẽ chuyển sang ví đầu tiên còn lại.") }
+                        Button(L("Xoá ví này", "Delete this wallet"), role: .destructive) { confirmDelete = true }
+                    } footer: { Text(L("Các khoản của ví này sẽ chuyển sang ví đầu tiên còn lại.", "Its entries will move to the first remaining wallet.")) }
                 }
             }
             .hScreen()
             .navigationTitle(w.name)
             .navigationBarTitleDisplayMode(.inline)
             .onDisappear { store.save() }
-            .alert("Số dư thực tế", isPresented: $showAdjust) {
-                TextField("Số dư", value: $newBalance, format: .number.locale(Fmt.vi)).keyboardType(.numbersAndPunctuation)
-                Button("Cập nhật") { if let v = newBalance { store.adjust(w, to: v) } }
-                Button("Huỷ", role: .cancel) {}
-            } message: { Text("App ghi một khoản điều chỉnh, không tính vào thu chi.") }
-            .confirmationDialog("Xoá \(w.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Xoá", role: .destructive) { store.deleteWallet(walletID); dismiss() }
+            .alert(L("Số dư thực tế", "Actual balance"), isPresented: $showAdjust) {
+                TextField(L("Số dư", "Balance"), value: $newBalance, format: .number.locale(Fmt.vi)).keyboardType(.numbersAndPunctuation)
+                Button(L("Cập nhật", "Update")) { if let v = newBalance { store.adjust(w, to: v) } }
+                Button(L("Huỷ", "Cancel"), role: .cancel) {}
+            } message: { Text(L("App ghi một khoản điều chỉnh, không tính vào thu chi.", "The app records an adjustment that is not counted as income or spending.")) }
+            .confirmationDialog(L("Xoá \(w.name)?", "Delete \(w.name)?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(L("Xoá", "Delete"), role: .destructive) { store.deleteWallet(walletID); dismiss() }
             }
             .sheet(item: $editing) { t in NavigationStack { TxnForm(mode: .edit(t)) }.environmentObject(store) }
         } else {
-            Text("Ví đã bị xoá.").foregroundStyle(.secondary)
+            Text(L("Ví đã bị xoá.", "This wallet was deleted.")).foregroundStyle(.secondary)
         }
     }
 
