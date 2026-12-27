@@ -105,6 +105,14 @@ if STEP == "readver":
         print(f"[{now()}] build {RV}:", [(b["attributes"]["version"], b["attributes"]["processingState"]) for b in d]); sys.stdout.flush()
         if d and d[0]["attributes"]["processingState"] != "PROCESSING": break
         time.sleep(30)
+    bid = d[0]["id"] if d else None
+    for g in call("GET", f"/v1/apps/{AID}/betaGroups?limit=20")[1].get("data", []):
+        a = g["attributes"]
+        has = [b["id"] for b in call("GET", f"/v1/betaGroups/{g['id']}/builds?limit=50")[1].get("data", [])]
+        print("Nhóm TestFlight:", "nội bộ" if a.get("isInternalGroup") else "ngoài", "| tự phân phối:", a.get("hasAccessToAllBuilds"), "| có build mới:", bid in has)
+        if bid and a.get("isInternalGroup") and bid not in has and not a.get("hasAccessToAllBuilds"):
+            st, _ = call("POST", f"/v1/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": bid}]})
+            print("  thêm build mới vào nhóm nội bộ: HTTP", st)
     sys.exit(0)
 
 if STEP == "read":
