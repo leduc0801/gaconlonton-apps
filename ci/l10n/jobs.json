@@ -1,1 +1,4 @@
-[]
+[
+ {"run": true, "bundle": "com.leduc.thucuoikart", "version": "1.0.1", "submit": true, "waitBuildMin": 25,
+  "whatsNew": {"vi": "Thêm tiếng Anh: giao diện tự đổi theo ngôn ngữ của máy.", "en-US": "Now in English: the game follows your device language."}}
+]
