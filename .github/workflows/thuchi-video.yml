@@ -41,6 +41,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUNDLE_ID: com.leduc.thuchigon
+          REPLACE_ONLY: "1"
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/asc_video.py "$RUNNER_TEMP/v/video.mp4"

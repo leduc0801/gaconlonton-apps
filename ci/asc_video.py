@@ -7,11 +7,12 @@ os.environ["STEP"] = "lib"
 src = open(os.path.join(os.path.dirname(__file__), "asc_store.py"), encoding="utf-8").read()
 head = src.split("# version đang soạn")[0].replace('if STEP == "cancel":', 'if False:').replace('if STEP == "submit":', 'if False:')
 exec(head)
+ONLY = os.environ.get("REPLACE_ONLY") == "1"   # chỉ thay video, không rút bản
 # 1) rút khỏi hàng chờ
 st, r = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10")
 for rs in r.get("data", []):
     stt = rs["attributes"]["state"]; print("reviewSubmission", rs["id"], stt)
-    if stt in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW"):
+    if not ONLY and stt in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW"):
         ok(*call("PATCH", f"/v1/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"canceled": True}}}), "cancel")
         for i in range(40):
             time.sleep(15)
@@ -21,7 +22,7 @@ for rs in r.get("data", []):
 # 2) version + review detail
 st, r = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5")
 for v in r["data"]: print("version", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
-ver = [v for v in r["data"] if v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")][0]
+ver = [v for v in r["data"] if v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED") + (("WAITING_FOR_REVIEW",) if ONLY else ())][0]
 vid = ver["id"]
 st, r = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail")
 rid = r["data"]["id"]
@@ -50,4 +51,5 @@ for i in range(20):
     if ds.get("state") in ("COMPLETE", "FAILED"): break
 if FAIL: print("::error::", FAIL); sys.exit(1)
 # 4) gửi lại
+if ONLY: print("XONG thay video"); sys.exit(0)
 exec(open(os.path.join(os.path.dirname(__file__), "asc_submit.py"), encoding="utf-8").read())
