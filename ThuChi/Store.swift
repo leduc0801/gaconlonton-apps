@@ -365,7 +365,7 @@ enum Demo {
             if dom == 10 {
                 let a = UUID(), b = UUID()
                 txns.append(Txn(id: a, date: d.addingTimeInterval(10 * 3600), amount: 8_000_000, kind: .chi, categoryID: tchi, walletID: wallets[1].id, note: "Trả góp nhà", transfer: true, pair: b))
-                txns.append(Txn(id: b, date: d.addingTimeInterval(10 * 3600), amount: 8_000_000, kind: .thu, categoryID: tthu, walletID: wallets[4].id, note: "Trả góp nhà", transfer: true, pair: a))
+                txns.append(Txn(id: b, date: d.addingTimeInterval(10 * 3600), amount: 8_000_000, kind: .thu, categoryID: tthu, walletID: wallets.first { $0.name == "Vay mua nhà" }!.id, note: "Trả góp nhà", transfer: true, pair: a))
                 txns.append(Txn(date: d.addingTimeInterval(10 * 3600), amount: 3_200_000, kind: .chi, categoryID: cid("Nhà & hoá đơn"), walletID: wallets[1].id, note: "Lãi vay nhà", sub: "Tiền nhà"))
             }
             if dom == 15 { txns.append(Txn(date: d.addingTimeInterval(10 * 3600), amount: Int64(800 + rnd(400)) * 1000, kind: .chi, categoryID: cid("Nhà & hoá đơn"), walletID: wallets[1].id, note: "", sub: "Điện")) }

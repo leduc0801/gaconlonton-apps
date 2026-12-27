@@ -1,0 +1,21 @@
+# Tài Chính Gọn → hồ sơ App Store.
+#  • push thuchi/store  : điền hồ sơ (tên, mô tả, ảnh, độ tuổi, miễn phí, quốc gia, liên hệ duyệt). Không gửi.
+#  • push thuchi/submit : gửi Apple duyệt (chỉ khi anh Đức đồng ý).  • thuchi/cancel: rút lại.
+name: ThuChi Store
+on:
+  push:
+    branches: ["thuchi/store", "thuchi/submit", "thuchi/cancel"]
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.leduc.thuchigon
+          STEP: ${{ github.ref == 'refs/heads/thuchi/submit' && 'submit' || (github.ref == 'refs/heads/thuchi/cancel' && 'cancel' || 'prep') }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_store.py ci/store_shots
