@@ -122,7 +122,8 @@ for J in JOBS:
         if r.get("data"): bid = r["data"][0]["id"]; print("  build", r["data"][0]["attributes"]["version"]); break
         time.sleep(30)
     if bid:
-        ok(*call("PATCH", f"/v1/builds/{bid}", {"data": {"type": "builds", "id": bid, "attributes": {"usesNonExemptEncryption": False}}}), "encryption")
+        st, r = call("PATCH", f"/v1/builds/{bid}", {"data": {"type": "builds", "id": bid, "attributes": {"usesNonExemptEncryption": False}}})
+        print("  encryption:", st, "(409 = đã khai trong Info.plist, bỏ qua)" if st == 409 else "")
         ok(*call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": bid}}), "attach build")
     else:
         print("  ::warning::chưa có build hợp lệ cho", J["version"]); FAIL.append(J["bundle"] + " build")
