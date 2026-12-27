@@ -1,4 +1,6 @@
 /* Hình vẽ của game: nhân vật, biểu tượng, huy hiệu. Tất cả là SVG tự vẽ. © 2026 gaconlonton */
+const EN=(()=>{try{if(window.QB&&'EN' in QB)return !!QB.EN;const l=(navigator.languages&&navigator.languages[0])||navigator.language||'vi';return !String(l).toLowerCase().startsWith('vi')}catch(e){return false}})();
+const LX=(vi,en)=>EN?en:vi;
 (function(root){
 const INK='#3c2850';
 /* ---------- Biểu tượng nét (24×24) ---------- */
@@ -47,19 +49,19 @@ function ic(n,cls){return`<svg class="ic ${cls||''}" viewBox="0 0 24 24" fill="n
 
 /* ---------- Nhân vật Mây Bông ---------- */
 const SKINS=[
- {id:'trang',n:'Mây Trắng',b:'#ffffff',s:'#dfe9ff',c:'#ff3b5c',p:0},
- {id:'hong',n:'Mây Hồng',b:'#ffd1e6',s:'#f7a9cb',c:'#7b5cff',p:0},
- {id:'vang',n:'Mây Nắng',b:'#ffe680',s:'#ffcd3c',c:'#1e90ff',p:0},
- {id:'xanhla',n:'Mây Bạc Hà',b:'#bff3dc',s:'#83e0b8',c:'#ff8c1a',p:0},
- {id:'troi',n:'Mây Trời',b:'#bfe3ff',s:'#86c6ff',c:'#ffd60a',p:120},
- {id:'tim',n:'Mây Oải Hương',b:'#dccbff',s:'#b89cff',c:'#2ecc71',p:150},
- {id:'dao',n:'Mây Đào',b:'#ffd2b8',s:'#ffab80',c:'#00b8a9',p:150},
- {id:'giong',n:'Mây Giông',b:'#b8c0d6',s:'#8e98b5',c:'#ffd60a',p:200},
- {id:'cauvong',n:'Mây Cầu Vồng',b:'url(#rb)',s:'#c9b6ff',c:'#ff3b5c',p:350},
- {id:'dem',n:'Mây Đêm Sao',b:'#2a2f7a',s:'#1c1f5c',c:'#ffd60a',p:450,dark:1},
- {id:'vangkim',n:'Mây Vàng Kim',b:'url(#gold)',s:'#e0a500',c:'#7b2cff',p:500}];
-const HATS=[{id:'',n:'Không đội',p:0},{id:'no',n:'Nơ xinh',p:60},{id:'hoa',n:'Hoa cúc',p:70},{id:'mu',n:'Mũ lưỡi trai',p:90},{id:'tiec',n:'Mũ tiệc',p:120},{id:'saobang',n:'Kẹp ngôi sao',p:150},{id:'vuongmien',n:'Vương miện',p:400}];
-const TRAILS=[{id:'',n:'Không có',p:0},{id:'lapanh',n:'Lấp lánh',p:80},{id:'bongbong',n:'Bong bóng',p:100},{id:'sao',n:'Ngôi sao',p:120},{id:'tim',n:'Trái tim',p:120},{id:'cauvong',n:'Cầu vồng',p:250}];
+ {id:'trang',n:LX('Mây Trắng','White Puffy'),b:'#ffffff',s:'#dfe9ff',c:'#ff3b5c',p:0},
+ {id:'hong',n:LX('Mây Hồng','Pink Puffy'),b:'#ffd1e6',s:'#f7a9cb',c:'#7b5cff',p:0},
+ {id:'vang',n:LX('Mây Nắng','Sunny Puffy'),b:'#ffe680',s:'#ffcd3c',c:'#1e90ff',p:0},
+ {id:'xanhla',n:LX('Mây Bạc Hà','Mint Puffy'),b:'#bff3dc',s:'#83e0b8',c:'#ff8c1a',p:0},
+ {id:'troi',n:LX('Mây Trời','Sky Puffy'),b:'#bfe3ff',s:'#86c6ff',c:'#ffd60a',p:120},
+ {id:'tim',n:LX('Mây Oải Hương','Lavender Puffy'),b:'#dccbff',s:'#b89cff',c:'#2ecc71',p:150},
+ {id:'dao',n:LX('Mây Đào','Peach Puffy'),b:'#ffd2b8',s:'#ffab80',c:'#00b8a9',p:150},
+ {id:'giong',n:LX('Mây Giông','Storm Puffy'),b:'#b8c0d6',s:'#8e98b5',c:'#ffd60a',p:200},
+ {id:'cauvong',n:LX('Mây Cầu Vồng','Rainbow Puffy'),b:'url(#rb)',s:'#c9b6ff',c:'#ff3b5c',p:350},
+ {id:'dem',n:LX('Mây Đêm Sao','Starry Night Puffy'),b:'#2a2f7a',s:'#1c1f5c',c:'#ffd60a',p:450,dark:1},
+ {id:'vangkim',n:LX('Mây Vàng Kim','Golden Puffy'),b:'url(#gold)',s:'#e0a500',c:'#7b2cff',p:500}];
+const HATS=[{id:'',n:LX('Không đội','No hat'),p:0},{id:'no',n:LX('Nơ xinh','Cute bow'),p:60},{id:'hoa',n:LX('Hoa cúc','Daisy'),p:70},{id:'mu',n:LX('Mũ lưỡi trai','Cap'),p:90},{id:'tiec',n:LX('Mũ tiệc','Party hat'),p:120},{id:'saobang',n:LX('Kẹp ngôi sao','Star clip'),p:150},{id:'vuongmien',n:LX('Vương miện','Crown'),p:400}];
+const TRAILS=[{id:'',n:LX('Không có','None'),p:0},{id:'lapanh',n:LX('Lấp lánh','Sparkles'),p:80},{id:'bongbong',n:LX('Bong bóng','Bubbles'),p:100},{id:'sao',n:LX('Ngôi sao','Stars'),p:120},{id:'tim',n:LX('Trái tim','Hearts'),p:120},{id:'cauvong',n:LX('Cầu vồng','Rainbow'),p:250}];
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
 function hatSVG(h){
  if(h==='no')return`<g transform="translate(150 34) rotate(18)"><path d="M0 0l-26-14v28zM0 0l26-14v28z" fill="#ff5fa2" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle r="8" fill="#ff86c0" stroke="${INK}" stroke-width="4"/></g>`;
