@@ -1,22 +1,22 @@
 // Hình vẽ của app: biểu đồ cột có ngôi sao, ngôi sao, huy hiệu, biểu tượng thanh điều hướng.
 const star5 = (R, r = .55) => "M" + [...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * r : R; return (q * Math.cos(a)).toFixed(1) + " " + (q * Math.sin(a)).toFixed(1); }).join("L") + "Z";
 const GOLD = '<linearGradient id="g" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".5" stop-color="#ffd95e"/><stop offset="1" stop-color="#ffab2e"/></linearGradient>';
-const EYE = "#15211B";
+const EYE = "#3a1d5c";
 // Hình minh hoạ chính (thay linh vật trăng): ba cột vàng tăng dần, ngôi sao ở đỉnh, cùng icon app.
 // mood: vui (có lấp lánh), cuoi/ngu (bình thường); kinh: giữ tham số cũ, không dùng.
-function moon(mood = "cuoi", kinh = true, label = "Biểu đồ cột và ngôi sao") {
-  const O = "#15211B";
-  const spark = (x, y, r) => `<path transform="translate(${x} ${y})" d="${star5(r, .4)}" fill="#F6C24E"/>`;
+function moon(mood = "cuoi", kinh = true, label = LX("Biểu đồ cột và ngôi sao","Bar chart and star")) {
+  const O = "#3a254f";
+  const spark = (x, y, r) => `<path transform="translate(${x} ${y})" d="${star5(r, .4)}" fill="#fff3bf"/>`;
   const sp = mood === "vui" ? spark(-78, -70, 10) + spark(84, 6, 8) + spark(-30, -92, 6) : "";
   return `<svg class="art" viewBox="-104 -104 214 214" role="img" aria-label="${label}"><defs>${GOLD}</defs>
-<circle r="94" fill="#E6EEFB"/>
+<circle r="94" fill="#ffffff1f"/>
 <g stroke="${O}" stroke-width="7" stroke-linejoin="round"><rect x="-66" y="10" width="34" height="58" rx="9" fill="#fff3bf"/><rect x="-14" y="-22" width="34" height="90" rx="9" fill="url(#g)"/><rect x="38" y="-54" width="34" height="122" rx="9" fill="url(#g)"/></g>
-<path d="M-64-10L-4-40L44-66" fill="none" stroke="#2F5BB7" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
-<path transform="translate(58 -82)" d="${star5(24)}" fill="#F6C24E" stroke="#F6C24E" stroke-width="9" stroke-linejoin="round"/>${sp}</svg>`;
+<path d="M-64-10L-4-40L44-66" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+<path transform="translate(58 -82)" d="${star5(24)}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>${sp}</svg>`;
 }
 const bigStar = (s = 120) => `<svg viewBox="-40 -40 80 80" width="${s}" height="${s}" aria-hidden="true"><path d="${star5(26)}" fill="#ffd95e" stroke="#ffd95e" stroke-width="12" stroke-linejoin="round"/></svg>`;
 // Huy hiệu khoá: ngôi sao có số khoá
-const badge = (n, on) => `<svg viewBox="-40 -40 80 80" aria-hidden="true"><defs>${GOLD}</defs><circle r="34" fill="${on ? "url(#g)" : "#EEF1EC"}" stroke="${on ? "#15211B" : "#E3E6DF"}" stroke-width="4"/><path d="${star5(16)}" fill="${on ? "#fff" : "#C9CFC8"}" stroke="${on ? "#fff" : "#C9CFC8"}" stroke-width="5" stroke-linejoin="round" transform="translate(0 -4)"/><text y="26" text-anchor="middle" font-size="13" font-weight="700" fill="${on ? "#15211B" : "#8A938C"}">${n}</text></svg>`;
+const badge = (n, on) => `<svg viewBox="-40 -40 80 80" aria-hidden="true"><defs>${GOLD}</defs><circle r="34" fill="${on ? "url(#g)" : "#ffffff22"}" stroke="${on ? "#3a254f" : "#ffffff55"}" stroke-width="4"/><path d="${star5(16)}" fill="${on ? "#fff" : "#ffffff55"}" stroke="${on ? "#fff" : "#ffffff00"}" stroke-width="5" stroke-linejoin="round" transform="translate(0 -4)"/><text y="26" text-anchor="middle" font-size="13" font-weight="700" fill="${on ? "#3a1d5c" : "#ffffffaa"}">${n}</text></svg>`;
 const LOCK = `<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 const ICON = {
   hoc: `<path d="M12 6.5C9.5 4.5 6 4.3 3 5v13.5c3-.7 6.5-.5 9 1.5 2.5-2 6-2.2 9-1.5V5c-3-.7-6.5-.5-9 1.5Zm0 0V20"/>`,
@@ -25,7 +25,7 @@ const ICON = {
 };
 // Biểu tượng phần thưởng sau mỗi bài: 8 đồ vật dân văn phòng, cùng nét viền với trăng.
 const CUTE = (() => {
-  const O = "#15211B", s = `stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+  const O = "#3a254f", s = `stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
   const spark = (x, y, r = 7, c = "#ffd95e") => `<path d="M${x} ${y - r}L${x + r * .3} ${y - r * .3}L${x + r} ${y}L${x + r * .3} ${y + r * .3}L${x} ${y + r}L${x - r * .3} ${y + r * .3}L${x - r} ${y}L${x - r * .3} ${y - r * .3}Z" fill="${c}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`;
   return {
     // bóng đèn ý tưởng
