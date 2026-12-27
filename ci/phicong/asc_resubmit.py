@@ -115,6 +115,52 @@ if STEP == "readver":
             print("  thêm build mới vào nhóm nội bộ: HTTP", st)
     sys.exit(0)
 
+if STEP == "submit104":
+    # Tạo bản 1.0.4 (chỉ đổi icon), gắn build 7, ghi "Có gì mới", tự phát hành sau duyệt, gửi duyệt.
+    NV, NB = "1.0.4", "7"
+    WN = {"vi": "Icon mới tươi sáng hơn.", "en": "A fresh new app icon."}
+    v = [x for x in versions() if x["attributes"]["versionString"] == NV]
+    if v: nid = v[0]["id"]; print("Đã có bản", NV, v[0]["attributes"]["appStoreState"])
+    else:
+        nid = need(*call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
+            "attributes": {"platform": "IOS", "versionString": NV, "releaseType": "AFTER_APPROVAL", "copyright": "2026 gaconlonton"},
+            "relationships": {"app": {"data": {"type": "apps", "id": AID}}}}}), "tạo bản " + NV)["data"]["id"]
+    need(*call("PATCH", f"/v1/appStoreVersions/{nid}", {"data": {"type": "appStoreVersions", "id": nid, "attributes": {"releaseType": "AFTER_APPROVAL"}}}), "tự phát hành sau duyệt")
+    bd = None
+    for i in range(10):
+        d = call("GET", f"/v1/builds?filter[app]={AID}&filter[preReleaseVersion.version]={NV}&filter[version]={NB}&limit=1")[1].get("data", [])
+        if d and d[0]["attributes"]["processingState"] == "VALID": bd = d[0]; break
+        time.sleep(20)
+    if not bd: print("!! build chưa sẵn sàng"); sys.exit(1)
+    need(*call("PATCH", f"/v1/appStoreVersions/{nid}/relationships/build", {"data": {"type": "builds", "id": bd["id"]}}), "gắn build " + NB)
+    for i in range(10):
+        locs = call("GET", f"/v1/appStoreVersions/{nid}/appStoreVersionLocalizations?limit=50")[1].get("data", [])
+        if locs: break
+        time.sleep(10)
+    for loc in locs:
+        lc = loc["attributes"]["locale"]; txt = WN["vi"] if lc.startswith("vi") else WN["en"]
+        need(*call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": txt}}}), "có gì mới " + lc)
+    # check() dùng WANT_BUILD
+    WANT_BUILD = NB
+    globals()["WANT_BUILD"] = NB
+    if not check(nid): print("!! Hồ sơ thiếu, chưa gửi"); sys.exit(1)
+    for i in range(20):
+        busy = [x for x in subs() if x["attributes"]["state"] in ("CANCELING", "WAITING_FOR_REVIEW", "IN_REVIEW")]
+        if not busy: break
+        print("chờ lượt cũ:", [x["attributes"]["state"] for x in busy]); time.sleep(15)
+    ready = [x for x in subs() if x["attributes"]["state"] == "READY_FOR_REVIEW"]
+    sid = ready[0]["id"] if ready else need(*call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": AID}}}}}), "tạo lượt duyệt")["data"]["id"]
+    if not call("GET", f"/v1/reviewSubmissions/{sid}/items")[1].get("data"):
+        need(*call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sid}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": nid}}}}}), "thêm bản " + NV)
+    r = need(*call("PATCH", f"/v1/reviewSubmissions/{sid}", {"data": {"type": "reviewSubmissions", "id": sid, "attributes": {"submitted": True}}}), "GỬI DUYỆT")
+    print("Lượt duyệt:", r.get("data", {}).get("attributes", {}).get("state"))
+    time.sleep(10)
+    nv = [x for x in versions() if x["attributes"]["versionString"] == NV][0]
+    print(f"[{now()}] {NV} trạng thái: {nv['attributes']['appStoreState']}")
+    sys.exit(0)
+
 if STEP == "read":
     for i in range(30):
         d = call("GET", f"/v1/builds?filter[app]={AID}&filter[preReleaseVersion.version]=1.0.3&sort=-uploadedDate&limit=5")[1].get("data", [])
