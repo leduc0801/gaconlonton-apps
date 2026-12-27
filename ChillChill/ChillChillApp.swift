@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         // Nhạc chill vẫn phát khi gạt nút im lặng, và không tắt nhạc của app khác.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
         return true
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
@@ -81,6 +82,7 @@ struct ChillView: UIViewRepresentable {
         let cfg = WKWebViewConfiguration()
         cfg.userContentController = ucc
         cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.allowsInlineMediaPlayback = true
         cfg.websiteDataStore = .default()
 
         let wv = WKWebView(frame: .zero, configuration: cfg)

@@ -1,4 +1,4 @@
-// Tính ngày Tết Âm lịch Việt Nam (múi giờ +7) cho bất kỳ năm nào.
+// Đổi ngày âm lịch Việt Nam (múi giờ +7) sang dương lịch cho bất kỳ năm nào.
 // Thuật toán thiên văn của Hồ Ngọc Đức (âm lịch Việt Nam), viết gọn lại.
 const Lunar = (() => {
   const TZ = 7, PI = Math.PI, INT = Math.floor;
@@ -57,21 +57,26 @@ const Lunar = (() => {
     do { last = arc; i++; arc = sunLongDay(newMoonDay(k + i)); } while (arc != last && i < 14);
     return i - 1;
   }
-  // Ngày dương của mùng 1 tháng Giêng âm lịch năm yy.
-  function tet(yy) {
-    const a11 = month11(yy - 1), b11 = month11(yy);
+  // Ngày dương của ngày dd tháng mm âm lịch (không nhuận) năm âm yy.
+  function toSolar(dd, mm, yy) {
+    let a11, b11;
+    if (mm < 11) { a11 = month11(yy - 1); b11 = month11(yy); }
+    else { a11 = month11(yy); b11 = month11(yy + 1); }
     const k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853);
-    let off = 2; // tháng Giêng = tháng 11 + 2
+    let off = mm - 11; if (off < 0) off += 12;
     if (b11 - a11 > 365 && off >= leapOffset(a11)) off += 1;
-    const [d, m, y] = jdToDate(newMoonDay(k + off));
+    const [d, m, y] = jdToDate(newMoonDay(k + off) + dd - 1);
     return new Date(y, m - 1, d);
   }
-  // Tết sắp tới tính từ ngày `from` (0h).
-  function nextTet(from) {
-    let t = tet(from.getFullYear());
-    if (t < from) t = tet(from.getFullYear() + 1);
-    return t;
+  // Ngày dương của mùng 1 tháng Giêng âm lịch năm yy.
+  const tet = yy => toSolar(1, 1, yy);
+  // Lần tới (tính cả hôm nay) của ngày dd/mm âm lịch, tính từ `from` (0h).
+  function nextLunar(dd, mm, from) {
+    const y = from.getFullYear();
+    for (const yy of [y - 1, y, y + 1]) { const t = toSolar(dd, mm, yy); if (t >= from) return t; }
+    return toSolar(dd, mm, y + 1);
   }
-  return { tet, nextTet };
+  const nextTet = from => nextLunar(1, 1, from);
+  return { tet, toSolar, nextLunar, nextTet };
 })();
 if (typeof module !== 'undefined') module.exports = Lunar;

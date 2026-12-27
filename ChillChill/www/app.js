@@ -47,12 +47,37 @@ $('hello').textContent=h<11?'Chào buổi sáng. Hôm nay chill nhẹ thôi nha.
 $('date').textContent=WD[today.getDay()].replace(/^./,x=>x.toUpperCase())+', '+today.getDate()+'/'+(today.getMonth()+1);
 const st=St.get('streak',{last:-1,n:0});if(st.last!==dayN){st.n=st.last===dayN-1?st.n+1:1;st.last=dayN;St.set('streak',st)}$('streak').textContent='Ngày chill thứ '+st.n;
 
-/* ---------- Đếm ngày ---------- */
-const tet=Lunar.nextTet(today);
-function countdowns(){const wk=toSat(today);
- $('cds').innerHTML=[["Cuối tuần",wk,(5-Math.min(wk,5))/5],["Giáng sinh",days(nextMD(12,25))],["Tết Dương",days(nextMD(1,1))],["Tết Âm",days(tet)]].map(([n,d,p])=>`<div class="cd"><span>${n}</span><b>${d==0?'Nay':d}</b><small>${d==0?'vui lên nào':'ngày nữa'}</small>${p!=null?`<div class="bar"><i style="width:${Math.round(p*100)}%"></i></div>`:''}</div>`).join('');
- $('tetNote').textContent='Mùng 1 Tết tới rơi vào '+WD[tet.getDay()]+', '+tet.getDate()+'/'+(tet.getMonth()+1)+'/'+tet.getFullYear()+'.'}
+/* ---------- Đếm ngày: cuối tuần + các ngày lễ gần nhất (tự đổi khi lễ qua) ---------- */
+// [tên ngắn, tên đầy đủ, tháng, ngày, âm lịch?, lời chúc khi tới ngày]
+const HOLIDAYS=[
+ ['Tết Dương','Tết Dương lịch',1,1,0,'Chúc mừng năm mới!'],
+ ['Valentine','Valentine',2,14,0,'Valentine vui vẻ, thương mình trước nha!'],
+ ['Ngày 8/3','Quốc tế Phụ nữ 8/3',3,8,0,'Chúc mừng ngày 8/3, luôn xinh và vui nha!'],
+ ['Lễ 30/4','Lễ 30/4 và 1/5',4,30,0,'Nghỉ lễ vui vẻ nha!'],
+ ['Ngày 1/6','Quốc tế Thiếu nhi 1/6',6,1,0,'Tết Thiếu nhi vui vẻ, ai cũng là em bé!'],
+ ['Quốc khánh','Quốc khánh 2/9',9,2,0,'Mừng Quốc khánh, nghỉ lễ vui vẻ!'],
+ ['Ngày 20/10','Phụ nữ Việt Nam 20/10',10,20,0,'Chúc mừng ngày 20/10!'],
+ ['Halloween','Halloween',10,31,0,'Halloween vui vẻ, nhớ ăn kẹo nha!'],
+ ['Ngày 20/11','Nhà giáo Việt Nam 20/11',11,20,0,'Chúc mừng ngày Nhà giáo Việt Nam!'],
+ ['Giáng sinh','Giáng sinh',12,25,0,'Giáng sinh vui vẻ!'],
+ ['Ông Táo','Ông Công Ông Táo (23 tháng Chạp)',12,23,1,'Hôm nay tiễn ông Táo về trời rồi.'],
+ ['Tết Âm','Tết Nguyên đán',1,1,1,'Mùng 1 Tết rồi, năm mới nhẹ nhàng nha!'],
+ ['Giỗ Tổ','Giỗ Tổ Hùng Vương (10/3 âm)',3,10,1,'Hôm nay Giỗ Tổ Hùng Vương, nghỉ ngơi vui vẻ nha!'],
+ ['Đoan ngọ','Tết Đoan ngọ (5/5 âm)',5,5,1,'Tết Đoan ngọ, nhớ ăn hoa quả nha!'],
+ ['Vu Lan','Lễ Vu Lan (Rằm tháng 7)',7,15,1,'Vu Lan rồi, gọi điện cho bố mẹ nha.'],
+ ['Trung thu','Tết Trung thu (15/8 âm)',8,15,1,'Trung thu vui vẻ, ăn bánh ngắm trăng thôi!']];
+// Các ngày lễ sắp tới (tính cả hôm nay), gần nhất trước.
+const upcoming=(from=today)=>HOLIDAYS.map(([n,f,m,d,l,w])=>{const t=l?Lunar.nextLunar(d,m,from):nextMD(m,d,from);return{n,f,w,t,d:days(t,from)}}).sort((x,y)=>x.d-y.d);
+const fmtD=t=>WD[t.getDay()]+', '+t.getDate()+'/'+(t.getMonth()+1)+'/'+t.getFullYear();
+const tet=Lunar.nextTet(today),upc=upcoming();
+function countdowns(){const wk=toSat(today),near=upc.slice(0,3);
+ $('cds').innerHTML=[["Cuối tuần",wk,(5-Math.min(wk,5))/5],...near.map(x=>[x.n,x.d])].map(([n,d,p],i)=>`<div class="cd${i==1?' next':''}"><span>${n}</span><b>${d==0?'Nay':d}</b><small>${d==0?'vui lên nào':'ngày nữa'}</small>${p!=null?`<div class="bar"><i style="width:${Math.round(p*100)}%"></i></div>`:''}</div>`).join('');
+ const h0=upc[0];
+ $('nextNote').textContent=h0.d==0?'Hôm nay là '+h0.f+'. '+h0.w:'Gần nhất: '+h0.f+', '+fmtD(h0.t)+'.';
+ $('tetNote').textContent=h0.n=='Tết Âm'?'':near.some(x=>x.n=='Tết Âm')?'Mùng 1 Tết rơi vào '+fmtD(tet)+'.':'Còn '+days(tet)+' ngày nữa là Tết, mùng 1 rơi vào '+fmtD(tet)+'.'}
 countdowns();
+// Đúng ngày lễ: mở thẻ đếm ngày thì bắn pháo hoa một lần.
+{let fired=false;document.addEventListener('slide',e=>{if(!fired&&upc[0].d==0&&e.detail==Deck.idx('count')){fired=true;FX.show(4)}})}
 
 /* ---------- Câu vui, fun fact, món ăn, nhiệm vụ ---------- */
 let jo=0,fo=0,dio=0;
@@ -97,8 +122,12 @@ pad.onpointerup=pad.onpointercancel=()=>{if(dr){dr=false;autosave()}};
 const T=Music.tracks;$('tracks').innerHTML=Object.keys(T).map(k=>`<button data-k="${k}" aria-pressed="false">${T[k].name}</button>`).join('');
 const ui=()=>{[...$('tracks').children].forEach(b=>b.setAttribute('aria-pressed',Music.on&&Music.cur==b.dataset.k));$('m1').textContent=Music.on?'Tắt nhạc':'Bật nhạc chill';$('mus').textContent=Music.on?'Tắt':'Nhạc'};
 const fav=St.get('track','snow');
-$('tracks').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(Music.on&&Music.cur==b.dataset.k)Music.stop();else{Music.stop();Music.play(b.dataset.k);St.set('track',b.dataset.k)}ui();haptic()};
-[$('m1'),$('mus')].forEach(b=>b.onclick=()=>{Music.on?Music.stop():Music.play(Music.on?null:(St.get('track',fav)));ui();haptic()});
+$('tracks').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(Music.on&&Music.cur==b.dataset.k){Music.stop();St.set('music',false)}else{Music.stop();Music.play(b.dataset.k);St.set('track',b.dataset.k);St.set('music',true)}ui();haptic()};
+[$('m1'),$('mus')].forEach(b=>b.onclick=()=>{if(Music.on){Music.stop();St.set('music',false)}else{Music.play(St.get('track',fav));St.set('music',true)}ui();haptic()});
+// Nhạc nền bật sẵn (nhớ lựa chọn tắt/bật). iOS có thể chờ lần chạm đầu tiên mới cho phát tiếng.
+if(St.get('music',true)){Music.play(fav);ui();
+ const kick=()=>{if(Music.on&&!Music.running())Music.play();if(!Music.on||Music.running())['pointerdown','touchend','click'].forEach(t=>removeEventListener(t,kick,true))};
+ ['pointerdown','touchend','click'].forEach(t=>addEventListener(t,kick,true))}
 document.addEventListener('visibilitychange',()=>{document.hidden?Music.pause():Music.resume()});
 
 /* ---------- Bài hát hôm nay (mở YouTube khi bấm) ---------- */
@@ -119,10 +148,10 @@ document.addEventListener('slide',e=>{if(e.detail==Deck.count-1)FX.show(4)});
 function reminderFor(d){
  const n=dayNo(d),parts=[],wk=toSat(d),w=d.getDay();
  parts.push(w==6||w==0?'Cuối tuần rồi, nghỉ ngơi thôi.':w==5?'Mai là thứ Bảy rồi!':`Còn ${wk} ngày nữa là tới thứ Bảy.`);
- const noel=days(nextMD(12,25,d),d),ny=days(nextMD(1,1,d),d),lt=days(Lunar.nextTet(d),d);
- if(noel==0)parts.push('Giáng sinh vui vẻ!');else if(noel<=14)parts.push(`Còn ${noel} ngày tới Giáng sinh.`);
- if(ny==0)parts.push('Chúc mừng năm mới!');else if(ny<=45)parts.push(`Còn ${ny} ngày tới Tết Dương.`);
- if(lt==0)parts.push('Mùng 1 Tết rồi, năm mới nhẹ nhàng nha!');else parts.push(`Còn ${lt} ngày nữa là Tết.`);
+ const up=upcoming(d),h0=up[0];
+ if(h0.d==0)parts.push(h0.w);
+ const nx=up.find(x=>x.d>0);parts.push(nx.d==1?`Mai là ${nx.f} rồi!`:`Còn ${nx.d} ngày tới ${nx.f}.`);
+ const lt=days(Lunar.nextTet(d),d);if(nx.n!='Tết Âm'&&lt>0&&lt<=60)parts.push(`Còn ${lt} ngày nữa là Tết.`);
  return{y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),title:pickAt(HELLO,n),body:parts.join(' ')+' Fun fact: '+pickAt(FACTS,n)}}
 const rem=St.get('remind',{on:false,time:'08:00'});
 $('rTime').value=rem.time;
