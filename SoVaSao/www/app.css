@@ -113,3 +113,5 @@ h2{font-weight:700;font-size:28px;line-height:1.22;text-wrap:balance}
 @keyframes in{from{opacity:0}}
 @media(max-height:700px){.pic svg{width:min(60vw,30vh)}.key{font-size:34px;margin-top:8px}h1{font-size:34px}.tap{margin:14px 0 14px;width:min(60vw,30vh)}.say{min-height:84px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#sky b{display:none}}
+
+html[lang=en] #opts .ok::after{content:"Correct"}html[lang=en] #opts .no::after{content:"Your pick"}
