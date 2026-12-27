@@ -186,7 +186,7 @@ const DUA = {
     const on = (s, f) => { const e = $(s); if (e) e.onclick = f; };
     on(".d-tk", () => this.taiKhoan()); on(".d-luat", () => this.luat()); on(".d-choi", () => { tab = "choi"; start(); });
     on(".d-tao", () => this.taoNhom()); on(".d-nhap", () => this.vaoNhom());
-    on(".d-moi", () => chiaSe(`Vào ${x.nhom.ten} thi đố vui với mình nhé. Mở app Số & Sao: Đố vui, mục Đua hạng, nhập mã ${x.nhom.ma}.${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`));
+    on(".d-moi", () => chiaSe(`Vào ${x.nhom.ten} thi đố vui với mình nhé. Mở app Đố Sao, mục Đua hạng, nhập mã ${x.nhom.ma}.${window.CONFIG?.link ? "\n" + CONFIG.link : ""}`));
     document.querySelectorAll(".d-them").forEach(b => b.onclick = () => this.chon(x.nhom.tv[b.dataset.n]));
   },
   dong: (r, n, giua, cuoi = "") => `<li class="${r.toi ? "toi" : ""}"><span class="thu">${n + 1}</span><svg width="34" height="34" viewBox="-104 -104 208 208" aria-hidden="true"><circle r="100" fill="${r.toi ? "#24104f" : MAU[n % 7]}"/><circle cx="-34" cy="-30" r="22" fill="#fff" opacity=".45"/></svg><div>${giua}</div><b>${r.d}</b>${cuoi}</li>`,

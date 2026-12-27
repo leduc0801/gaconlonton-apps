@@ -1,4 +1,4 @@
-# Số & Sao: Đố vui
+# Đố Sao (tên cũ Số & Sao: Đố vui)
 
 App iOS: trang web trong `SoVaSao/www` gói trong vỏ Swift. Đặt ở repo này để dùng chung khóa App Store Connect.
 

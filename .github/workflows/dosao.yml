@@ -1,0 +1,84 @@
+# Đố Sao (ex Số & Sao: Đố vui): build TestFlight và các bước App Store Connect, chạy trên nhánh claude/project-thread-2uxmhr.
+#  • đổi ci/dosao/STEP (dòng 1: read|cancel|newver|prep|submit, dòng 2: VERSION, dòng 3: BUILD_NO) → chạy ci/dosao/run.py
+#  • đổi ci/dosao/BUILD (dòng 1: số build) → archive, ký, upload TestFlight (KHÔNG gửi duyệt)
+name: DoSao
+on:
+  push:
+    branches: ["claude/project-thread-2uxmhr"]
+    paths: ["ci/dosao/STEP", "ci/dosao/BUILD"]
+env:
+  BUNDLE_ID: com.leduc.sovasao
+  APP_NAME: Do Sao
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    outputs:
+      step: ${{ steps.d.outputs.step }}
+      build: ${{ steps.d.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: d
+        run: |
+          ch=$(git diff --name-only HEAD~1 HEAD || echo "ci/dosao/STEP")
+          echo "$ch"
+          echo "step=$(echo "$ch" | grep -q '^ci/dosao/STEP$' && echo yes || echo no)" >> $GITHUB_OUTPUT
+          echo "build=$(echo "$ch" | grep -q '^ci/dosao/BUILD$' && echo yes || echo no)" >> $GITHUB_OUTPUT
+  asc:
+    needs: which
+    if: needs.which.outputs.step == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          export STEP=$(sed -n 1p ci/dosao/STEP) VERSION=$(sed -n 2p ci/dosao/STEP) BUILD_NO=$(sed -n 3p ci/dosao/STEP)
+          python3 ci/dosao/run.py
+  testflight:
+    needs: which
+    if: needs.which.outputs.build == 'yes'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: XcodeGen
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project SoVaSao.xcodeproj -scheme SoVaSao \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/SoVaSao.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=$(sed -n 1p ci/dosao/BUILD) | tee archive.log | xcbeautify
+      - name: Export + upload
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/SoVaSao.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: TestFlight nhóm nội bộ
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_beta.py
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: dosao-log, path: "*.log" }
