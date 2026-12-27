@@ -39,20 +39,32 @@ if STEP == "submit":
 
 # version đang soạn
 st, r = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5")
-ver = [v for v in r["data"] if v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")][0]
-vid = ver["id"]; print("Version", ver["attributes"]["versionString"], vid)
+EDIT = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")
+eds = [v for v in r["data"] if v["attributes"]["appStoreState"] in EDIT]
+LIVE = any(v["attributes"]["appStoreState"] == "READY_FOR_SALE" for v in r["data"])
+WANT = META.get("version")
+if not eds and WANT:
+    st, rr = call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": WANT},
+                  "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})
+    ok(st, rr, f"create version {WANT}")
+    eds = [rr["data"]] if st < 300 else []
+ver = eds[0]
+if WANT and ver["attributes"]["versionString"] != WANT:
+    ok(*call("PATCH", f"/v1/appStoreVersions/{ver['id']}", {"data": {"type": "appStoreVersions", "id": ver["id"], "attributes": {"versionString": WANT}}}), "version string")
+vid = ver["id"]; print("Version", WANT or ver["attributes"]["versionString"], vid, "update" if LIVE else "first")
 ok(*call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {
     "copyright": META["copyright"], "releaseType": "AFTER_APPROVAL"}}}), "copyright")
 
 # build mới nhất đã xử lý xong
-st, r = call("GET", f"/v1/builds?filter[app]={app_id}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")
+st, r = call("GET", f"/v1/builds?filter[app]={app_id}&filter[processingState]=VALID&sort=-uploadedDate&limit=1" + (f"&filter[preReleaseVersion.version]={WANT}" if WANT else ""))
 if r.get("data"):
     bid = r["data"][0]["id"]; print("Build", r["data"][0]["attributes"]["version"])
     ok(*call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": bid}}), "attach build")
 
 # app info: danh mục + bản địa hoá
 st, r = call("GET", f"/v1/apps/{app_id}/appInfos")
-info = [i for i in r["data"] if i["attributes"].get("appStoreState") != "READY_FOR_SALE"][0]["id"]
+_inf = [i for i in r["data"] if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE")]
+info = (_inf or r["data"])[0]["id"]
 ok(*call("PATCH", f"/v1/appInfos/{info}", {"data": {"type": "appInfos", "id": info, "relationships": {
     "primaryCategory": {"data": {"type": "appCategories", "id": META["primaryCategory"]}}}}}), "category")
 st, r = call("GET", f"/v1/appInfos/{info}/appInfoLocalizations")
@@ -67,6 +79,7 @@ st, r = call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")
 vlocs = {x["attributes"]["locale"]: x["id"] for x in r["data"]}
 for loc, m in META["locales"].items():
     attrs = {"description": m["description"], "keywords": m["keywords"], "promotionalText": m["promotionalText"], "supportUrl": META["supportUrl"]}
+    if LIVE and m.get("whatsNew"): attrs["whatsNew"] = m["whatsNew"]
     if loc in vlocs:
         st, rr = call("PATCH", f"/v1/appStoreVersionLocalizations/{vlocs[loc]}", {"data": {"type": "appStoreVersionLocalizations", "id": vlocs[loc], "attributes": attrs}})
     else:
@@ -141,7 +154,9 @@ st, r = call("GET", f"/v1/apps/{app_id}/appPriceSchedule")
 has_price = st < 300 and r.get("data")
 st, r = call("GET", f"/v1/apps/{app_id}/appPricePoints?filter[territory]=USA&limit=200")
 free = [p for p in r.get("data", []) if float(p["attributes"].get("customerPrice") or 1) == 0.0]
-if free:
+if has_price:
+    print("price already set")
+elif free:
     ok(*call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
         "app": {"data": {"type": "apps", "id": app_id}},
         "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
