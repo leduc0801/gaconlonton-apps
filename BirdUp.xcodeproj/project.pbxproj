@@ -13,6 +13,8 @@
 		0DA4AA5B4ADAAAA1A360062E /* Sfx.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDB7A919CA655040E2384C1 /* Sfx.swift */; };
 		5AB77AA9B7861F5B6933B39D /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75955F20D14F7218718480F3 /* Store.swift */; };
 		DCB5039E1B8D057334E9C8BE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8D562B3E40B6C9EC53F38F07 /* Assets.xcassets */; };
+		A1B2C3D4E5F6A7B8C9D0E101 /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E102 /* Lang.swift */; };
+		A1B2C3D4E5F6A7B8C9D0E103 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E104 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +26,9 @@
 		ADDB7A919CA655040E2384C1 /* Sfx.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sfx.swift; sourceTree = "<group>"; };
 		75955F20D14F7218718480F3 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		8D562B3E40B6C9EC53F38F07 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E102 /* Lang.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lang.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E105 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E106 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,12 +67,26 @@
 				A9858415B03C8411FF6C564E /* Art.swift */,
 				ADDB7A919CA655040E2384C1 /* Sfx.swift */,
 				75955F20D14F7218718480F3 /* Store.swift */,
+				A1B2C3D4E5F6A7B8C9D0E102 /* Lang.swift */,
+				A1B2C3D4E5F6A7B8C9D0E104 /* InfoPlist.strings */,
 				8D562B3E40B6C9EC53F38F07 /* Assets.xcassets */,
 			);
 			path = BirdUp;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
+
+/* Begin PBXVariantGroup section */
+		A1B2C3D4E5F6A7B8C9D0E104 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1B2C3D4E5F6A7B8C9D0E106 /* vi */,
+				A1B2C3D4E5F6A7B8C9D0E105 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXNativeTarget section */
 		42AEFBAE01D2DFD981F7DA7D /* BirdUp */ = {
@@ -126,6 +145,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F6A7B8C9D0E103 /* InfoPlist.strings in Resources */,
 				DCB5039E1B8D057334E9C8BE /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -137,6 +157,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F6A7B8C9D0E101 /* Lang.swift in Sources */,
 				6D369665FF8DF813DBB2D249 /* AppDelegate.swift in Sources */,
 				7DDBFCAF7869526669820109 /* GameViewController.swift in Sources */,
 				71D6EBFA7E4BFDFCFF78CDFC /* GameScene.swift in Sources */,
@@ -212,7 +233,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leduc.birdup;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -242,7 +263,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leduc.birdup;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

@@ -617,7 +617,7 @@ enum Art {
                 g.fill(circlePath(pk.minX + 16 * u, pk.midY, 5 * u), 0xFF6B3A1C)
                 g.fill(circlePath(pk.maxX - 16 * u, pk.midY, 5 * u), 0xFF6B3A1C)
                 var tf = uiFont(31 * u, black: false)
-                let tag = "Bay cao - Thu thập coin - Vượt thử thách!"
+                let tag = L("Bay cao - Thu thập coin - Vượt thử thách!", "Fly high - Grab coins - Beat the challenge!")
                 let tw = textWidth(tag, tf), avail = pk.width - 56 * u
                 if tw > avail { tf = uiFont(31 * u * avail / tw, black: false) }
                 g.text(tag, tf, 0xFFFFF4E0, cx, g.midBase(tf, pk.midY), stroke: 0xFF5A2C10, sw: 6 * u)

@@ -25,8 +25,8 @@ if not best: sys.exit("no device for "+sys.argv[1])
 print(best[1]); print(best[2], best[3], file=sys.stderr)' "$1"
 }
 
-shoot() { # $1 udid, $2 prefix
-  local U=$1 P=$2
+shoot() { # $1 udid, $2 prefix, $3 locale thư mục, $4 ngôn ngữ app
+  local U=$1 P=$2 LOC=$3 LG=$4
   xcrun simctl boot "$U" 2>/dev/null || true
   xcrun simctl bootstatus "$U" -b
   xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
@@ -35,15 +35,18 @@ shoot() { # $1 udid, $2 prefix
   for spec in home:4 play:9 over:4 top:3 stats:3; do
     local mode=${spec%%:*} wait=${spec##*:}
     xcrun simctl terminate "$U" "$BID" 2>/dev/null || true
-    xcrun simctl launch "$U" "$BID" -SNAP "$mode" >/dev/null
+    xcrun simctl launch "$U" "$BID" -SNAP "$mode" -AppleLanguages "($LG)" >/dev/null
     sleep "$wait"
-    mkdir -p "$OUT/vi"
-    xcrun simctl io "$U" screenshot "$OUT/vi/${P}_0${i}_${mode}.png" >/dev/null
+    mkdir -p "$OUT/$LOC"
+    xcrun simctl io "$U" screenshot "$OUT/$LOC/${P}_0${i}_${mode}.png" >/dev/null
     i=$((i+1))
   done
   xcrun simctl shutdown "$U" || true
 }
 
-shoot "$(pick 'iPhone .*Pro Max')" iphone69
-shoot "$(pick 'iPad Pro.*13')" ipad13
-sips -g pixelWidth -g pixelHeight "$OUT"/vi/*.png | grep -E "png|pixel"
+IP=$(pick 'iPhone .*Pro Max'); PAD=$(pick 'iPad Pro.*13')
+shoot "$IP" iphone69 vi vi
+shoot "$IP" iphone69 en-US en
+shoot "$PAD" ipad13 vi vi
+shoot "$PAD" ipad13 en-US en
+sips -g pixelWidth -g pixelHeight "$OUT"/*/*.png | grep -E "png|pixel"

@@ -141,13 +141,13 @@ final class GameScene: SKScene {
             heroFrames.append(T(Art.birdFrame(82 * u, wings[i], ph)))
         }
         logo = T(Art.logo(u))
-        signOver = T(Art.sign(u, "GAME OVER"))
-        signPause = T(Art.sign(u, "TẠM DỪNG"))
-        signTopTex = T(Art.sign(u, "BẢNG VÀNG"))
-        signStats = T(Art.sign(u, "THỐNG KÊ"))
-        btnPlay = T(Art.pillButton(470 * u, 124 * u, "CHƠI NGAY"))
-        btnReplay = T(Art.pillButton(310 * u, 108 * u, "CHƠI LẠI"))
-        btnResume = T(Art.pillButton(310 * u, 108 * u, "CHƠI TIẾP"))
+        signOver = T(Art.sign(u, L("GAME OVER", "GAME OVER")))
+        signPause = T(Art.sign(u, L("TẠM DỪNG", "PAUSED")))
+        signTopTex = T(Art.sign(u, L("BẢNG VÀNG", "TOP SCORES")))
+        signStats = T(Art.sign(u, L("THỐNG KÊ", "STATS")))
+        btnPlay = T(Art.pillButton(470 * u, 124 * u, L("CHƠI NGAY", "PLAY NOW")))
+        btnReplay = T(Art.pillButton(310 * u, 108 * u, L("CHƠI LẠI", "REPLAY")))
+        btnResume = T(Art.pillButton(310 * u, 108 * u, L("CHƠI TIẾP", "RESUME")))
         let rd = 112 * u
         rbTrophy = T(Art.roundButton(rd, "trophy"))
         rbStats = T(Art.roundButton(rd, "stats"))
@@ -179,7 +179,7 @@ final class GameScene: SKScene {
             g.fill(rrectPath(r, 22 * uu), 0xFFE5392F)
             g.stroke(rrectPath(r, 22 * uu), 0xFFFFF3DC, 4 * uu)
             let f = uiFont(26 * uu)
-            g.text("MỚI!", f, 0xFFFFFFFF, r.midX, g.midBase(f, r.midY))
+            g.text(L("MỚI!", "NEW!"), f, 0xFFFFFFFF, r.midX, g.midBase(f, r.midY))
         })
         trophy24 = trophyTexture(24 * u)
         trophy20 = trophyTexture(20 * u)
@@ -315,7 +315,7 @@ final class GameScene: SKScene {
             sfx.on = on
             if on { sfx.play(.click) }
         case "share":
-            host?.share("Mình vừa đạt \(score) điểm trong Bird Up! Kỷ lục của mình: \(store.best). Thử vượt qua xem!")
+            host?.share(L("Mình vừa đạt \(score) điểm trong Bird Up! Kỷ lục của mình: \(store.best). Thử vượt qua xem!", "I just scored \(score) in Bird Up! My best: \(store.best). Can you beat it?"))
         default: break
         }
     }
@@ -770,7 +770,7 @@ final class GameScene: SKScene {
     private func drawReadyHint() {
         let y = by + birdR * 3.2
         let pulse = 0.5 + 0.5 * sin(stateT * 6)
-        text("Chạm để bay!", 46 * u, black: true, 0xFFFFFFFF, W / 2, y + 60 * u, stroke: 0xFF5A2C10, sw: 12 * u)
+        text(L("Chạm để bay!", "Tap to fly!"), 46 * u, black: true, 0xFFFFFFFF, W / 2, y + 60 * u, stroke: 0xFF5A2C10, sw: 12 * u)
         let rx = W / 2, ry = y + 130 * u
         let rr = (20 + 30 * pulse) * u
         let k = rr / (50 * u)
@@ -822,16 +822,16 @@ final class GameScene: SKScene {
         let sx = W / 2 - signPause.size().width / 2, sy = signY(stateT)
         spr(signPause, sx, sy)
         let cx = W / 2
-        text("Điểm hiện tại", 40 * u, black: false, 0xFF6B3415, cx, sy + 175 * u)
+        text(L("Điểm hiện tại", "Score"), 40 * u, black: false, 0xFF6B3415, cx, sy + 175 * u)
         text(String(score), 104 * u, black: true, 0xFF5A2C10, cx, sy + 290 * u, stroke: 0xFFFFF0D6, sw: 10 * u)
-        text("Chạm nút để chơi tiếp", 30 * u, black: false, 0xFF6B3415, cx, sy + 360 * u)
+        text(L("Chạm nút để chơi tiếp", "Tap the button to continue"), 30 * u, black: false, 0xFF6B3415, cx, sy + 360 * u)
     }
 
     private func drawOver() {
         let sx = W / 2 - signOver.size().width / 2, sy = signY(stateT)
         spr(signOver, sx, sy)
         let cx = W / 2
-        text("Điểm số", 40 * u, black: false, 0xFF6B3415, cx, sy + 165 * u)
+        text(L("Điểm số", "Score"), 40 * u, black: false, 0xFF6B3415, cx, sy + 165 * u)
         let count = min(1, max(0, (stateT - 0.35) / 0.6))
         let shown = Int((CGFloat(score) * count).rounded())
         text(String(shown), 104 * u, black: true, 0xFF5A2C10, cx, sy + 262 * u, stroke: 0xFFFFF0D6, sw: 10 * u)
@@ -841,7 +841,7 @@ final class GameScene: SKScene {
         spr(rowTex, l, t)
         spr(trophy24, l + 40 * u - 24 * u, rowCy + 2 * u - 24 * u)
         let base = mid(34 * u, false, rowCy)
-        text("Kỷ lục", 34 * u, black: false, 0xFF6B3415, l + 78 * u, base, align: -1)
+        text(L("Kỷ lục", "Best"), 34 * u, black: false, 0xFF6B3415, l + 78 * u, base, align: -1)
         text(String(store.best), 38 * u, black: true, 0xFF5A2C10, r - 26 * u, mid(38 * u, true, rowCy), align: 1)
         if newBest && stateT > 0.9 {
             let bxx = r - 4 * u, byy = t - 2 * u
@@ -869,8 +869,8 @@ final class GameScene: SKScene {
         if panel == .top {
             let top = store.top()
             if top.isEmpty {
-                text("Chưa có điểm nào.", 30 * u, black: false, 0xFF6B3415, sx + 320 * u, sy + 240 * u)
-                text("Chơi ngay để lên bảng vàng!", 30 * u, black: false, 0xFF6B3415, sx + 320 * u, sy + 285 * u)
+                text(L("Chưa có điểm nào.", "No scores yet."), 30 * u, black: false, 0xFF6B3415, sx + 320 * u, sy + 240 * u)
+                text(L("Chơi ngay để lên bảng vàng!", "Play now to get on the board!"), 30 * u, black: false, 0xFF6B3415, sx + 320 * u, sy + 285 * u)
             }
             for (i, e) in top.enumerated() {
                 let y = sy + 150 * u + CGFloat(i) * 50 * u
@@ -881,7 +881,7 @@ final class GameScene: SKScene {
                 text(String(e.score), 38 * u, black: true, 0xFF5A2C10, r, mid(38 * u, true, y), align: 1)
             }
         } else {
-            let k = ["Số lượt chơi", "Kỷ lục", "Tổng điểm", "Tổng coin", "Lượt vỗ cánh"]
+            let k = Lang.vi ? ["Số lượt chơi", "Kỷ lục", "Tổng điểm", "Tổng coin", "Lượt vỗ cánh"] : ["Games played", "Best score", "Total score", "Total coins", "Wing flaps"]
             let v = [store.int("games"), store.best, store.int("totalScore"), store.int("totalCoins"), store.int("flaps")]
             for i in 0..<k.count {
                 let y = sy + 150 * u + CGFloat(i) * 50 * u
