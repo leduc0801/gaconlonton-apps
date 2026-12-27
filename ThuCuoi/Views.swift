@@ -86,19 +86,19 @@ struct HomeView: View {
   var body: some View {
     VStack(spacing: 10) {
       VStack(spacing: 2) {
-        Text("Thú Cười").big(40, Color(hex: 0xFFD21E))
+        Text(L("Thú Cười", "Giggle Paws")).big(40, Color(hex: 0xFFD21E))
         Text("KART RACING").big(26, .white)
       }.padding(.top, 8)
-      HStack { Pill(icon: "star.fill", text: "\(g.save.stars)", tint: Color(hex: 0xFFC800)); Pill(icon: "trophy.fill", text: "Cúp \(g.save.cups)", tint: Color(hex: 0xFF8C1A)) }
+      HStack { Pill(icon: "star.fill", text: "\(g.save.stars)", tint: Color(hex: 0xFFC800)); Pill(icon: "trophy.fill", text: L("Cúp \(g.save.cups)", "Cups \(g.save.cups)"), tint: Color(hex: 0xFF8C1A)) }
       Spacer()
       Text("\(racerDef(g.save.racer).name) · \(kartDef(g.save.kart).name)").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x1C285A))
         .padding(.horizontal, 14).padding(.vertical, 7).background(.white.opacity(0.92), in: Capsule())
-      Button { g.startRace(track: g.save.track) } label: { Label("Đua nhanh · \(trackDef(g.save.track).name)", systemImage: "play.fill") }.buttonStyle(ChunkyButton())
+      Button { g.startRace(track: g.save.track) } label: { Label(L("Đua nhanh · \(trackDef(g.save.track).name)", "Quick race · \(trackDef(g.save.track).name)"), systemImage: "play.fill") }.buttonStyle(ChunkyButton())
       LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-        Card(icon: "trophy.fill", title: "Giải Cúp", sub: "3–5 chặng, tính điểm", tint: Color(hex: 0xFF8C1A)) { cups = true }
-        Card(icon: "car.fill", title: "Tay đua & xe", sub: "Chọn bạn thú", tint: Color(hex: 0xFF4F8B)) { g.go(.pick) }
-        Card(icon: "flag.checkered", title: "Đường đua", sub: "Chọn đường, số vòng", tint: Color(hex: 0x6A5CFF)) { g.go(.tracks) }
-        Card(icon: g.save.sound ? "speaker.wave.2.fill" : "speaker.slash.fill", title: "Âm thanh", sub: g.save.sound ? "Đang bật" : "Đang tắt", tint: Color(hex: 0x2ED673)) { g.save.sound.toggle(); g.sfx.enabled = g.save.sound; g.save.store() }
+        Card(icon: "trophy.fill", title: L("Giải Cúp", "Cup Races"), sub: L("3–5 chặng, tính điểm", "3–5 races, points"), tint: Color(hex: 0xFF8C1A)) { cups = true }
+        Card(icon: "car.fill", title: L("Tay đua & xe", "Racers & karts"), sub: L("Chọn bạn thú", "Pick an animal"), tint: Color(hex: 0xFF4F8B)) { g.go(.pick) }
+        Card(icon: "flag.checkered", title: L("Đường đua", "Tracks"), sub: L("Chọn đường, số vòng", "Track and laps"), tint: Color(hex: 0x6A5CFF)) { g.go(.tracks) }
+        Card(icon: g.save.sound ? "speaker.wave.2.fill" : "speaker.slash.fill", title: L("Âm thanh", "Sound"), sub: g.save.sound ? L("Đang bật", "On") : L("Đang tắt", "Off"), tint: Color(hex: 0x2ED673)) { g.save.sound.toggle(); g.sfx.enabled = g.save.sound; g.save.store() }
       }
     }.padding(.horizontal, 18).padding(.bottom, 12)
     .overlay { if cups { CupPicker(close: { cups = false }) } }
@@ -110,18 +110,18 @@ struct CupPicker: View { @EnvironmentObject var g: Game; let close: () -> Void
   var body: some View {
     ZStack { Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { close() }
       VStack(spacing: 10) {
-        Text("Chọn giải đua").big(28, Color(hex: 0xFFD21E))
+        Text(L("Chọn giải đua", "Choose a cup")).big(28, Color(hex: 0xFFD21E))
         ForEach(CUPS, id: \.key) { c in
           Button { close(); g.startCup(c) } label: {
             HStack { Image(systemName: "trophy.fill").font(.title2).foregroundStyle(Color(hex: 0xFF8C1A))
               VStack(alignment: .leading, spacing: 2) { Text(c.name).font(.system(size: 18, weight: .heavy, design: .rounded))
-                Text("\(c.tracks.count) chặng: " + c.tracks.map { trackDef($0).name }.joined(separator: ", ")).font(.system(size: 12, weight: .bold, design: .rounded)).opacity(0.65).lineLimit(2) }
+                Text(L("\(c.tracks.count) chặng: ", "\(c.tracks.count) races: ") + c.tracks.map { trackDef($0).name }.joined(separator: ", ")).font(.system(size: 12, weight: .bold, design: .rounded)).opacity(0.65).lineLimit(2) }
               Spacer(); Image(systemName: "chevron.right") }
             .foregroundStyle(Color(hex: 0x1C285A)).padding(12).background(.white, in: RoundedRectangle(cornerRadius: 18))
           }.buttonStyle(.plain)
         }
-        Text("Nhất 25 · Nhì 18 · Ba 15 · Tư 12 · Năm 10 · Sáu 8 điểm").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white)
-        Button { close() } label: { Text("Đóng") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
+        Text(L("Nhất 25 · Nhì 18 · Ba 15 · Tư 12 · Năm 10 · Sáu 8 điểm", "1st 25 · 2nd 18 · 3rd 15 · 4th 12 · 5th 10 · 6th 8 pts")).font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+        Button { close() } label: { Text(L("Đóng", "Close")) }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
       }.padding(20)
     }
   }
@@ -135,7 +135,7 @@ struct PickView: View {
     VStack(spacing: 10) {
       HStack { BackBtn(); Spacer(); Pill(icon: "star.fill", text: "\(g.save.stars)", tint: Color(hex: 0xFFC800)) }
       Spacer()
-      Picker("", selection: $tab) { Text("Bạn thú").tag(0); Text("Xe kart").tag(1) }.pickerStyle(.segmented).padding(4).background(.white, in: RoundedRectangle(cornerRadius: 12))
+      Picker("", selection: $tab) { Text(L("Bạn thú", "Animals")).tag(0); Text(L("Xe kart", "Karts")).tag(1) }.pickerStyle(.segmented).padding(4).background(.white, in: RoundedRectangle(cornerRadius: 12))
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 10) {
           if tab == 0 { ForEach(RACERS, id: \.key) { r in opt(name: r.name, sub: r.skill, color: Color(hex: r.color), pic: Sprites.fan(r.model), owned: g.save.racers.contains(r.key), price: r.price, on: g.save.racer == r.key) {
@@ -144,7 +144,7 @@ struct PickView: View {
             g.save.karts.contains(k.key) ? g.pickKart(k.key) : g.buy(kart: k.key) } } }
         }.padding(.vertical, 6)
       }
-      Button { g.go(.home) } label: { Text("Xong") }.buttonStyle(ChunkyButton())
+      Button { g.go(.home) } label: { Text(L("Xong", "Done")) }.buttonStyle(ChunkyButton())
     }.padding(.horizontal, 16).padding(.bottom, 12)
   }
   func opt(name: String, sub: String, color: Color, pic: UIImage? = nil, owned: Bool, price: Int, on: Bool, action: @escaping () -> Void) -> some View {
@@ -152,7 +152,7 @@ struct PickView: View {
       VStack(spacing: 4) {
         if let pic { Image(uiImage: pic).resizable().frame(width: 52, height: 52).opacity(owned ? 1 : 0.55) } else { Circle().fill(color).frame(width: 28, height: 28).overlay(Circle().stroke(.white, lineWidth: 3)).shadow(radius: 2) }
         Text(name).font(.system(size: 14, weight: .heavy, design: .rounded)).lineLimit(1)
-        Text(owned ? (on ? "Đang chọn" : sub) : "\(price) sao").font(.system(size: 11, weight: .bold, design: .rounded)).opacity(0.65)
+        Text(owned ? (on ? L("Đang chọn", "Selected") : sub) : L("\(price) sao", "\(price) stars")).font(.system(size: 11, weight: .bold, design: .rounded)).opacity(0.65)
       }.foregroundStyle(Color(hex: 0x1C285A)).frame(width: 108, height: 124)
         .background(RoundedRectangle(cornerRadius: 18).fill(.white)).overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? Color(hex: 0x6A5CFF) : .clear, lineWidth: 4))
         .overlay(alignment: .topTrailing) { if !owned { Image(systemName: "lock.fill").padding(8).foregroundStyle(.gray) } }
@@ -167,21 +167,21 @@ struct TracksView: View {
   @EnvironmentObject var g: Game
   var body: some View {
     VStack(spacing: 10) {
-      HStack { BackBtn(); Spacer(); Text("Chọn đường đua").big(22) ; Spacer(); Color.clear.frame(width: 44, height: 44) }
+      HStack { BackBtn(); Spacer(); Text(L("Chọn đường đua", "Choose a track")).big(22) ; Spacer(); Color.clear.frame(width: 44, height: 44) }
       Spacer()
       ForEach(TRACKS, id: \.key) { t in
         Button { g.save.track = t.key; g.save.store(); g.showroom() } label: {
           HStack { VStack(alignment: .leading) { Text(t.name).font(.system(size: 18, weight: .heavy, design: .rounded))
-            Text(g.save.best[t.key].map { "Kỷ lục \(fmt($0))" } ?? "Chưa có kỷ lục").font(.system(size: 12, weight: .bold, design: .rounded)).opacity(0.6) }
+            Text(g.save.best[t.key].map { L("Kỷ lục \(fmt($0))", "Best \(fmt($0))") } ?? L("Chưa có kỷ lục", "No record yet")).font(.system(size: 12, weight: .bold, design: .rounded)).opacity(0.6) }
             Spacer(); if g.save.track == t.key { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color(hex: 0x2ED673)) } }
           .foregroundStyle(Color(hex: 0x1C285A)).padding(.horizontal, 14).padding(.vertical, 9).background(.white, in: RoundedRectangle(cornerRadius: 18))
         }.buttonStyle(.plain)
       }
-      HStack { Text("Trời").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(radius: 3)
-        Picker("", selection: Binding(get: { g.save.night }, set: { g.save.night = $0; g.save.store() })) { Text("Ban ngày").tag(false); Text("Ban đêm").tag(true) }.pickerStyle(.segmented).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
-      HStack { Text("Số vòng").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(radius: 3)
+      HStack { Text(L("Trời", "Time")).font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(radius: 3)
+        Picker("", selection: Binding(get: { g.save.night }, set: { g.save.night = $0; g.save.store() })) { Text(L("Ban ngày", "Day")).tag(false); Text(L("Ban đêm", "Night")).tag(true) }.pickerStyle(.segmented).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
+      HStack { Text(L("Số vòng", "Laps")).font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(radius: 3)
         Picker("", selection: Binding(get: { g.save.laps }, set: { g.save.laps = $0; g.save.store() })) { ForEach(1...3, id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
-      Button { g.startRace(track: g.save.track) } label: { Label("Bắt đầu đua", systemImage: "play.fill") }.buttonStyle(ChunkyButton())
+      Button { g.startRace(track: g.save.track) } label: { Label(L("Bắt đầu đua", "Start race"), systemImage: "play.fill") }.buttonStyle(ChunkyButton())
     }.padding(.horizontal, 16).padding(.bottom, 12)
   }
 }
@@ -202,7 +202,7 @@ struct RaceHUD: View {
             Spacer()
             MiniMap(path: g.mapPath, cut: g.mapCut, dots: g.hud.dots).frame(width: 120, height: 120)
             Spacer()
-            VStack(alignment: .trailing, spacing: 0) { if let c = g.cup { Text("CHẶNG \(g.cupRound + 1)/\(c.tracks.count)").big(14, Color(hex: 0xFFD21E)) }; Text("VÒNG \(g.hud.lap)/\(g.hud.laps)").big(18); Text(fmt(g.hud.time)).big(16, Color(hex: 0xBFE6FF)) }
+            VStack(alignment: .trailing, spacing: 0) { if let c = g.cup { Text(L("CHẶNG \(g.cupRound + 1)/\(c.tracks.count)", "RACE \(g.cupRound + 1)/\(c.tracks.count)")).big(14, Color(hex: 0xFFD21E)) }; Text(L("VÒNG \(g.hud.lap)/\(g.hud.laps)", "LAP \(g.hud.lap)/\(g.hud.laps)")).big(18); Text(fmt(g.hud.time)).big(16, Color(hex: 0xBFE6FF)) }
           }.padding(.horizontal, 14).padding(.top, 6)
           if !g.banner.isEmpty { Text(g.banner).big(26, Color(hex: 0xFFE14B)).padding(.top, 8).transition(.scale.combined(with: .opacity)) }
           if let hb = g.hitBy {
@@ -214,7 +214,7 @@ struct RaceHUD: View {
             .padding(.top, 6).transition(.move(edge: .top).combined(with: .opacity))
           }
           Spacer()
-          if g.hud.driftLevel > 0 { Text("TRƯỢT CẤP \(g.hud.driftLevel)").big(20, [Color.white, Color(hex: 0x4FB4FF), Color(hex: 0xFF9A2E), Color(hex: 0xC46BFF)][g.hud.driftLevel]).padding(.bottom, 6) }
+          if g.hud.driftLevel > 0 { Text(L("TRƯỢT CẤP \(g.hud.driftLevel)", "DRIFT LV \(g.hud.driftLevel)")).big(20, [Color.white, Color(hex: 0x4FB4FF), Color(hex: 0xFF9A2E), Color(hex: 0xC46BFF)][g.hud.driftLevel]).padding(.bottom, 6) }
           // điều khiển
           HStack(alignment: .bottom, spacing: 12) {
             Spacer()
@@ -297,10 +297,10 @@ struct ItemIcon: View { let item: Item
 
 struct PauseView: View { @EnvironmentObject var g: Game
   var body: some View { ZStack { Color.black.opacity(0.45).ignoresSafeArea()
-    VStack(spacing: 12) { Text("Tạm dừng").big(34)
-      Button { g.paused = false } label: { Label("Đua tiếp", systemImage: "play.fill") }.buttonStyle(ChunkyButton())
-      Button { g.startRace(track: g.race?.tr.def.key ?? "keo") } label: { Label("Đua lại", systemImage: "arrow.counterclockwise") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
-      Button { g.quitRace() } label: { Label("Về trang chính", systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
+    VStack(spacing: 12) { Text(L("Tạm dừng", "Paused")).big(34)
+      Button { g.paused = false } label: { Label(L("Đua tiếp", "Resume"), systemImage: "play.fill") }.buttonStyle(ChunkyButton())
+      Button { g.startRace(track: g.race?.tr.def.key ?? "keo") } label: { Label(L("Đua lại", "Race again"), systemImage: "arrow.counterclockwise") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
+      Button { g.quitRace() } label: { Label(L("Về trang chính", "Home"), systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
     }.padding(24) } } }
 
 struct ConfettiOverlay: View { let trigger: Int; @State private var bits: [(UUID, CGFloat, Color, Double)] = []
@@ -327,10 +327,10 @@ struct ResultView: View {
           // màn ngang: bảng xếp hạng bên trái, nút bên phải
           HStack(alignment: .center, spacing: 18) {
             VStack(spacing: 8) { title; table }.frame(maxWidth: 380)
-            VStack(spacing: 10) { Pill(icon: "star.fill", text: "+\(g.earned) sao", tint: Color(hex: 0xFFC800)); buttons }.frame(maxWidth: 260)
+            VStack(spacing: 10) { Pill(icon: "star.fill", text: L("+\(g.earned) sao", "+\(g.earned) stars"), tint: Color(hex: 0xFFC800)); buttons }.frame(maxWidth: 260)
           }.padding(.horizontal, 24).padding(.vertical, 10)
         } else {
-          VStack(spacing: 10) { title; table; Pill(icon: "star.fill", text: "+\(g.earned) sao", tint: Color(hex: 0xFFC800)); buttons }.padding(20)
+          VStack(spacing: 10) { title; table; Pill(icon: "star.fill", text: L("+\(g.earned) sao", "+\(g.earned) stars"), tint: Color(hex: 0xFFC800)); buttons }.padding(20)
         }
       }.frame(width: geo.size.width, height: geo.size.height)
     }
@@ -339,14 +339,14 @@ struct ResultView: View {
   /// trong giải: xếp theo tổng điểm; đua lẻ: theo thứ tự về đích
   private var rows: [Race.Result] { g.cupRound >= 0 ? g.results.sorted { (g.cupPoints[$0.racer] ?? 0) > (g.cupPoints[$1.racer] ?? 0) } : g.results }
   private var champ: String? { g.cupLast ? g.cupStandings.first?.racer : nil }
-  private var title: some View { Group { if let c = champ { Text(c == g.save.racer ? "BẠN VÔ ĐỊCH!" : "Vô địch: \(racerDef(c).name)").big(30, Color(hex: 0xFFD21E)) } else { Text(me?.place == 1 ? "VỀ NHẤT!" : "Về thứ \(me?.place ?? 0)").big(34, Color(hex: 0xFFD21E)) } } }
+  private var title: some View { Group { if let c = champ { Text(c == g.save.racer ? L("BẠN VÔ ĐỊCH!", "YOU'RE THE CHAMPION!") : L("Vô địch: \(racerDef(c).name)", "Champion: \(racerDef(c).name)")).big(30, Color(hex: 0xFFD21E)) } else { Text(me?.place == 1 ? L("VỀ NHẤT!", "1ST PLACE!") : L("Về thứ \(me?.place ?? 0)", "Finished #\(me?.place ?? 0)")).big(34, Color(hex: 0xFFD21E)) } } }
   private var table: some View {
     VStack(spacing: 2) {
       ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
         HStack { Text("\(g.cupRound >= 0 ? i + 1 : r.place)").font(.system(size: 15, weight: .black, design: .rounded)).frame(width: 24)
           Image(uiImage: Sprites.fan(racerDef(r.racer).model)).resizable().frame(width: 26, height: 26)
           Text(racerDef(r.racer).name).fontWeight(r.human ? .black : .semibold); Spacer()
-          if g.cupRound >= 0 { Text("+\(g.lastPoints[r.racer] ?? 0)").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x2ED673)); Text("\(g.cupPoints[r.racer] ?? 0) đ").fontWeight(.black).monospacedDigit().frame(width: 54, alignment: .trailing) } else { Text(r.time.map(fmt) ?? "—").monospacedDigit() } }
+          if g.cupRound >= 0 { Text("+\(g.lastPoints[r.racer] ?? 0)").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x2ED673)); Text(L("\(g.cupPoints[r.racer] ?? 0) đ", "\(g.cupPoints[r.racer] ?? 0) pts")).fontWeight(.black).monospacedDigit().frame(width: 54, alignment: .trailing) } else { Text(r.time.map(fmt) ?? "—").monospacedDigit() } }
           .font(.system(size: 15, design: .rounded))
           .padding(.horizontal, 12).padding(.vertical, 3).background(r.human ? Color(hex: 0xFFF3B0) : .clear, in: RoundedRectangle(cornerRadius: 10))
       }
@@ -354,10 +354,10 @@ struct ResultView: View {
   }
   @ViewBuilder private var buttons: some View {
     if g.cupRound >= 0 {
-      Button { g.nextCup() } label: { Text(g.cupRound < TRACKS.count - 1 ? "Đường tiếp theo" : "Xong giải cúp") }.buttonStyle(ChunkyButton())
+      Button { g.nextCup() } label: { Text(g.cupRound < TRACKS.count - 1 ? L("Đường tiếp theo", "Next race") : L("Xong giải cúp", "Finish cup")) }.buttonStyle(ChunkyButton())
     } else {
-      Button { g.startRace(track: g.race?.tr.def.key ?? "keo") } label: { Label("Đua lại", systemImage: "arrow.counterclockwise") }.buttonStyle(ChunkyButton())
+      Button { g.startRace(track: g.race?.tr.def.key ?? "keo") } label: { Label(L("Đua lại", "Race again"), systemImage: "arrow.counterclockwise") }.buttonStyle(ChunkyButton())
     }
-    Button { g.quitRace() } label: { Label("Về trang chính", systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
+    Button { g.quitRace() } label: { Label(L("Về trang chính", "Home"), systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
   }
 }

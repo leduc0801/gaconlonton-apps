@@ -212,55 +212,55 @@ final class Game: NSObject, ObservableObject, SCNSceneRendererDelegate {
       let me = e.id == r.playerId
       switch e.type {
       case "go": sfx.play(.go); haptic(.heavy)
-      case "shortcut": if !demo.isEmpty { print("TCK shortcut enter id=\(e.id) me=\(me) t=\(r.time)") }; if me { pop("ĐƯỜNG TẮT!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFFC83C)); haptic(.medium) }
+      case "shortcut": if !demo.isEmpty { print("TCK shortcut enter id=\(e.id) me=\(me) t=\(r.time)") }; if me { pop(L("ĐƯỜNG TẮT!", "SHORTCUT!"), at: e.id, dy: -50, big: true, color: Color(hex: 0xFFC83C)); haptic(.medium) }
       case "hitby":
         guard e.by >= 0, e.by < r.karts.count else { break }
         let who = racerDef(r.karts[e.by].racer).name, it = e.item?.name ?? ""
         if me {
-          let t = it.isEmpty ? "\(who) chơi khăm bạn!" : "\(who) dùng \(it) với bạn!"
+          let t = it.isEmpty ? L("\(who) chơi khăm bạn!", "\(who) pranked you!") : L("\(who) dùng \(it) với bạn!", "\(who) used \(it) on you!")
           showHitBy(r.karts[e.by].racer, t)
         } else if e.by == r.playerId {
-          showHitBy(r.karts[e.id].racer, "Bạn hạ \(racerDef(r.karts[e.id].racer).name)!")
+          showHitBy(r.karts[e.id].racer, L("Bạn hạ \(racerDef(r.karts[e.id].racer).name)!", "You got \(racerDef(r.karts[e.id].racer).name)!"))
         }
       case "pickup": if me { sfx.play(.pick); haptic(.light) }
-      case "turbo": if me { pop(e.start ? "XUẤT PHÁT ĐẸP!" : "VÈOOO!", at: e.id, big: true, color: Color(hex: 0xFFB43C)); sfx.play(.boost); haptic(.medium) }
-      case "miniturbo": if me { pop(e.level == 3 ? "SIÊU VÈO!" : "VÈO!", at: e.id, big: e.level == 3, color: e.level == 3 ? Color(hex: 0xC46BFF) : Color(hex: 0xFF9A2E)); sfx.play(.boost); haptic(.medium) }
-      case "splash": pop("ỐI!", at: e.id, big: true, color: Color(hex: 0x4AA8FF)); if me { sfx.play(.hit); haptic(.heavy) }
-      case "stuck": pop("Dính rồi!", at: e.id, color: Color(hex: 0x3CD070)); if me { sfx.play(.hit); haptic(.heavy) }
-      case "achoo": pop("Hắt xì!", at: e.id, color: Color(hex: 0x8E97BE))
+      case "turbo": if me { pop(e.start ? L("XUẤT PHÁT ĐẸP!", "GREAT START!") : L("VÈOOO!", "ZOOOM!"), at: e.id, big: true, color: Color(hex: 0xFFB43C)); sfx.play(.boost); haptic(.medium) }
+      case "miniturbo": if me { pop(e.level == 3 ? L("SIÊU VÈO!", "SUPER ZOOM!") : L("VÈO!", "ZOOM!"), at: e.id, big: e.level == 3, color: e.level == 3 ? Color(hex: 0xC46BFF) : Color(hex: 0xFF9A2E)); sfx.play(.boost); haptic(.medium) }
+      case "splash": pop(L("ỐI!", "SPLASH!"), at: e.id, big: true, color: Color(hex: 0x4AA8FF)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "stuck": pop(L("Dính rồi!", "Stuck!"), at: e.id, color: Color(hex: 0x3CD070)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "achoo": pop(L("Hắt xì!", "Achoo!"), at: e.id, color: Color(hex: 0x8E97BE))
       case "boing": pop("BOING!", at: e.id, big: true, color: Color(hex: 0x8FD8FF)); sfx.play(.boing)
-      case "spring": if me { pop("BẬT NHẢY!", at: e.id, dy: -50, big: true, color: .white); sfx.play(.spring); haptic(.medium) }
-      case "magnet": if me { say("Nam châm hút về phía trước!"); sfx.play(.magnet) }
-      case "giant": if me { pop("TO TƯỚNG!", at: e.id, dy: -60, big: true, color: Color(hex: 0xFFD21E)); sfx.play(.giant); haptic(.heavy) }
-      case "throwsnail": if me, e.target >= 0 { say("Ốc sên bò tới \(racerDef(r.karts[e.target].racer).name)!"); sfx.play(.snail) }
-      case "snailed": pop("Chậm như ốc!", at: e.id, color: Color(hex: 0xA0F0A0))
-      case "confetti": sfx.play(.confetti); if me { say("Bùm! Pháo giấy!", 0.9) }
-      case "confused": if me { confettiScreen += 1; haptic(.light) } else { pop("Ơ ơ?", at: e.id) }
-      case "squashed": pop("BẸP!", at: e.id, big: true, color: Color(hex: 0xFFE14B)); if me { sfx.play(.hit); haptic(.heavy) }
-      case "dodge": pop("Hụt rồi!", at: e.id)
-      case "ouch": if e.by == r.playerId && !me { say("Trúng rồi! Haha", 0.9) }
-      case "lap": if me { say(e.lap == r.laps ? "Vòng cuối!" : "Vòng \(e.lap)/\(r.laps)"); sfx.play(.lap) }
-      case "finish": if me { say(e.place == 1 ? "VỀ NHẤT! YEAH!" : "Về đích!", 1.6); sfx.play(.win); haptic(.heavy) }
+      case "spring": if me { pop(L("BẬT NHẢY!", "JUMP!"), at: e.id, dy: -50, big: true, color: .white); sfx.play(.spring); haptic(.medium) }
+      case "magnet": if me { say(L("Nam châm hút về phía trước!", "Magnet pulls you forward!")); sfx.play(.magnet) }
+      case "giant": if me { pop(L("TO TƯỚNG!", "GIANT!"), at: e.id, dy: -60, big: true, color: Color(hex: 0xFFD21E)); sfx.play(.giant); haptic(.heavy) }
+      case "throwsnail": if me, e.target >= 0 { say(L("Ốc sên bò tới \(racerDef(r.karts[e.target].racer).name)!", "Snail heading for \(racerDef(r.karts[e.target].racer).name)!")); sfx.play(.snail) }
+      case "snailed": pop(L("Chậm như ốc!", "Slow as a snail!"), at: e.id, color: Color(hex: 0xA0F0A0))
+      case "confetti": sfx.play(.confetti); if me { say(L("Bùm! Pháo giấy!", "Boom! Confetti!"), 0.9) }
+      case "confused": if me { confettiScreen += 1; haptic(.light) } else { pop(L("Ơ ơ?", "Huh?"), at: e.id) }
+      case "squashed": pop(L("BẸP!", "SQUASH!"), at: e.id, big: true, color: Color(hex: 0xFFE14B)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "dodge": pop(L("Hụt rồi!", "Missed!"), at: e.id)
+      case "ouch": if e.by == r.playerId && !me { say(L("Trúng rồi! Haha", "Got 'em! Haha"), 0.9) }
+      case "lap": if me { say(e.lap == r.laps ? L("Vòng cuối!", "Final lap!") : L("Vòng \(e.lap)/\(r.laps)", "Lap \(e.lap)/\(r.laps)")); sfx.play(.lap) }
+      case "finish": if me { say(e.place == 1 ? L("VỀ NHẤT! YEAH!", "FIRST PLACE! YEAH!") : L("Về đích!", "Finished!"), 1.6); sfx.play(.win); haptic(.heavy) }
       case "drift": if me && e.level > 0 { sfx.play(.beep) }
       case "bump": if me { haptic(.light) }
-      case "throwice": if me, e.target >= 0 { say("Đóng băng \(racerDef(r.karts[e.target].racer).name)!") }
-      case "frozen": pop("ĐÓNG BĂNG!", at: e.id, big: true, color: Color(hex: 0x8FD8FF)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "throwice": if me, e.target >= 0 { say(L("Đóng băng \(racerDef(r.karts[e.target].racer).name)!", "Freezing \(racerDef(r.karts[e.target].racer).name)!")) }
+      case "frozen": pop(L("ĐÓNG BĂNG!", "FROZEN!"), at: e.id, big: true, color: Color(hex: 0x8FD8FF)); if me { sfx.play(.hit); haptic(.heavy) }
       case "fireball": if me { sfx.play(.boost) }
-      case "burnt": pop("NÓNG QUÁ!", at: e.id, big: true, color: Color(hex: 0xFF6A2E)); if me { sfx.play(.hit); haptic(.heavy) }
-      case "thunder": say(me ? "SẤM SÉT! Cả đoàn bé tí!" : "Sấm sét!", 1.4); sfx.play(.giant); haptic(.heavy)
-      case "zapped": pop("Bé tí!", at: e.id, color: Color(hex: 0xFFE14B))
-      case "timestop": say(me ? "NGƯNG ĐỌNG! Chỉ mình bạn chạy!" : "Ơ, đứng hình rồi!", 1.6); sfx.play(.magnet); haptic(.heavy)
-      case "stopped": pop("Đứng hình!", at: e.id, color: Color(hex: 0xC9A8FF))
-      case "rocket": if me { pop("TÊN LỬA!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFF4F8B)); sfx.play(.boost); haptic(.heavy) }
-      case "tornado": if me { say("Lốc xoáy cuốn phía trước!"); sfx.play(.confetti) }
-      case "whirled": pop("Xoay xoay!", at: e.id, color: Color(hex: 0xB0B8D8))
+      case "burnt": pop(L("NÓNG QUÁ!", "TOO HOT!"), at: e.id, big: true, color: Color(hex: 0xFF6A2E)); if me { sfx.play(.hit); haptic(.heavy) }
+      case "thunder": say(me ? L("SẤM SÉT! Cả đoàn bé tí!", "THUNDER! Everyone shrinks!") : L("Sấm sét!", "Thunder!"), 1.4); sfx.play(.giant); haptic(.heavy)
+      case "zapped": pop(L("Bé tí!", "Tiny!"), at: e.id, color: Color(hex: 0xFFE14B))
+      case "timestop": say(me ? L("NGƯNG ĐỌNG! Chỉ mình bạn chạy!", "TIME STOP! Only you can move!") : L("Ơ, đứng hình rồi!", "Uh oh, frozen in time!"), 1.6); sfx.play(.magnet); haptic(.heavy)
+      case "stopped": pop(L("Đứng hình!", "Frozen!"), at: e.id, color: Color(hex: 0xC9A8FF))
+      case "rocket": if me { pop(L("TÊN LỬA!", "ROCKET!"), at: e.id, dy: -50, big: true, color: Color(hex: 0xFF4F8B)); sfx.play(.boost); haptic(.heavy) }
+      case "tornado": if me { say(L("Lốc xoáy cuốn phía trước!", "Tornado hits the leaders!")); sfx.play(.confetti) }
+      case "whirled": pop(L("Xoay xoay!", "Spin spin!"), at: e.id, color: Color(hex: 0xB0B8D8))
       case "bomb": sfx.play(.confetti); haptic(.medium)
-      case "blasted": pop("BÙM!", at: e.id, big: true, color: Color(hex: 0xFF7A33))
-      case "ghost": if me { pop("TÀNG HÌNH!", at: e.id, dy: -50, color: .white); sfx.play(.magnet) }
-      case "steal": if me, let it = e.item { say("Lấy được \(it.name)!") }
-      case "rainbow": if me { pop("CẦU VỒNG!", at: e.id, dy: -50, big: true, color: Color(hex: 0xFF8FC0)); sfx.play(.win); haptic(.medium) }
-      case "bees": if me, e.target >= 0 { say("Đàn ong bay tới \(racerDef(r.karts[e.target].racer).name)!"); sfx.play(.snail) }
-      case "stung": pop("Ối ong!", at: e.id, color: Color(hex: 0xFFC800)); if me { haptic(.heavy) }
+      case "blasted": pop(L("BÙM!", "BOOM!"), at: e.id, big: true, color: Color(hex: 0xFF7A33))
+      case "ghost": if me { pop(L("TÀNG HÌNH!", "INVISIBLE!"), at: e.id, dy: -50, color: .white); sfx.play(.magnet) }
+      case "steal": if me, let it = e.item { say(L("Lấy được \(it.name)!", "Stole \(it.name)!")) }
+      case "rainbow": if me { pop(L("CẦU VỒNG!", "RAINBOW!"), at: e.id, dy: -50, big: true, color: Color(hex: 0xFF8FC0)); sfx.play(.win); haptic(.medium) }
+      case "bees": if me, e.target >= 0 { say(L("Đàn ong bay tới \(racerDef(r.karts[e.target].racer).name)!", "Bees heading for \(racerDef(r.karts[e.target].racer).name)!")); sfx.play(.snail) }
+      case "stung": pop(L("Ối ong!", "Bees!"), at: e.id, color: Color(hex: 0xFFC800)); if me { haptic(.heavy) }
       default: break
       }
     }

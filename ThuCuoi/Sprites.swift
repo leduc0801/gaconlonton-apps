@@ -223,7 +223,7 @@ enum Sprites {
         let dir: CGFloat = side > 0 ? 1 : -1
         let cx: CGFloat = 128, cy: CGFloat = 60
         poly(g, [CGPoint(x: cx - 70 * dir, y: cy - 12), CGPoint(x: cx + 20 * dir, y: cy - 12), CGPoint(x: cx + 20 * dir, y: cy - 30), CGPoint(x: cx + 74 * dir, y: cy), CGPoint(x: cx + 20 * dir, y: cy + 30), CGPoint(x: cx + 20 * dir, y: cy + 12), CGPoint(x: cx - 70 * dir, y: cy + 12)], c(0xFF5C8A), lw: 5)
-        let txt = "ĐƯỜNG TẮT" as NSString
+        let txt = L("ĐƯỜNG TẮT", "SHORTCUT") as NSString
         let at: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 30, weight: .black), .foregroundColor: INK]
         let sz = txt.size(withAttributes: at); txt.draw(at: CGPoint(x: 128 - sz.width / 2, y: 92), withAttributes: at)
       }
