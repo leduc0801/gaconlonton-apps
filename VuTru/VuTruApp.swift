@@ -47,6 +47,12 @@ struct SpaceView: UIViewRepresentable {
         wv.scrollView.contentInsetAdjustmentBehavior = .never
         wv.scrollView.alwaysBounceVertical = false
         wv.allowsLinkPreview = false
+        // Khóa phóng to: chạm hai lần hay chụm hai ngón đều không zoom màn hình.
+        wv.scrollView.minimumZoomScale = 1
+        wv.scrollView.maximumZoomScale = 1
+        wv.scrollView.bouncesZoom = false
+        wv.scrollView.pinchGestureRecognizer?.isEnabled = false
+        wv.scrollView.delegate = context.coordinator
         wv.navigationDelegate = context.coordinator
         context.coordinator.webView = wv
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
@@ -66,7 +72,7 @@ struct SpaceView: UIViewRepresentable {
         let days: [String]
     }
 
-    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, UIScrollViewDelegate {
         weak var webView: WKWebView?
 
         func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -129,6 +135,11 @@ struct SpaceView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
+        }
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+            webView.scrollView.setZoomScale(1, animated: false)
         }
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
     }

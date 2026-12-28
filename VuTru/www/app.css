@@ -158,3 +158,6 @@ body.t-c:is(.sky-tim,.sky-dem,.sky-hong,.sky-cam,.sky-xanh,.sky-bien,.sky-la){--
 
 .t-b #opts .ok,.t-c #opts .ok{background:var(--moon);color:var(--dark);box-shadow:none}
 .t-b #opts .no,.t-c #opts .no{background:none;box-shadow:inset 0 0 0 2px #ffffffa6}
+
+/* Không phóng to khi chạm hai lần nhanh vào nút */
+html,body,button{touch-action:manipulation}

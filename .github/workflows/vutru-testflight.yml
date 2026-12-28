@@ -64,6 +64,7 @@ jobs:
         run: |
           mkdir -p /tmp/t && (cd /tmp/t && npm init -y >/dev/null && npm install --silent jsdom@24)
           JSDOM=/tmp/t/node_modules/jsdom node tests/smoke.cjs | tee test.log
+          JSDOM=/tmp/t/node_modules/jsdom node tests/clicks.cjs | tee -a test.log
       - name: Tạo Xcode project (XcodeGen)
         if: success() || failure()
         run: brew install xcodegen >/dev/null && xcodegen generate
