@@ -1,6 +1,6 @@
 [
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.phicongtoanhoc",
   "version": "1.0.5",
@@ -11,7 +11,7 @@
   }
  },
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.sovasao",
   "version": "1.0.4",
