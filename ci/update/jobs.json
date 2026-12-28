@@ -1,0 +1,24 @@
+[
+ {
+  "run": false,
+  "submit": true,
+  "bundle": "com.leduc.phicongtoanhoc",
+  "version": "1.0.5",
+  "build": 8,
+  "whatsNew": {
+   "vi": "Lần đầu mở app, ngôn ngữ tự chọn theo máy: tiếng Việt hoặc tiếng Anh. Vẫn đổi được trong app.",
+   "en": "On first launch, the app now picks English or Vietnamese to match your device. You can still switch in the app."
+  }
+ },
+ {
+  "run": false,
+  "submit": true,
+  "bundle": "com.leduc.sovasao",
+  "version": "1.0.4",
+  "build": 20,
+  "whatsNew": {
+   "vi": "Icon mới. Sửa lỗi màn hình bị phóng to khi chạm nhanh vào đáp án. Nhãn đáp án hiện đúng tiếng Anh khi máy đặt tiếng Anh.",
+   "en": "New app icon. Fixed the screen zooming in when you tap an answer quickly. Answer labels now show in English."
+  }
+ }
+]
