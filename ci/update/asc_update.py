@@ -31,7 +31,7 @@ EDIT = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_RE
 PENDING = ("WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE", "PROCESSING_FOR_APP_STORE", "READY_FOR_REVIEW")
 
 def check(vid, want_build, tag):
-    good = True
+    good = True; anyshots = False
     v = call("GET", f"/v1/appStoreVersions/{vid}")[1]["data"]["attributes"]
     print("  Bản", v["versionString"], "|", v["appStoreState"], "| phát hành", v.get("releaseType"), "| copyright có:", bool(v.get("copyright")))
     if v.get("releaseType") != "AFTER_APPROVAL": print("  !! chưa đặt tự phát hành"); good = False
@@ -46,8 +46,11 @@ def check(vid, want_build, tag):
         shots = {s["attributes"]["screenshotDisplayType"]: len(s["relationships"]["appScreenshots"]["data"] or []) for s in sets.get("data", [])}
         print(f"  {a['locale']}: mô tả {len(a.get('description') or '')}, từ khoá {len(a.get('keywords') or '')}, có gì mới {len(a.get('whatsNew') or '')}, support URL {bool(a.get('supportUrl'))}, ảnh {shots}")
         print("    có gì mới:", (a.get("whatsNew") or "").replace("\n", " "))
-        if not a.get("description") or not a.get("keywords") or not a.get("supportUrl") or not a.get("whatsNew") or not any(shots.values()):
+        if any(shots.values()): anyshots = True
+        if not a.get("description") or not a.get("keywords") or not a.get("supportUrl") or not a.get("whatsNew"):
             print("  !! thiếu mục ở", a["locale"]); good = False
+    # Ngôn ngữ không có ảnh riêng thì App Store dùng ảnh của ngôn ngữ chính (như bản đang bán)
+    if not anyshots: print("  !! không có ảnh màn hình"); good = False
     rd = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail")[1].get("data")
     if not rd: print("  !! chưa có thông tin duyệt"); good = False
     else:
