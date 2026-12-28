@@ -67,6 +67,8 @@ jobs:
     if: needs.mode.outputs.mode == 'sim' || needs.mode.outputs.mode == 'check'
     runs-on: macos-26
     timeout-minutes: 50
+    permissions:
+      contents: write
     defaults: { run: { working-directory: giaido } }
     steps:
       - uses: actions/checkout@v4
@@ -87,13 +89,13 @@ jobs:
             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
       - name: Chụp màn hình trên Simulator
         run: ci/sim_shots.sh
-      - uses: actions/upload-artifact@v4
-        if: success() || failure()
-        with:
-          name: giaido-shots
-          path: |
-            giaido/shots
-            giaido/test.log
+      - name: Đẩy ảnh màn hình vào thư mục giaido/shots của nhánh này
+        if: success()
+        run: |
+          cp test.log shots/ || true
+          git config user.name ci; git config user.email ci@local
+          git fetch -q origin "$GITHUB_REF_NAME" && git checkout -q -B tmp "origin/$GITHUB_REF_NAME"
+          git add -f shots && git commit -qm "Ảnh màn hình ${GITHUB_SHA::7}" && git push -q origin "HEAD:$GITHUB_REF_NAME"
       - name: Lỗi build (rút gọn)
         if: failure()
         run: grep -E "error:" sim.log | head -60 || true
