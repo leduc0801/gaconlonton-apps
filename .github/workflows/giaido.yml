@@ -1,0 +1,153 @@
+# Bé Giải Đố · Puzzle Kids (WKWebView, mã ở thư mục giaido/) → kiểm thử, ảnh Simulator, TestFlight.
+# Chạy khi đổi file ci/giaido/RUN trên nhánh này. Dòng 1 của file:
+#   sim        : kiểm thử bộ giải + bấm thử toàn app (jsdom), build Simulator, chụp màn hình (artifact giaido-shots)
+#   check      : như sim + đăng ký Bundle ID, kiểm tra app record
+#   all        : sim + testflight cùng lúc
+#   testflight : chờ app record (tối đa ~11 giờ), archive không ký, ký lúc export, upload TestFlight. KHÔNG gửi Apple duyệt.
+name: GiaiDo
+on:
+  push:
+    branches: ["claude/project-thread-rjdy7b"]
+    paths: ["ci/giaido/RUN"]
+  workflow_dispatch:
+concurrency:
+  group: giaido
+  cancel-in-progress: true
+env:
+  BUNDLE_ID: com.leduc.giaido
+  APP_NAME: Be Giai Do
+jobs:
+  mode:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.m.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "mode=$(sed -n 1p ci/giaido/RUN | tr -d '[:space:]')" >> $GITHUB_OUTPUT
+
+  asc:
+    needs: mode
+    if: needs.mode.outputs.mode == 'check' || needs.mode.outputs.mode == 'testflight' || needs.mode.outputs.mode == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    continue-on-error: ${{ needs.mode.outputs.mode == 'check' }}
+    defaults: { run: { working-directory: giaido } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle ID + app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WAIT_MINUTES: ${{ needs.mode.outputs.mode != 'check' && '340' || '0' }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  asc-late:
+    needs: [mode, asc]
+    if: always() && (needs.mode.outputs.mode == 'testflight' || needs.mode.outputs.mode == 'all') && needs.asc.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    defaults: { run: { working-directory: giaido } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chờ thêm app record
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WAIT_MINUTES: '340'
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_app.py
+
+  sim-build:
+    needs: mode
+    if: needs.mode.outputs.mode == 'sim' || needs.mode.outputs.mode == 'check' || needs.mode.outputs.mode == 'all'
+    runs-on: macos-26
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    defaults: { run: { working-directory: giaido } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm thử bộ giải và bấm thử toàn app (jsdom)
+        run: |
+          mkdir -p /tmp/t && (cd /tmp/t && npm init -y >/dev/null && npm install --silent jsdom@24)
+          node tests/solver.cjs 1000 | tee test.log
+          JSDOM=/tmp/t/node_modules/jsdom ONLY=vi-VN node tests/clicks.cjs | tee -a test.log
+      - name: Tạo Xcode project (XcodeGen)
+        if: success() || failure()
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build cho Simulator (không ký)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          xcodebuild build -project GiaiDo.xcodeproj -scheme GiaiDo \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tee sim.log | xcbeautify
+      - name: Chụp màn hình trên Simulator
+        run: ci/sim_shots.sh
+      - name: Đẩy ảnh màn hình vào thư mục giaido/shots của nhánh này
+        if: success()
+        run: |
+          cp test.log shots/ || true
+          git config user.name ci; git config user.email ci@local
+          git fetch -q origin "$GITHUB_REF_NAME" && git checkout -q -B tmp "origin/$GITHUB_REF_NAME"
+          git add -f shots && git commit -qm "Ảnh màn hình ${GITHUB_SHA::7}" && git push -q origin "HEAD:$GITHUB_REF_NAME"
+      - name: Lỗi build (rút gọn)
+        if: failure()
+        run: grep -E "error:" sim.log | head -60 || true
+
+  testflight:
+    needs: [mode, asc, asc-late]
+    if: always() && (needs.mode.outputs.mode == 'testflight' || needs.mode.outputs.mode == 'all') && (needs.asc.result == 'success' || needs.asc-late.result == 'success')
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: giaido } }
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo Xcode project (XcodeGen)
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký, ký ở bước export)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project GiaiDo.xcodeproj -scheme GiaiDo \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/GiaiDo.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+      - name: Ký tạm (ad-hoc) với đúng định danh
+        run: |
+          APP=$(ls -d build/GiaiDo.xcarchive/Products/Applications/*.app)
+          codesign -f -s - --identifier "$BUNDLE_ID" "$APP"
+      - name: Export + upload lên App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/GiaiDo.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_beta.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: giaido-testflight-log
+          path: giaido/*.log
