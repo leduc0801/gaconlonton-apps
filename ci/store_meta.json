@@ -1,0 +1,37 @@
+{
+ "copyright": "2026 gaconlonton",
+ "supportUrl": "https://docs.google.com/document/d/1-UDp-dvpzvlEx-7zHd5KcYciPq2KzguB-xgdSHEtZFQ/view",
+ "privacyPolicyUrl": "https://docs.google.com/document/d/1-UDp-dvpzvlEx-7zHd5KcYciPq2KzguB-xgdSHEtZFQ/view",
+ "primaryCategory": "EDUCATION",
+ "screenshots": [
+  "01_hom_nay.png",
+  "02_bai_doc.png",
+  "05_tra_loi.png",
+  "06_ket_qua.png",
+  "08_bai_hoc.png",
+  "10_cai_dat.png"
+ ],
+ "reviewNotes": "Thank you for reviewing Vũ Trụ Mỗi Ngày (Space Daily).\n\n1. Purpose: a short daily astronomy lesson app for anyone curious about space. Each day it shows one lesson (4 short cards) followed by a 5-question quiz. The app is in English and Vietnamese and follows the device language.\n2. Access: no account, no sign-in, no demo account needed. The app works fully offline.\n3. Main features: Today tab: tap \"Start today's lesson\", swipe through the 4 cards with Next, then answer the 5 questions. Lessons tab: 40 lessons in 5 groups, each ending with one question that lights a star; it also shows tonight's Moon phase. Settings tab: daily reminder on/off and time, choice of 3 looks and 3 alternate app icons, privacy and about text.\n4. Permissions: Notifications only, asked when the user turns on the daily reminder; these are local notifications. The app works fully without them.\n5. External services: none. No server, no network calls, no third-party SDKs, analytics, ads or in-app purchases. Progress is stored only on the device (Data Not Collected).\n6. Regional differences: none.\n7. Regulated or sensitive content: none. All lesson text and illustrations are original, written and drawn for the app by the developer (gaconlonton). The app is free.",
+ "locales": {
+  "vi": {
+   "name": "Vũ Trụ Mỗi Ngày",
+   "subtitle": "Mỗi ngày một bài thiên văn",
+   "promotionalText": "Mỗi ngày một bài vũ trụ ngắn và 5 câu đố. Thắp sáng 40 ngôi sao trên bầu trời của bạn. Không quảng cáo, không thu dữ liệu. By gaconlonton.",
+   "keywords": "thiên văn,vũ trụ,hành tinh,sao,mặt trăng,mặt trời,thiên hà,đố vui,học,khoa học,space",
+   "description": "Vũ Trụ Mỗi Ngày: mỗi ngày một bài thiên văn ngắn, đọc trong 2 phút, rồi 5 câu đố để nhớ lâu.\n\nMỖI NGÀY MỘT BÀI\n• 40 bài về Hệ Mặt Trời, các vì sao, thiên hà, cách ngắm bầu trời và các chuyến thám hiểm không gian.\n• Mỗi bài 4 thẻ ngắn, mỗi thẻ một con số hay một ý chính kèm lời giải thích dễ hiểu, có hình minh họa.\n• Đọc xong làm 5 câu đố: 2 câu về bài hôm nay, 3 câu ôn lại bài cũ. Mỗi câu đúng thắp sáng một khúc vành đai của Bé Hành Tinh.\n\nTHƯ VIỆN VÀ BẦU TRỜI CỦA BẠN\n• Đọc bất kỳ bài nào trong thư viện, trả lời câu đố cuối bài để thắp một ngôi sao.\n• 40 bài là 40 ngôi sao trên bầu trời riêng của bạn.\n• Xem trăng tối nay: hình trăng, phần trăm sáng và ngày âm lịch.\n\nNHẮC MỖI NGÀY\n• Chọn giờ nhắc, mỗi thông báo ghi tên bài của ngày hôm đó.\n• Giữ chuỗi ngày học liên tục.\n\nGỌN VÀ RIÊNG TƯ\n• Không cần tài khoản, không quảng cáo, không mua trong app.\n• Không kết nối Internet, không thu thập dữ liệu. Tiến độ chỉ lưu trên iPhone của bạn.\n• Tiếng Việt và tiếng Anh, tự đổi theo ngôn ngữ của máy.\n• 3 kiểu giao diện và 3 icon để bạn chọn.\n\nPhát triển bởi gaconlonton."
+  },
+  "en-US": {
+   "name": "Space Daily: Astronomy",
+   "subtitle": "A short space lesson each day",
+   "promotionalText": "One short space lesson and 5 quiz questions every day. Light up 40 stars in your own sky. No ads, no data collected. By gaconlonton.",
+   "keywords": "astronomy,space,planets,stars,moon,solar system,galaxy,quiz,learn,science,cosmos,daily",
+   "description": "Space Daily: one short astronomy lesson a day, a 2-minute read, then 5 quiz questions to make it stick.\n\nONE LESSON A DAY\n• 40 lessons on the Solar System, stars, galaxies, sky watching and space exploration.\n• Each lesson is 4 short cards, each with one number or key idea, a clear explanation and an illustration.\n• Then take a 5-question quiz: 2 about today's lesson and 3 to review earlier ones. Each right answer lights up part of the ring around Little Planet.\n\nYOUR LIBRARY AND YOUR SKY\n• Read any lesson from the library and answer its closing question to light a star.\n• 40 lessons make 40 stars in your own sky.\n• See tonight's Moon: its phase, how much is lit, and the lunar date.\n\nDAILY REMINDER\n• Pick a reminder time; each notification shows that day's lesson title.\n• Keep your learning streak going.\n\nSIMPLE AND PRIVATE\n• No account, no ads, no in-app purchases.\n• No internet connection and no data collection. Your progress stays on your iPhone.\n• English and Vietnamese, following your device language.\n• 3 looks and 3 app icons to choose from.\n\nMade by gaconlonton.",
+   "screenshots": [
+    "15_en_home.png",
+    "17_en_bai.png",
+    "16_en_cau_hoi.png",
+    "18_en_cai_dat.png"
+   ]
+  }
+ }
+}
