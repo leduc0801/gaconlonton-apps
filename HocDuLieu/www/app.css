@@ -160,3 +160,6 @@ pre .kw{color:#ffd95e;font-weight:700}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 
 html[lang=en] #opts .ok::after{content:"Correct"}html[lang=en] #opts .no::after{content:"Your pick"}
+
+/* Chặn phóng to khi chạm nhanh hai lần */
+html{touch-action:manipulation}
