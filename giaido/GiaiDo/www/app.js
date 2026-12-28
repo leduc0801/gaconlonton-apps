@@ -72,13 +72,14 @@ function show(html, cls) {
 function bar(title, back, extra) {
   return '<div class="bar"><button class="ib" onclick="' + back + '" aria-label="' + LX('Quay lại', 'Back') + '">‹</button><div class="bt">' + title + '</div>' + (extra || '<span class="ib0"></span>') + '</div>';
 }
+var MOOD = { '': 'vui', happy: 'mung', oops: 'buon' };
 function mascot(text, mood) {
-  return '<div class="mas ' + (mood || '') + '"><div class="chick">' + CHICK + '</div><div class="bub">' + text + '</div></div>';
+  var m = MOOD[mood || ''] || mood;
+  return '<div class="mas ' + (mood || '') + '"><img class="chick" src="ga/' + m + '.png" alt=""><div class="bub">' + text + '</div></div>';
 }
-var CHICK = '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="58" rx="36" ry="34" fill="#ffd84d" stroke="#6b4a1f" stroke-width="3"/><path d="M42 23c2-10 12-12 14-4 6-6 12 0 7 6" fill="#ffd84d" stroke="#6b4a1f" stroke-width="3" stroke-linejoin="round"/><circle cx="38" cy="52" r="5" fill="#3b2a14"/><circle cx="62" cy="52" r="5" fill="#3b2a14"/><circle cx="36.5" cy="50.5" r="1.6" fill="#fff"/><circle cx="60.5" cy="50.5" r="1.6" fill="#fff"/><path d="M44 62l6 7 6-7z" fill="#ff8a2a" stroke="#6b4a1f" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="28" cy="64" rx="6" ry="4" fill="#ffab9e"/><ellipse cx="72" cy="64" rx="6" ry="4" fill="#ffab9e"/></svg>';
 
 function home() {
-  var h = '<div class="hero">' + mascot(LX('Xin chào! Mình là <b>Gà Con</b>. Cùng giải đố nhé!', 'Hi! I am <b>Chick</b>. Let’s solve puzzles!')) +
+  var h = '<div class="hero">' + mascot(LX('Xin chào! Mình là <b>Gà Con</b>. Cùng giải đố nhé!', 'Hi! I am <b>Chick</b>. Let’s solve puzzles!'), 'vui') +
     '<div class="me"><span class="chip">★ ' + totalStars() + '</span><span class="chip rk">' + rank() + '</span><button class="ib gear" onclick="settings()" aria-label="' + LX('Cài đặt', 'Settings') + '">⚙︎</button></div></div>';
   h += '<h2 class="sec">' + LX('Chọn trò giải đố', 'Pick a puzzle') + '</h2><div class="shelf">';
   PUZZLES.forEach(function (p) {
@@ -113,7 +114,7 @@ function lesson(pid, i, card) {
   var c = s.cards[card], last = card === s.cards.length - 1;
   var h = bar(LX('Bước ', 'Step ') + (i + (p.zero ? 0 : 1)) + ': ' + s.title, 'puzzle(\'' + pid + '\')');
   h += '<div class="dots">' + s.cards.map(function (_, k) { return '<i class="' + (k === card ? 'on' : '') + '"></i>'; }).join('') + '</div>';
-  h += mascot(c.t + ' <button class="say" onclick="speak(this.parentNode.innerHTML)" aria-label="' + LX('Đọc to', 'Read aloud') + '">🔊</button>');
+  h += mascot(c.t + ' <button class="say" onclick="speak(this.parentNode.innerHTML)" aria-label="' + LX('Đọc to', 'Read aloud') + '">🔊</button>', 'hoc');
   if (c.demo) h += '<div class="demo" id="demo"></div>';
   h += '<div class="nav">' + (card > 0 ? '<button class="sm" onclick="lesson(\'' + pid + '\',' + i + ',' + (card - 1) + ')">‹ ' + LX('Trước', 'Back') + '</button>' : '<span></span>') +
     (last ? '<button class="big" onclick="practice(\'' + pid + '\',' + i + ')">' + LX('Luyện tập ngay ▶', 'Practice now ▶') + '</button>'

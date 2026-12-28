@@ -153,7 +153,7 @@
         var first = (o.stage === 0 || (o.stage == null && stage() === 0)) ? p : p.slice(0, 1);
         follow = singles([].concat.apply([], first.map(function (m) { return K.seqOf(m); })));
         say((o.stage === 0 || stage() === 0 ? LX('Đưa thêm một cánh hoa lên: ', 'Bring up one more petal: ') + chips(follow) : macroText(first[0])) +
-          (o.stage == null && !o.next ? '<small class="sg">' + LX('Đang ở: ', 'Now: ') + GOAL[stage()][0] + '</small>' : ''));
+          (o.stage == null && !o.next ? '<small class="sg">' + LX('Đang ở: ', 'Now: ') + GOAL[stage()][0] + '</small>' : ''), 'nghi');
       }
       if (!silent) { hints++; cube.wiggle(follow[0]); }
       mark();

@@ -2,6 +2,7 @@
 # Chạy khi đổi file ci/giaido/RUN trên nhánh này. Dòng 1 của file:
 #   sim        : kiểm thử bộ giải + bấm thử toàn app (jsdom), build Simulator, chụp màn hình (artifact giaido-shots)
 #   check      : như sim + đăng ký Bundle ID, kiểm tra app record
+#   all        : sim + testflight cùng lúc
 #   testflight : chờ app record (tối đa ~11 giờ), archive không ký, ký lúc export, upload TestFlight. KHÔNG gửi Apple duyệt.
 name: GiaiDo
 on:
@@ -27,10 +28,10 @@ jobs:
 
   asc:
     needs: mode
-    if: needs.mode.outputs.mode == 'check' || needs.mode.outputs.mode == 'testflight'
+    if: needs.mode.outputs.mode == 'check' || needs.mode.outputs.mode == 'testflight' || needs.mode.outputs.mode == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    continue-on-error: ${{ needs.mode.outputs.mode != 'testflight' }}
+    continue-on-error: ${{ needs.mode.outputs.mode == 'check' }}
     defaults: { run: { working-directory: giaido } }
     steps:
       - uses: actions/checkout@v4
@@ -39,14 +40,14 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          WAIT_MINUTES: ${{ needs.mode.outputs.mode == 'testflight' && '340' || '0' }}
+          WAIT_MINUTES: ${{ needs.mode.outputs.mode != 'check' && '340' || '0' }}
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/asc_app.py
 
   asc-late:
     needs: [mode, asc]
-    if: always() && needs.mode.outputs.mode == 'testflight' && needs.asc.result == 'failure'
+    if: always() && (needs.mode.outputs.mode == 'testflight' || needs.mode.outputs.mode == 'all') && needs.asc.result == 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     defaults: { run: { working-directory: giaido } }
@@ -64,7 +65,7 @@ jobs:
 
   sim-build:
     needs: mode
-    if: needs.mode.outputs.mode == 'sim' || needs.mode.outputs.mode == 'check'
+    if: needs.mode.outputs.mode == 'sim' || needs.mode.outputs.mode == 'check' || needs.mode.outputs.mode == 'all'
     runs-on: macos-26
     timeout-minutes: 50
     permissions:
@@ -102,7 +103,7 @@ jobs:
 
   testflight:
     needs: [mode, asc, asc-late]
-    if: always() && needs.mode.outputs.mode == 'testflight' && (needs.asc.result == 'success' || needs.asc-late.result == 'success')
+    if: always() && (needs.mode.outputs.mode == 'testflight' || needs.mode.outputs.mode == 'all') && (needs.asc.result == 'success' || needs.asc-late.result == 'success')
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: giaido } }

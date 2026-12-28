@@ -16,7 +16,7 @@ b{font-weight:800}
 .chip.rk{color:var(--acc)}
 .sec{font-size:18px;margin:18px 4px 8px}
 .mas{display:flex;gap:10px;align-items:flex-end;margin:4px 0 10px}
-.chick{width:64px;height:64px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.15));animation:bob 2.6s ease-in-out infinite}
+.chick{width:72px;height:72px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.15));animation:bob 2.6s ease-in-out infinite}
 .mas.happy .chick{animation:hop .6s ease-in-out infinite alternate}
 .mas.oops .chick{animation:shake .5s}
 @keyframes bob{50%{transform:translateY(-4px)}}
