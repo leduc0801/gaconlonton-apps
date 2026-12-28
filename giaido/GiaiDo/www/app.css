@@ -47,7 +47,7 @@ b{font-weight:800}
 .stp .tx{flex:1}.stp .tx b{display:block;font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px}
 .stp.done .no{background:color-mix(in srgb,var(--ok) 22%,#fff)}
 .stp.nx{outline:3px solid var(--acc);animation:glow 1.6s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 25%,transparent)}}
+@keyframes glow{50%{box-shadow:0 0 0 6px rgba(255,170,60,.35)}}
 .stp.lk{opacity:.55}
 .sts{color:#ffb800;font-size:17px;letter-spacing:1px;white-space:nowrap}.sts s{text-decoration:none;color:#d9d1e8}
 .xtr{display:grid;grid-template-columns:1fr 1fr;gap:10px}

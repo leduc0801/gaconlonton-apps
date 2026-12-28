@@ -32,7 +32,8 @@ struct PuzzleView: UIViewRepresentable {
         #if DEBUG
         // Chỉ dùng khi chụp màn hình tự động trên Simulator.
         if let demo = ProcessInfo.processInfo.environment["GIAIDO_DEMO"], !demo.isEmpty {
-            ucc.addUserScript(WKUserScript(source: "setTimeout(function(){\(demo)},400)",
+            let wrap = "window.onerror=function(m,u,l){document.body.insertAdjacentHTML('beforeend','<pre style=\"position:fixed;left:0;right:0;bottom:0;z-index:99;color:#c00;background:#fff;white-space:pre-wrap;font-size:11px\">'+m+' @'+l+'</pre>')};setTimeout(function(){\(demo)},400)"
+            ucc.addUserScript(WKUserScript(source: wrap,
                                            injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
         #endif
