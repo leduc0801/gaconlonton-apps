@@ -45,6 +45,9 @@ struct GameView: UIViewRepresentable {
         wv.scrollView.backgroundColor = UIColor(named: "LaunchBg")
         wv.scrollView.contentInsetAdjustmentBehavior = .never
         wv.scrollView.alwaysBounceVertical = false
+        wv.scrollView.minimumZoomScale = 1
+        wv.scrollView.maximumZoomScale = 1
+        wv.scrollView.pinchGestureRecognizer?.isEnabled = false
         wv.allowsLinkPreview = false
         wv.navigationDelegate = context.coordinator
         context.coordinator.webView = wv
