@@ -34,7 +34,8 @@ for a in call("/v1/apps?limit=200").get("data", []):
                               "appVersionState": va.get("appVersionState"), "release": va.get("releaseType"),
                               "created": va.get("createdDate"), "build": builds.get(bid)})
     subs = call(f"/v1/reviewSubmissions?filter[app]={aid}&limit=5")
-    A["submissions"] = [{"state": s["attributes"].get("state"), "submitted": s["attributes"].get("submittedDate")}
+    A["submissions"] = [{"id": s["id"], "state": s["attributes"].get("state"), "submitted": s["attributes"].get("submittedDate"),
+                         "platform": s["attributes"].get("platform")}
                         for s in subs.get("data", [])]
     bl = call(f"/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=1&include=preReleaseVersion")
     pv = {p["id"]: p["attributes"].get("version") for p in bl.get("included", []) if p["type"] == "preReleaseVersions"}
