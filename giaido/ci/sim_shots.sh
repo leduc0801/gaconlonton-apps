@@ -31,4 +31,8 @@ shot 14_giao_dien_C_bai "P.theme='c';applyTheme();lesson('khoi3',4,1)"
 shot 15_en_home "$STARS home()" en
 shot 16_en_practice "practice('khoi3',3);setTimeout(function(){document.getElementById('hintb').click()},300)" en 7
 shot 17_en_lesson "lesson('khoi3',1,1)" en
+shot 18_truot_so "practice('truot',1);setTimeout(function(){document.getElementById('hintb').click()},300)" vi 7
+shot 19_tat_den "practice('den',1);setTimeout(function(){document.getElementById('hintb').click()},300)" vi 7
+shot 20_sudoku "practice('sudoku',1);setTimeout(function(){document.getElementById('hintb').click()},300)" vi 7
+shot 21_trang_chu_cuon "$STARS home();setTimeout(function(){scrollTo(0,400)},200)" vi 7
 ls -la shots

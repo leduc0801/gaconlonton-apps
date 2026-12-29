@@ -26,7 +26,7 @@
       var h = '';
       for (var p = 0; p < 3; p++) {
         h += '<button class="peg' + (sel === p ? ' sel' : '') + (hl && hl.from === p ? ' hf' : '') + (hl && hl.to === p ? ' ht' : '') + '" data-p="' + p + '"><span class="rod"></span><span class="base"></span><span class="stk">';
-        for (var k = n - 1; k >= 0; k--) if (pos[k] === p) h += '<i style="width:' + (34 + 60 * (k + 1) / n) + '%;background:' + COLS[k] + '"></i>';
+        for (var k = 0; k < n; k++) if (pos[k] === p) h += '<i style="width:' + (34 + 60 * (k + 1) / n) + '%;background:' + COLS[k] + '"></i>';
         h += '</span><b>' + 'ABC'[p] + '</b></button>';
       }
       hn.innerHTML = h;
@@ -70,7 +70,7 @@
     var hd = el.querySelector('#hd');
     function draw() {
       var h = '';
-      for (var p = 0; p < 3; p++) { h += '<div class="peg"><span class="rod"></span><span class="base"></span><span class="stk">'; for (var j = n - 1; j >= 0; j--) if (pos[j] === p) h += '<i style="width:' + (34 + 60 * (j + 1) / n) + '%;background:' + COLS[j] + '"></i>'; h += '</span><b>' + 'ABC'[p] + '</b></div>'; }
+      for (var p = 0; p < 3; p++) { h += '<div class="peg"><span class="rod"></span><span class="base"></span><span class="stk">'; for (var j = 0; j < n; j++) if (pos[j] === p) h += '<i style="width:' + (34 + 60 * (j + 1) / n) + '%;background:' + COLS[j] + '"></i>'; h += '</span><b>' + 'ABC'[p] + '</b></div>'; }
       hd.innerHTML = h;
     }
     draw();
