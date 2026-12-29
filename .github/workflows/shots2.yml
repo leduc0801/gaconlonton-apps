@@ -1,0 +1,37 @@
+# Ảnh chụp màn hình mới cho Phi Công + Đố Sao (task đổi ảnh 29/12). Chạy khi đổi ci/shots2/RUN (dòng 1 = việc).
+#  read    : tải ảnh đang dùng trên App Store → nhánh shots2/read (chỉ đọc)
+#  dosao   : build Đố Sao (nhánh mã ở SRC_DOSAO) cho Simulator, chụp vi + en → nhánh shots2/dosao
+#  phicong : chụp game Phi Công (HTML trong app) bằng Chrome ở cỡ iPhone/iPad → nhánh shots2/phicong
+name: Shots2
+on:
+  push:
+    branches: ["claude/project-thread-tzag0b"]
+    paths: ["ci/shots2/RUN"]
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    outputs:
+      job: ${{ steps.d.outputs.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: echo "job=$(sed -n 1p ci/shots2/RUN)" >> $GITHUB_OUTPUT
+  read:
+    needs: which
+    if: needs.which.outputs.job == 'read'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/shots2/asc_read_shots.py
+      - name: Đẩy ảnh lên nhánh shots2/read
+        if: always()
+        run: |
+          cd out && git init -q -b shots2/read && git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "read ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots2/read
