@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 import WebKit
 import UserNotifications
@@ -187,7 +188,12 @@ struct ChillView: UIViewRepresentable {
         // Không mở trang ngoài trong app: chỉ hiển thị nội dung đóng gói sẵn.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
+            if let u = action.request.url, u.scheme == "https", u.host == "claude.ai",
+           u.path.hasPrefix("/artifact/87zbrNEGATnQhzbYgBD5jK") {
+            // Trang nhà phát triển gaconlonton: mở bằng Safari, không tải trong app.
+            UIApplication.shared.open(u); decisionHandler(.cancel); return
+        }
+        decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
         }
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
     }
