@@ -1,0 +1,26 @@
+[
+ {
+  "run": true,
+  "submit": true,
+  "bundle": "com.leduc.phicongtoanhoc",
+  "version": "1.0.6",
+  "build": 9,
+  "shots": "phicong",
+  "whatsNew": {
+   "vi": "Làm mới ảnh giới thiệu trên App Store.",
+   "en": "Refreshed App Store screenshots."
+  }
+ },
+ {
+  "run": true,
+  "submit": true,
+  "bundle": "com.leduc.sovasao",
+  "version": "1.0.5",
+  "build": 21,
+  "shots": "dosao",
+  "whatsNew": {
+   "vi": "Làm mới ảnh giới thiệu trên App Store.",
+   "en": "Refreshed App Store screenshots."
+  }
+ }
+]
