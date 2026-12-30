@@ -1,0 +1,114 @@
+# Build bản cập nhật Phi Công / Đố Sao lên App Store Connect (KHÔNG gửi duyệt). Chạy khi đổi ci/shots2/BUILD.
+# Mỗi dòng: <app> <nhánh mã> <số build>, app = phicong | dosao.
+name: Shots2 Build
+on:
+  push:
+    branches: ["claude/project-thread-tzag0b"]
+    paths: ["ci/shots2/BUILD"]
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    outputs:
+      pc_ref: ${{ steps.d.outputs.pc_ref }}
+      pc_no: ${{ steps.d.outputs.pc_no }}
+      ds_ref: ${{ steps.d.outputs.ds_ref }}
+      ds_no: ${{ steps.d.outputs.ds_no }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: |
+          awk '$1=="phicong"{print "pc_ref="$2"\npc_no="$3} $1=="dosao"{print "ds_ref="$2"\nds_no="$3}' ci/shots2/BUILD >> $GITHUB_OUTPUT
+          cat ci/shots2/BUILD
+  phicong:
+    needs: which
+    if: needs.which.outputs.pc_ref != ''
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      BUILD_NO: ${{ needs.which.outputs.pc_no }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.which.outputs.pc_ref }}
+          path: src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài thư viện + số build
+        working-directory: src/ios
+        run: |
+          npm ci --no-audit --no-fund
+          node -e 'const f="app.json",j=require("./"+f);j.expo.ios.buildNumber=process.env.BUILD_NO;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          grep -E '"(version|buildNumber)"' app.json
+      - name: Expo prebuild
+        working-directory: src/ios
+        run: |
+          CI=1 npx expo prebuild -p ios --clean --no-install
+          cd ios && pod install
+      - name: API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký)
+        working-directory: src/ios/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          xcodebuild archive -workspace "$WS" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/build/app.xcarchive" CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" | tee "$GITHUB_WORKSPACE/archive.log" | xcbeautify
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$GITHUB_WORKSPACE/build/app.xcarchive/Info.plist"
+      - name: Export (ký) + upload
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/shots2/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: phicong-log, path: "*.log" }
+  dosao:
+    needs: which
+    if: needs.which.outputs.ds_ref != ''
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      BUILD_NO: ${{ needs.which.outputs.ds_no }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.which.outputs.ds_ref }}
+          path: src
+      - name: XcodeGen
+        working-directory: src
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (không ký)
+        working-directory: src
+        run: |
+          set -o pipefail
+          xcodebuild archive -project SoVaSao.xcodeproj -scheme SoVaSao -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/build/app.xcarchive" CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=$BUILD_NO | tee "$GITHUB_WORKSPACE/archive.log" | xcbeautify
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$GITHUB_WORKSPACE/build/app.xcarchive/Info.plist"
+      - name: Export (ký) + upload
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/shots2/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: dosao-log, path: "*.log" }
