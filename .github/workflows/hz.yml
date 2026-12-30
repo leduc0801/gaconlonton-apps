@@ -15,12 +15,14 @@ jobs:
     outputs:
       mode: ${{ steps.s.outputs.mode }}
       matrix: ${{ steps.s.outputs.matrix }}
+      expo: ${{ steps.s.outputs.expo }}
     steps:
       - uses: actions/checkout@v4
       - id: s
         run: |
           echo "mode=$(head -1 ci/hz/RUN | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
-          echo "matrix=$(python3 -c 'import json;print(json.dumps([j for j in json.load(open("ci/hz/build.json")) if j.get("run")]))')" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(python3 -c 'import json;print(json.dumps([j for j in json.load(open("ci/hz/build.json")) if j.get("run") and j.get("kind")!="expo"]))')" >> "$GITHUB_OUTPUT"
+          echo "expo=$(python3 -c 'import json;print(json.dumps([j for j in json.load(open("ci/hz/build.json")) if j.get("run") and j.get("kind")=="expo"]))')" >> "$GITHUB_OUTPUT"
   status:
     needs: setup
     if: needs.setup.outputs.mode == 'status'
@@ -49,7 +51,7 @@ jobs:
           python3 ci/hz/asc_update.py
   build:
     needs: setup
-    if: needs.setup.outputs.mode == 'build'
+    if: needs.setup.outputs.mode == 'build' && needs.setup.outputs.matrix != '[]'
     runs-on: macos-26
     timeout-minutes: 50
     strategy:
@@ -118,3 +120,60 @@ jobs:
         with:
           name: log-${{ matrix.app.key }}
           path: src/**/*.log
+  expo:
+    needs: setup
+    if: needs.setup.outputs.mode == 'build' && needs.setup.outputs.expo != '[]'
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.setup.outputs.expo) }}
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      BUILD_NO: ${{ matrix.app.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: hz }
+      - uses: actions/checkout@v4
+        with: { path: src, ref: "${{ matrix.app.sha }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Áp bản sửa (link trang nhà phát triển)
+        working-directory: src
+        run: python3 ../hz/ci/hz/apply/${{ matrix.app.key }}.py ../hz/ci/hz/shared/gacondev.js && git status --short
+      - name: Cài thư viện + số build
+        working-directory: src/ios
+        run: |
+          npm ci --no-audit --no-fund
+          node -e 'const f="app.json",j=require("./"+f);j.expo.ios.buildNumber=process.env.BUILD_NO;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          grep -E '"(version|buildNumber)"' app.json
+      - name: Expo prebuild
+        working-directory: src/ios
+        run: |
+          CI=1 npx expo prebuild -p ios --clean --no-install
+          cd ios && pod install
+      - name: API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký)
+        working-directory: src/ios/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          xcodebuild archive -workspace "$WS" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/build/app.xcarchive" CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" | tee "$GITHUB_WORKSPACE/archive.log" | xcbeautify
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$GITHUB_WORKSPACE/build/app.xcarchive/Info.plist"
+      - name: Export (ký) + upload
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" hz/ci/hz/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: "log-${{ matrix.app.key }}", path: "*.log" }

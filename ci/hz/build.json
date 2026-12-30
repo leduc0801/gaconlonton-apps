@@ -1,12 +1,14 @@
 [
- {"key": "nhaymay", "run": true, "sha": "fe738ea182e851921e413727e82a2963c88cfe48", "dir": ".", "proj": "NhayMay", "bundle": "com.leduc.nhaymay", "build": 13, "xcodegen": true, "adhoc": false},
- {"key": "bevui", "run": true, "sha": "6c964cabaf3884d49543da121170cd1dac9f67a8", "dir": ".", "proj": "BeVuiHocToan", "bundle": "com.leduc.bevuihoctoan", "build": 11, "xcodegen": true, "adhoc": false},
- {"key": "chill", "run": true, "sha": "48818e8d202c89dc6b87bb9770e41b5ed4cd80f6", "dir": ".", "proj": "ChillChill", "bundle": "com.leduc.chillchill", "build": 7, "xcodegen": true, "adhoc": false},
- {"key": "vutru", "run": true, "sha": "42aed3cab1eaa04976010fca5b526894c19d0f65", "dir": ".", "proj": "VuTru", "bundle": "com.leduc.vutru", "build": 5, "xcodegen": true, "adhoc": true},
- {"key": "lich", "run": true, "sha": "47b80e09222e40b017604b779a8922eddcc3d769", "dir": ".", "proj": "LichGon", "bundle": "com.leduc.lichgon", "build": 26, "xcodegen": true, "adhoc": true},
- {"key": "kart", "run": true, "sha": "c11e0c29150fcf2fec6f56d3e33365865b668b4f", "dir": ".", "proj": "ThuCuoi", "bundle": "com.leduc.thucuoikart", "build": 41, "xcodegen": true, "adhoc": false},
- {"key": "birdup", "run": true, "sha": "52a4f76416973aedc89be4b8f252783740889481", "dir": ".", "proj": "BirdUp", "bundle": "com.leduc.birdup", "build": 12, "xcodegen": false, "adhoc": false},
- {"key": "hocdl", "run": true, "sha": "e74642fa8679e362296eb49a9d1bcd2bbd80c572", "dir": ".", "proj": "HocDuLieu", "bundle": "com.leduc.hocdulieu", "build": 15, "xcodegen": true, "adhoc": false},
- {"key": "thuchi", "run": true, "sha": "a783ddf29759edb3effd61314d343272823bf688", "dir": ".", "proj": "ThuChi", "bundle": "com.leduc.thuchigon", "build": 30, "xcodegen": true, "adhoc": false},
- {"key": "giaido", "run": false, "sha": "3dfa7ad986019cf55f2299020273562576c36f84", "dir": "giaido", "proj": "GiaiDo", "bundle": "com.leduc.giaido", "build": 7, "xcodegen": true, "adhoc": true}
+ {"key": "nhaymay", "run": false, "sha": "fe738ea182e851921e413727e82a2963c88cfe48", "dir": ".", "proj": "NhayMay", "bundle": "com.leduc.nhaymay", "build": 13, "xcodegen": true, "adhoc": false},
+ {"key": "bevui", "run": false, "sha": "6c964cabaf3884d49543da121170cd1dac9f67a8", "dir": ".", "proj": "BeVuiHocToan", "bundle": "com.leduc.bevuihoctoan", "build": 11, "xcodegen": true, "adhoc": false},
+ {"key": "chill", "run": false, "sha": "48818e8d202c89dc6b87bb9770e41b5ed4cd80f6", "dir": ".", "proj": "ChillChill", "bundle": "com.leduc.chillchill", "build": 7, "xcodegen": true, "adhoc": false},
+ {"key": "vutru", "run": false, "sha": "42aed3cab1eaa04976010fca5b526894c19d0f65", "dir": ".", "proj": "VuTru", "bundle": "com.leduc.vutru", "build": 5, "xcodegen": true, "adhoc": true},
+ {"key": "lich", "run": false, "sha": "47b80e09222e40b017604b779a8922eddcc3d769", "dir": ".", "proj": "LichGon", "bundle": "com.leduc.lichgon", "build": 26, "xcodegen": true, "adhoc": true},
+ {"key": "kart", "run": false, "sha": "c11e0c29150fcf2fec6f56d3e33365865b668b4f", "dir": ".", "proj": "ThuCuoi", "bundle": "com.leduc.thucuoikart", "build": 41, "xcodegen": true, "adhoc": false},
+ {"key": "birdup", "run": false, "sha": "52a4f76416973aedc89be4b8f252783740889481", "dir": ".", "proj": "BirdUp", "bundle": "com.leduc.birdup", "build": 12, "xcodegen": false, "adhoc": false},
+ {"key": "hocdl", "run": false, "sha": "e74642fa8679e362296eb49a9d1bcd2bbd80c572", "dir": ".", "proj": "HocDuLieu", "bundle": "com.leduc.hocdulieu", "build": 15, "xcodegen": true, "adhoc": false},
+ {"key": "thuchi", "run": false, "sha": "a783ddf29759edb3effd61314d343272823bf688", "dir": ".", "proj": "ThuChi", "bundle": "com.leduc.thuchigon", "build": 30, "xcodegen": true, "adhoc": false},
+ {"key": "giaido", "run": false, "sha": "3dfa7ad986019cf55f2299020273562576c36f84", "dir": "giaido", "proj": "GiaiDo", "bundle": "com.leduc.giaido", "build": 7, "xcodegen": true, "adhoc": true},
+ {"key": "dosao", "run": true, "sha": "a5c50dc15844038e01c41d5699fcece9eeb81bc8", "dir": ".", "proj": "SoVaSao", "bundle": "com.leduc.sovasao", "build": 22, "xcodegen": true, "adhoc": false},
+ {"key": "phicong", "run": true, "kind": "expo", "sha": "a22878619ef080bc945a1a35331dd52698e3543d", "dir": "ios", "proj": "", "bundle": "com.leduc.phicongtoanhoc", "build": 10, "xcodegen": false, "adhoc": false}
 ]
