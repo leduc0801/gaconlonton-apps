@@ -1,6 +1,6 @@
 [
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.nhaymay",
   "version": "1.2",
@@ -33,7 +33,7 @@
   }
  },
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.birdup",
   "version": "1.3",
