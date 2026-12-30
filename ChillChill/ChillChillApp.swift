@@ -72,6 +72,12 @@ struct ChillView: UIViewRepresentable {
             let js = "try{var o=\(lit);for(var k in o)localStorage.setItem(k,o[k])}catch(e){}"
             ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        // Ngôn ngữ giao diện theo máy: máy để tiếng Việt thì dùng tiếng Việt, còn lại dùng tiếng Anh.
+        var lang = (Locale.preferredLanguages.first ?? "vi").lowercased().hasPrefix("vi") ? "vi" : "en"
+        #if DEBUG
+        if let l = ProcessInfo.processInfo.environment["CHILL_LANG"], !l.isEmpty { lang = l }
+        #endif
+        ucc.addUserScript(WKUserScript(source: "window.__lang='\(lang)';", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #if DEBUG
         // Chỉ dùng khi chụp màn hình tự động trên Simulator.
         if let demo = ProcessInfo.processInfo.environment["CHILL_DEMO"], !demo.isEmpty {

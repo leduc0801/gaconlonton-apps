@@ -64,3 +64,5 @@ input[type=time]{font:inherit;font-weight:800;color:var(--ink);background:var(--
 .sheet.on{transform:none}
 .sheet h3{font-size:22px;margin-bottom:4px}
 .sheet p{margin:4px 0 12px;color:var(--soft)}
+.ticket{background:var(--card);border-radius:24px;padding:16px 18px;margin:12px 0;box-shadow:0 6px 20px #f4c3d444;border-left:10px solid var(--hot)}
+.dest{font-family:"Baloo 2";font-size:clamp(28px,8vw,40px);line-height:1.2;color:var(--hot);min-height:1.25em;margin:6px 0}

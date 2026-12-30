@@ -73,6 +73,9 @@ for loc, m in META["locales"].items():
     attrs = {"subtitle": m["subtitle"], "privacyPolicyUrl": META["privacyPolicyUrl"]}
     if loc in ilocs:
         ok(*call("PATCH", f"/v1/appInfoLocalizations/{ilocs[loc]}", {"data": {"type": "appInfoLocalizations", "id": ilocs[loc], "attributes": attrs}}), f"info {loc}")
+    else:  # ngôn ngữ mới (vd en-US): tạo bản địa hoá tên app
+        ok(*call("POST", "/v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": dict(attrs, locale=loc, name=m.get("name", "Chill chill")),
+             "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info}}}}}), f"info {loc} (mới)")
 
 # version localizations
 st, r = call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")
@@ -80,6 +83,7 @@ vlocs = {x["attributes"]["locale"]: x["id"] for x in r["data"]}
 for loc, m in META["locales"].items():
     attrs = {"description": m["description"], "keywords": m["keywords"], "promotionalText": m["promotionalText"], "supportUrl": META["supportUrl"]}
     if LIVE and m.get("whatsNew"): attrs["whatsNew"] = m["whatsNew"]
+    if META.get("marketingUrl"): attrs["marketingUrl"] = META["marketingUrl"]
     if loc in vlocs:
         st, rr = call("PATCH", f"/v1/appStoreVersionLocalizations/{vlocs[loc]}", {"data": {"type": "appStoreVersionLocalizations", "id": vlocs[loc], "attributes": attrs}})
     else:
@@ -103,7 +107,9 @@ for loc, lid in vlocs.items():
     for old in r.get("data", []):
         call("DELETE", f"/v1/appScreenshots/{old['id']}")
     for fn in META["screenshots"]:
-        p = os.path.join(SHOTS, fn); data = open(p, "rb").read()
+        p = os.path.join(SHOTS, loc, fn)  # ảnh riêng từng ngôn ngữ nếu có (ci/store_shots/en-US/...)
+        if not os.path.exists(p): p = os.path.join(SHOTS, fn)
+        data = open(p, "rb").read()
         st, r = call("POST", "/v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": fn, "fileSize": len(data)},
                      "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": sid}}}}})
         if st >= 300: ok(st, r, f"shot {loc} {fn}"); continue
