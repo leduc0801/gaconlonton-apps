@@ -1,0 +1,12 @@
+[
+ {"key":"nhaymay","run":true,"sha":"fe738ea","dir":".","proj":"NhayMay","bundle":"com.leduc.nhaymay","build":13,"xcodegen":true,"adhoc":false},
+ {"key":"bevui","run":true,"sha":"6c964ca","dir":".","proj":"BeVuiHocToan","bundle":"com.leduc.bevuihoctoan","build":11,"xcodegen":true,"adhoc":false},
+ {"key":"chill","run":true,"sha":"48818e8","dir":".","proj":"ChillChill","bundle":"com.leduc.chillchill","build":7,"xcodegen":true,"adhoc":false},
+ {"key":"vutru","run":true,"sha":"42aed3c","dir":".","proj":"VuTru","bundle":"com.leduc.vutru","build":5,"xcodegen":true,"adhoc":true},
+ {"key":"lich","run":true,"sha":"47b80e0","dir":".","proj":"LichGon","bundle":"com.leduc.lichgon","build":26,"xcodegen":true,"adhoc":true},
+ {"key":"kart","run":true,"sha":"c11e0c2","dir":".","proj":"ThuCuoi","bundle":"com.leduc.thucuoikart","build":41,"xcodegen":true,"adhoc":false},
+ {"key":"birdup","run":true,"sha":"52a4f76","dir":".","proj":"BirdUp","bundle":"com.leduc.birdup","build":12,"xcodegen":false,"adhoc":false},
+ {"key":"hocdl","run":true,"sha":"e74642f","dir":".","proj":"HocDuLieu","bundle":"com.leduc.hocdulieu","build":15,"xcodegen":true,"adhoc":false},
+ {"key":"thuchi","run":true,"sha":"a783ddf","dir":".","proj":"ThuChi","bundle":"com.leduc.thuchigon","build":30,"xcodegen":true,"adhoc":false},
+ {"key":"giaido","run":true,"sha":"3dfa7ad986019cf55f2299020273562576c36f84","dir":"giaido","proj":"GiaiDo","bundle":"com.leduc.giaido","build":7,"xcodegen":true,"adhoc":true}
+]

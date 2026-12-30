@@ -1,0 +1,16 @@
+diff --git a/ThuChi/SettingsView.swift b/ThuChi/SettingsView.swift
+index b77880e..bc94b9f 100644
+--- a/ThuChi/SettingsView.swift
++++ b/ThuChi/SettingsView.swift
+@@ -93,6 +93,11 @@ struct SettingsView: View {
+                         Text("by gaconlonton · " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")).foregroundStyle(.secondary)
+                     }
+                     .font(.footnote)
++                    if let u = URL(string: "https://claude.ai/artifact/87zbrNEGATnQhzbYgBD5jK" + (Lang.vi ? "#vi" : "#en")) {
++                        Link(destination: u) {
++                            Label(L("Ứng dụng khác của gaconlonton", "More apps by gaconlonton"), systemImage: "square.grid.2x2.fill")
++                        }
++                    }
+                 }
+             }
+             .hScreen()

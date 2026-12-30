@@ -1,0 +1,31 @@
+diff --git a/LichGon/SettingsView.swift b/LichGon/SettingsView.swift
+index 3df8fc6..cd5b1ec 100644
+--- a/LichGon/SettingsView.swift
++++ b/LichGon/SettingsView.swift
+@@ -47,6 +47,13 @@ struct SettingsView: View {
+                 Section {
+                     LabeledContent("Phiên bản", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                     LabeledContent("Phát triển bởi", value: "gaconlonton")
++                    if let u = URL(string: "https://claude.ai/artifact/87zbrNEGATnQhzbYgBD5jK#vi") {
++                        Link(destination: u) {
++                            Label("Ứng dụng khác của gaconlonton", systemImage: "square.grid.2x2.fill")
++                        }
++                    }
++                } footer: {
++                    Text("Mở trang nhà phát triển bằng Safari. Lịch Gọn không gửi dữ liệu nào đi.")
+                 }
+             }
+             .hScreen()
+diff --git a/project.yml b/project.yml
+index 2e6f6e4..ea20d95 100644
+--- a/project.yml
++++ b/project.yml
+@@ -7,7 +7,7 @@ options:
+   createIntermediateGroups: true
+ settings:
+   base:
+-    MARKETING_VERSION: "1.0"
++    MARKETING_VERSION: "1.0.1"
+     CURRENT_PROJECT_VERSION: "1"
+     SWIFT_VERSION: "5.0"
+     DEVELOPMENT_TEAM: ""

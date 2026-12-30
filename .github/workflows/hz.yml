@@ -1,11 +1,29 @@
-# Trang nhà phát triển + link trong app. Chạy khi push nhánh claude/project-thread-hzyc2b và ci/hz/RUN đổi.
+# Trang nhà phát triển gaconlonton + link trong app (nhánh claude/project-thread-hzyc2b).
+# Chạy khi ci/hz/RUN đổi. Dòng đầu của RUN là chế độ:
+#   status : đọc trạng thái duyệt (chỉ đọc)
+#   build  : mỗi job "run": true trong ci/hz/build.json -> lấy mã app ở commit "sha", áp ci/hz/patches/<key>.patch,
+#            archive + upload TestFlight với build "build" (KHÔNG gửi duyệt)
+#   update : ci/hz/asc_update.py theo ci/hz/jobs.json (bản cập nhật app ĐÃ LÊN STORE; chỉ gửi duyệt khi "submit": true)
 name: Hz
 on:
   push:
     branches: ["claude/project-thread-hzyc2b"]
     paths: ["ci/hz/RUN"]
 jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.s.outputs.mode }}
+      matrix: ${{ steps.s.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        run: |
+          echo "mode=$(head -1 ci/hz/RUN | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(python3 -c 'import json;print(json.dumps([j for j in json.load(open("ci/hz/build.json")) if j.get("run")]))')" >> "$GITHUB_OUTPUT"
   status:
+    needs: setup
+    if: needs.setup.outputs.mode == 'status'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,3 +34,87 @@ jobs:
         run: |
           pip install --quiet pyjwt cryptography
           python3 ci/hz/asc_status.py
+  update:
+    needs: setup
+    if: needs.setup.outputs.mode == 'update'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/hz/asc_update.py
+  build:
+    needs: setup
+    if: needs.setup.outputs.mode == 'build'
+    runs-on: macos-26
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.setup.outputs.matrix) }}
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      BUNDLE_ID: ${{ matrix.app.bundle }}
+      P: ${{ matrix.app.proj }}
+      B: ${{ matrix.app.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: hz }
+      - uses: actions/checkout@v4
+        with: { path: src, ref: "${{ matrix.app.sha }}", fetch-depth: 0 }
+      - name: Áp bản sửa (link trang nhà phát triển)
+        run: cd src && git apply --whitespace=nowarn ../hz/ci/hz/patches/${{ matrix.app.key }}.patch && git status --short
+      - name: XcodeGen
+        if: matrix.app.xcodegen
+        working-directory: src/${{ matrix.app.dir }}
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Archive (chưa ký)
+        working-directory: src/${{ matrix.app.dir }}
+        run: |
+          set -o pipefail
+          xcodebuild archive -project $P.xcodeproj -scheme $P \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/$P.xcarchive \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION=$B | tee archive.log | xcbeautify
+      - name: Ký tạm (ad-hoc) với đúng định danh
+        if: matrix.app.adhoc
+        working-directory: src/${{ matrix.app.dir }}
+        run: |
+          APP=$(ls -d build/$P.xcarchive/Products/Applications/*.app)
+          if [ -d "$APP/PlugIns" ]; then codesign -f -s - --identifier "$BUNDLE_ID.widget" "$APP"/PlugIns/*.appex; fi
+          codesign -f -s - --identifier "$BUNDLE_ID" "$APP"
+      - name: Export + upload lên App Store Connect
+        working-directory: src/${{ matrix.app.dir }}
+        run: |
+          set -o pipefail
+          sed "s/__TEAM_ID__/$DEVELOPMENT_TEAM/" ci/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/$P.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log | xcbeautify
+      - name: Nhóm thử nội bộ (TestFlight)
+        working-directory: src/${{ matrix.app.dir }}
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          [ -f ci/asc_beta.py ] || { echo "không có ci/asc_beta.py"; exit 0; }
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 ci/asc_beta.py
+      - name: Lưu log khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-${{ matrix.app.key }}
+          path: src/${{ matrix.app.dir }}/*.log

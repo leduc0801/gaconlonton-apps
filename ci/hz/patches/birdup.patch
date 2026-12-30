@@ -1,0 +1,112 @@
+diff --git a/BirdUp.xcodeproj/project.pbxproj b/BirdUp.xcodeproj/project.pbxproj
+index de2db57..7f63565 100644
+--- a/BirdUp.xcodeproj/project.pbxproj
++++ b/BirdUp.xcodeproj/project.pbxproj
+@@ -233,7 +233,7 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				MARKETING_VERSION = 1.2;
++				MARKETING_VERSION = 1.3;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.leduc.birdup;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_EMIT_LOC_STRINGS = YES;
+@@ -263,7 +263,7 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				MARKETING_VERSION = 1.2;
++				MARKETING_VERSION = 1.3;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.leduc.birdup;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_EMIT_LOC_STRINGS = YES;
+diff --git a/BirdUp/GameScene.swift b/BirdUp/GameScene.swift
+index 9f0f9e9..5cb694a 100644
+--- a/BirdUp/GameScene.swift
++++ b/BirdUp/GameScene.swift
+@@ -4,6 +4,7 @@ import UIKit
+ protocol GameHost: AnyObject {
+     func share(_ text: String)
+     func haptic()
++    func openDev()
+ }
+ 
+ /// Game logic + rendering. Logic uses top-left coordinates (y down), like the Android version;
+@@ -37,6 +38,7 @@ final class GameScene: SKScene {
+     var btnPlay: SKTexture!, btnReplay: SKTexture!, btnResume: SKTexture!
+     var rbTrophy: SKTexture!, rbStats: SKTexture!, rbSound: SKTexture!, rbMute: SKTexture!
+     var rbHome: SKTexture!, rbShare: SKTexture!, rbPause: SKTexture!, rbClose: SKTexture!
++    var devLink: SKTexture!
+     var cactus = Art.Cactus()
+     var cactusTex: SKTexture!
+     var cloudTex: [SKTexture] = []
+@@ -157,6 +159,7 @@ final class GameScene: SKScene {
+         rbShare = T(Art.roundButton(rd, "share"))
+         rbClose = T(Art.roundButton(rd, "close"))
+         rbPause = T(Art.roundButton(88 * u, "pause"))
++        devLink = T(Art.label(L("Ứng dụng khác của gaconlonton ›", "More apps by gaconlonton ›"), uiFont(30 * u, black: true), 0xFFFFFFFF, stroke: 0xFF5A2C10, sw: 7 * u))
+         cloudTex = clouds.map { T(Art.cloud($0.2 * 60 * s)) }
+         white = T(renderImage(4, 4) { g in g.fill(CGPath(rect: R(0, 0, 4, 4), transform: nil), 0xFFFFFFFF) })
+         dotTex = T(Art.dot(32))
+@@ -314,6 +317,8 @@ final class GameScene: SKScene {
+             store.sound = on
+             sfx.on = on
+             if on { sfx.play(.click) }
++        case "dev":
++            host?.openDev()
+         case "share":
+             host?.share(L("Mình vừa đạt \(score) điểm trong Bird Up! Kỷ lục của mình: \(store.best). Thử vượt qua xem!", "I just scored \(score) in Bird Up! My best: \(store.best). Can you beat it?"))
+         default: break
+@@ -332,13 +337,14 @@ final class GameScene: SKScene {
+         }
+         switch state {
+         case .home:
+-            let py = H - botSafe - 330 * u
++            let py = H - botSafe - 380 * u
+             add("play", btnPlay, cx - btnPlay.size().width / 2, py)
+-            let ry = H - botSafe - 160 * u
++            let ry = H - botSafe - 210 * u
+             let d = rbTrophy.size().width
+             add("trophy", rbTrophy, cx - 175 * u - d / 2, ry)
+             add("stats", rbStats, cx - d / 2, ry)
+             add("sound", store.sound ? rbSound : rbMute, cx + 175 * u - d / 2, ry)
++            add("dev", devLink, cx - devLink.size().width / 2, ry + d + 26 * u)
+         case .play:
+             add("pause", rbPause, 26 * u, topSafe + 14 * u)
+         case .pause, .over:
+@@ -788,7 +794,7 @@ final class GameScene: SKScene {
+         let ly = topSafe + 150 * u + sin(stateT * 1.6) * 5 * u
+         spr(logo, cx - logo.size().width / 2, ly)
+         let logoBottom = ly + logo.size().height
+-        let btnTop = H - botSafe - 330 * u
++        let btnTop = H - botSafe - 380 * u
+         let hy = (logoBottom + btnTop) / 2 + sin(stateT * 3) * 14 * u
+         let hr = 82 * u
+         let hx = cx - 10 * u
+diff --git a/BirdUp/GameViewController.swift b/BirdUp/GameViewController.swift
+index 16aac02..8ffa9e2 100644
+--- a/BirdUp/GameViewController.swift
++++ b/BirdUp/GameViewController.swift
+@@ -48,6 +48,22 @@ final class GameViewController: UIViewController, GameHost {
+         haptics.prepare()
+     }
+ 
++    /// Trang nhà phát triển gaconlonton, mở bằng Safari sau khi bố mẹ giải một phép nhân.
++    func openDev() {
++        let vi = (Locale.preferredLanguages.first ?? "vi").lowercased().hasPrefix("vi")
++        guard let url = URL(string: "https://claude.ai/artifact/87zbrNEGATnQhzbYgBD5jK" + (vi ? "#vi" : "#en")) else { return }
++        let a = Int.random(in: 12...19), b = Int.random(in: 6...9)
++        let ac = UIAlertController(title: vi ? "Dành cho bố mẹ" : "For grown-ups",
++                                   message: (vi ? "Mục này mở trang web gaconlonton bằng Safari. Bố mẹ nhập kết quả để tiếp tục." : "This opens the gaconlonton website in Safari. Please enter the answer to continue.") + "\n\n\(a) × \(b) = ?",
++                                   preferredStyle: .alert)
++        ac.addTextField { $0.keyboardType = .numberPad }
++        ac.addAction(UIAlertAction(title: vi ? "Huỷ" : "Cancel", style: .cancel))
++        ac.addAction(UIAlertAction(title: vi ? "Mở" : "Open", style: .default) { [weak ac] _ in
++            if Int(ac?.textFields?.first?.text ?? "") == a * b { UIApplication.shared.open(url) }
++        })
++        present(ac, animated: true)
++    }
++
+     func share(_ text: String) {
+         let vc = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+         if let pop = vc.popoverPresentationController {
