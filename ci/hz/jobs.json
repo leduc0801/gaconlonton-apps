@@ -11,7 +11,7 @@
   }
  },
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.bevuihoctoan",
   "version": "1.2",
@@ -44,7 +44,7 @@
   }
  },
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.vutru",
   "version": "1.0.1",
@@ -55,7 +55,7 @@
   }
  },
  {
-  "run": true,
+  "run": false,
   "submit": true,
   "bundle": "com.leduc.lichgon",
   "version": "1.0.1",
