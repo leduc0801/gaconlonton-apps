@@ -10,7 +10,7 @@ on:
     paths: ["ci/chill_run"]
   workflow_dispatch:
 concurrency:
-  group: chill-jlyuv7
+  group: chill-jlyuv7-${{ github.sha }}
   cancel-in-progress: false
 env:
   BUNDLE_ID: com.leduc.chillchill
