@@ -100,6 +100,13 @@ for J in JOBS:
             attrs["description"] = desc.rstrip() + ("\n\nPhát triển bởi gaconlonton." if lc.startswith("vi") else "\n\nMade by gaconlonton.")
         ok(*call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}}), "có gì mới + marketing URL " + lc, tag)
     d = call("GET", f"/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]={J['version']}&filter[version]={J['build']}&limit=1")[1].get("data", [])
+    if not d:
+        # Dự phòng: lấy các build mới nhất của app rồi so số build + số bản
+        rr = call("GET", f"/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=10&include=preReleaseVersion")[1]
+        pv = {p["id"]: p["attributes"].get("version") for p in rr.get("included", []) if p["type"] == "preReleaseVersions"}
+        d = [b for b in rr.get("data", []) if b["attributes"].get("version") == str(J["build"])
+             and pv.get(((b.get("relationships", {}).get("preReleaseVersion") or {}).get("data") or {}).get("id")) == J["version"]]
+        print("  tìm build dự phòng:", len(d))
     if not d or d[0]["attributes"]["processingState"] != "VALID" or d[0]["attributes"].get("expired"):
         print("  !! build không hợp lệ:", d and d[0]["attributes"]); FAIL.append(tag + ": build"); continue
     bid = d[0]["id"]
