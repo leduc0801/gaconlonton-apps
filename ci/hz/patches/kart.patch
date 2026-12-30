@@ -1,0 +1,55 @@
+diff --git a/ThuCuoi/Views.swift b/ThuCuoi/Views.swift
+index 0562b0c..43b6743 100644
+--- a/ThuCuoi/Views.swift
++++ b/ThuCuoi/Views.swift
+@@ -100,6 +100,11 @@ struct HomeView: View {
+         Card(icon: "flag.checkered", title: L("Đường đua", "Tracks"), sub: L("Chọn đường, số vòng", "Track and laps"), tint: Color(hex: 0x6A5CFF)) { g.go(.tracks) }
+         Card(icon: g.save.sound ? "speaker.wave.2.fill" : "speaker.slash.fill", title: L("Âm thanh", "Sound"), sub: g.save.sound ? L("Đang bật", "On") : L("Đang tắt", "Off"), tint: Color(hex: 0x2ED673)) { g.save.sound.toggle(); g.sfx.enabled = g.save.sound; g.save.store() }
+       }
++      Button { GaconDev.open() } label: {
++        Text(L("Ứng dụng khác của gaconlonton ›", "More apps by gaconlonton ›"))
++          .font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(.white)
++          .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
++      }.padding(.top, 2)
+     }.padding(.horizontal, 18).padding(.bottom, 12)
+     .overlay { if cups { CupPicker(close: { cups = false }) } }
+   }
+@@ -361,3 +366,25 @@ struct ResultView: View {
+     Button { g.quitRace() } label: { Label(L("Về trang chính", "Home"), systemImage: "house.fill") }.buttonStyle(ChunkyButton(bg: .white, shade: Color(hex: 0xC8D2E6)))
+   }
+ }
++
++
++/// Trang nhà phát triển gaconlonton: bố mẹ giải một phép nhân rồi mới mở bằng Safari.
++enum GaconDev {
++  static func open() {
++    guard let url = URL(string: "https://claude.ai/artifact/87zbrNEGATnQhzbYgBD5jK" + (Lang.vi ? "#vi" : "#en")) else { return }
++    let a = Int.random(in: 12...19), b = Int.random(in: 6...9)
++    let ac = UIAlertController(title: L("Dành cho bố mẹ", "For grown-ups"),
++                               message: L("Mục này mở trang web gaconlonton bằng Safari. Bố mẹ nhập kết quả để tiếp tục.", "This opens the gaconlonton website in Safari. Please enter the answer to continue.") + "\n\n\(a) × \(b) = ?",
++                               preferredStyle: .alert)
++    ac.addTextField { $0.keyboardType = .numberPad }
++    ac.addAction(UIAlertAction(title: L("Huỷ", "Cancel"), style: .cancel))
++    ac.addAction(UIAlertAction(title: L("Mở", "Open"), style: .default) { [weak ac] _ in
++      if Int(ac?.textFields?.first?.text ?? "") == a * b { UIApplication.shared.open(url) }
++    })
++    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++    let win = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
++    var top = win?.rootViewController
++    while let p = top?.presentedViewController { top = p }
++    top?.present(ac, animated: true)
++  }
++}
+diff --git a/project.yml b/project.yml
+index 25143bb..23571af 100644
+--- a/project.yml
++++ b/project.yml
+@@ -7,7 +7,7 @@ options:
+   createIntermediateGroups: true
+ settings:
+   base:
+-    MARKETING_VERSION: "1.0.1"
++    MARKETING_VERSION: "1.0.2"
+     CURRENT_PROJECT_VERSION: "1"
+     SWIFT_VERSION: "5.0"
+     DEVELOPMENT_TEAM: ""
