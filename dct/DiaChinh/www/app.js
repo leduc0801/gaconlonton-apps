@@ -1,5 +1,5 @@
 "use strict";
-// Địa Chính Trị mỗi ngày (gaconlonton). Mỗi ngày một bài ngắn, rồi 5 câu đố; mỗi câu đúng thắp một kim la bàn.
+// La Bàn Địa Chính Trị · Geo Compass (gaconlonton). Mỗi ngày một bài ngắn, rồi 5 câu đố; mỗi câu đúng thắp một kim la bàn.
 // 5 hành trình, sổ tay (điểm nghẽn, tổ chức, dòng thời gian, thuật ngữ) và trò xếp dòng thời gian.
 // Không cần mạng, không gửi dữ liệu đi đâu: tiến độ chỉ lưu trên máy.
 const KEY = "diachinhtri", N = 5;
@@ -176,7 +176,7 @@ function end() {
     : LX(`Bạn đúng ${r}/${N} câu.${P.streak > 1 ? ` Chuỗi ${P.streak} ngày.` : ""} Mai có bài mới.`, `You got ${r}/${N} right.${P.streak > 1 ? ` ${P.streak}-day streak.` : ""} A new lesson tomorrow.`);
   paint("end", `<div class="grow"></div>${compass(r / N, "", 230)}<h1 style="margin-top:22px">${h}</h1><p class="sub">${sub}</p><div class="grow"></div><button class="cta">${LX("Rủ bạn cùng học", "Invite a friend")}</button><p id="msg" role="status"></p><button class="link">${LX("Về trang chính", "Home")}</button>`, r > 3 ? "vang" : "dem");
   $(".link").onclick = home;
-  $(".cta").onclick = () => chiaSe(LX(`Địa Chính Trị ${day.split("-").reverse().join("/")}: mình đúng ${r}/${N} ${res.map(x => x ? "🟨" : "⬛").join("")}. Bài hôm nay: ${lessonOf(day).ten}`, `Geopolitics ${day}: I got ${r}/${N} ${res.map(x => x ? "🟨" : "⬛").join("")}. Today's lesson: ${lessonOf(day).ten}`));
+  $(".cta").onclick = () => chiaSe(LX(`La Bàn Địa Chính Trị ${day.split("-").reverse().join("/")}: mình đúng ${r}/${N} ${res.map(x => x ? "🟨" : "⬛").join("")}. Bài hôm nay: ${lessonOf(day).ten}`, `Geo Compass ${day}: I got ${r}/${N} ${res.map(x => x ? "🟨" : "⬛").join("")}. Today's lesson: ${lessonOf(day).ten}`));
 }
 async function chiaSe(t) {
   if (native("share")) return native("share").postMessage(t);
@@ -240,7 +240,7 @@ const GIO = [[6, 30], [7, 0], [8, 0], [12, 0], [20, 0], [21, 30]];
 const hhmm = (h, m) => window.EN ? `${(h + 11) % 12 + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` : `${h}:${String(m).padStart(2, "0")}`;
 function syncRemind() {
   const t = key(new Date()), r = P.nhac || {};
-  native("remind")?.postMessage(JSON.stringify({ on: !!r.on, h: r.h ?? 7, m: r.m ?? 0, title: LX("Địa Chính Trị", "Geopolitics"),
+  native("remind")?.postMessage(JSON.stringify({ on: !!r.on, h: r.h ?? 7, m: r.m ?? 0, title: LX("La Bàn Địa Chính Trị", "Geo Compass"),
     days: [...Array(60)].map((_, n) => LX("Bài hôm nay: ", "Today's lesson: ") + lessonOf(plus(t, n)).ten) }));
 }
 let nhacMsg = "";
@@ -264,7 +264,7 @@ function more() {
 <h2>${LX("Quyền riêng tư", "Privacy")}</h2>
 <p class="plain">${LX("App không thu thập dữ liệu nào. Không cần tài khoản, không có quảng cáo, không kết nối mạng. Tiến độ học chỉ lưu trên iPhone của bạn, xóa app là xóa hết. Lời nhắc là thông báo nội bộ của iPhone, không đi qua máy chủ nào.", "This app collects no data. No account, no ads, no internet connection. Your progress is stored only on your iPhone, and deleting the app deletes it. Reminders are local iPhone notifications and never pass through any server.")}</p>
 <h2>${LX("Về app", "About")}</h2>
-<p class="plain">${LX("Địa Chính Trị, phát triển bởi gaconlonton. Đây là app học kiến thức phổ thông về địa lý, lịch sử và quan hệ quốc tế, trình bày trung lập. App không đưa tin thời sự và không bày tỏ quan điểm chính trị. Số liệu được làm tròn theo các nguồn công khai, có thể thay đổi theo thời gian. Hình minh họa vẽ riêng cho app, không phải bản đồ.", "Geopolitics, made by gaconlonton. This app teaches general knowledge of geography, history and international relations in a neutral way. It does not report news or take political positions. Figures are rounded from public sources and may change over time. Illustrations are drawn for the app and are not maps.")}</p>`, "dem", true);
+<p class="plain">${LX("La Bàn Địa Chính Trị, phát triển bởi gaconlonton. Đây là app học kiến thức phổ thông về địa lý, lịch sử và quan hệ quốc tế, trình bày trung lập. App không đưa tin thời sự và không bày tỏ quan điểm chính trị. Số liệu được làm tròn theo các nguồn công khai, có thể thay đổi theo thời gian. Hình minh họa vẽ riêng cho app, không phải bản đồ.", "Geo Compass, made by gaconlonton. This app teaches general knowledge of geography, history and international relations in a neutral way. It does not report news or take political positions. Figures are rounded from public sources and may change over time. Illustrations are drawn for the app and are not maps.")}</p>`, "dem", true);
   $(".sw").onclick = () => { nhacMsg = ""; P.nhac = { ...r, on: !r.on }; save(); syncRemind(); native("haptic")?.postMessage("light"); more(); };
   document.querySelectorAll(".th button").forEach(b => b.onclick = () => { P.theme = b.dataset.k; save(); native("haptic")?.postMessage("light"); more(); });
   document.querySelectorAll(".ic button").forEach(b => b.onclick = () => { P.icon = b.dataset.k; save(); native("icon")?.postMessage(P.icon); more(); });
