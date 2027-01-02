@@ -1,0 +1,45 @@
+{
+ "copyright": "2026 gaconlonton",
+ "build": "7",
+ "supportUrl": "https://docs.google.com/document/d/1keLFUFUxddChWNZUBcGNFc52Yxs_gPq8p4A8vF8nlxY/view",
+ "privacyPolicyUrl": "https://docs.google.com/document/d/1keLFUFUxddChWNZUBcGNFc52Yxs_gPq8p4A8vF8nlxY/view",
+ "marketingUrl": "https://claude.ai/artifact/87zbrNEGATnQhzbYgBD5jK",
+ "primaryCategory": "EDUCATION",
+ "screenshots": [
+  "vi_01.jpg",
+  "vi_02.jpg",
+  "vi_03.jpg",
+  "vi_04.jpg",
+  "vi_05.jpg",
+  "vi_06.jpg",
+  "vi_07.jpg",
+  "vi_08.jpg"
+ ],
+ "reviewNotes": "Thank you for reviewing Bé Giải Đố (Puzzle Kids).\n\n1. Purpose: a puzzle app for children. It teaches the beginner's layer-by-layer method for solving a 3x3 cube in 8 guided steps (lesson cards, a 3D cube the child can turn, and practice with hints), and adds four classic puzzles: Tower of Hanoi, Slide Puzzle (8 tiles), Lights Out and a 4x4 Fruit Sudoku. The app is in English and Vietnamese and follows the device language.\n2. Access: no account, no sign-in, no demo account needed. The app works fully offline.\n3. Main features: Home shows the puzzles. Tap the 3x3 Cube to open the step map, then a step to read its lesson and practice. In practice, Hint shows the next move and Do it plays it. Each other puzzle has 3 levels with Hint and Do it. Settings: 3 looks, 3 alternate app icons, move speed, sound, reset progress, a note for parents, and \"More apps by gaconlonton\".\n4. Permissions: none.\n5. External services: none. No server, no network calls, no third-party SDKs, analytics, ads or in-app purchases (Data Not Collected). Progress is stored only on the device. The only link out is \"More apps by gaconlonton\" in Settings, which is behind a parent question (a multiplication) and opens the developer's app page in Safari.\n6. Regional differences: none.\n7. Regulated or sensitive content: none. All content, the cube solver, the illustrations and the Chick mascot are original, made by the developer (gaconlonton). The app does not use the Rubik's trademark. The app is free.",
+ "locales": {
+  "vi": {
+   "name": "Bé Giải Đố: Khối Lập Phương",
+   "subtitle": "Gà Con dạy giải khối 3x3",
+   "promotionalText": "Gà Con dạy bé giải khối lập phương 3x3 qua 8 bước nhỏ, thêm Tháp Hà Nội, Trượt số, Tắt đèn và Sudoku trái cây. Không quảng cáo, không thu dữ liệu. By gaconlonton.",
+   "keywords": "giải đố,khối 3x3,lập phương,tháp hà nội,sudoku,trượt số,tắt đèn,trẻ em,tư duy,logic,học,game",
+   "description": "Bé Giải Đố: Gà Con dẫn bé từng bước giải khối lập phương 3x3 và 4 trò đố vui rèn tư duy.\n\nGIẢI KHỐI 3x3 TỪNG BƯỚC\n• Phương pháp cho người mới bắt đầu, chia thành 8 bước nhỏ: bông hoa trắng, dấu cộng trắng, góc trắng, tầng giữa, dấu cộng vàng, cạnh vàng khớp màu, đặt góc vàng, xoay góc vàng.\n• Mỗi bước có bài học ngắn, khối 3D xoay được và phần luyện tập với khối thật trên màn hình.\n• Bé bị kẹt: bấm Gợi ý để xem nước tiếp theo, hoặc Làm giúp để Gà Con làm mẫu.\n• Xem khối dạng 3D hoặc trải phẳng 2D, học ký hiệu R, U, F qua bài tập bắt chước.\n• Thử thách giải cả khối có đồng hồ và chế độ chơi tự do khi bé đã thuộc.\n\n4 TRÒ ĐỐ VUI\n• Tháp Hà Nội: 3, 4, 5 đĩa và thử thách 6 đĩa.\n• Trượt số: xếp lại 8 ô số, 3 mức.\n• Tắt đèn: bảng 3x3, 4x4, 5x5.\n• Sudoku trái cây 4x4: táo, chuối, nho, cam thay cho con số.\n\nHỌC MÀ CHƠI\n• Sao cho mỗi bài, danh hiệu từ Gà con tập sự đến Bậc thầy khối vuông.\n• 3 kiểu giao diện và 3 icon để bé chọn.\n• Tiếng Việt và tiếng Anh, tự đổi theo ngôn ngữ của máy.\n\nAN TOÀN CHO BÉ\n• Không quảng cáo, không mua trong app, không cần tài khoản.\n• Chơi không cần mạng, không thu thập dữ liệu. Tiến độ chỉ lưu trên máy.\n\nPhát triển bởi gaconlonton."
+  },
+  "en-US": {
+   "name": "Puzzle Kids: Cube Guide",
+   "subtitle": "Learn to solve the 3x3 cube",
+   "promotionalText": "Chick teaches kids to solve a 3x3 cube in 8 small steps, plus Tower of Hanoi, Slide Puzzle, Lights Out and Fruit Sudoku. No ads, no data collected. By gaconlonton.",
+   "keywords": "cube,3x3,puzzle,speedcube,hanoi,tower,sudoku,slide,lights out,logic,kids,brain,learn,game",
+   "description": "Puzzle Kids: Chick guides your child step by step to solve a 3x3 cube, plus 4 brain puzzles.\n\nSOLVE THE 3x3 CUBE STEP BY STEP\n• The beginner's layer-by-layer method in 8 small steps: white daisy, white cross, white corners, middle layer, yellow cross, match yellow edges, place yellow corners, twist yellow corners.\n• Each step has a short lesson, a 3D cube you can turn, and practice on a real cube on screen.\n• Stuck? Tap Hint to see the next move, or Do it so Chick shows how.\n• Switch between the 3D cube and a flat 2D map, and learn the R, U, F notation by copying moves.\n• A timed challenge and free play once the steps are learned.\n\n4 FUN PUZZLES\n• Tower of Hanoi: 3, 4 and 5 discs, plus a 6-disc challenge.\n• Slide Puzzle: put the 8 tiles back in order, 3 levels.\n• Lights Out: 3x3, 4x4 and 5x5 boards.\n• Fruit Sudoku 4x4: apples, bananas, grapes and oranges instead of numbers.\n\nLEARN THROUGH PLAY\n• Stars for every lesson and ranks from Little chick to Cube master.\n• 3 looks and 3 app icons to choose from.\n• English and Vietnamese, following the device language.\n\nSAFE FOR KIDS\n• No ads, no in-app purchases, no account.\n• Works offline and collects no data. Progress stays on the device.\n\nMade by gaconlonton.",
+   "screenshots": [
+    "en_01.jpg",
+    "en_02.jpg",
+    "en_03.jpg",
+    "en_04.jpg",
+    "en_05.jpg",
+    "en_06.jpg",
+    "en_07.jpg",
+    "en_08.jpg"
+   ]
+  }
+ }
+}
