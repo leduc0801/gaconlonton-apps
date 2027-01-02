@@ -19,7 +19,7 @@ const toSat=d=>{const w=d.getDay();return (w==6||w==0)?0:6-w};
 const WD=EN?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Chủ nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // Nội dung theo ngôn ngữ máy (data.js tiếng Việt, data_en.js tiếng Anh).
-const JK=EN?JOKES_EN:JOKES,FC_=EN?FACTS_EN:FACTS,QS=EN?QUESTS_EN:QUESTS,DS=EN?DISH_EN:DISH,MD=EN?MOODS_EN:MOODS,SG=EN?SONGS_EN:SONGS,HL=EN?HELLO_EN:HELLO;
+const LI=EN?1:0,JK=(EN?JOKES_EN:JOKES).concat(MORE_JOKES.map(x=>x[LI])),FC_=(EN?FACTS_EN:FACTS).concat(MORE_FACTS.map(x=>x[LI])),QS=(EN?QUESTS_EN:QUESTS).concat(MORE_QUESTS.map(x=>x[LI])),DS=(EN?DISH_EN:DISH).concat(MORE_DISH.map(x=>EN?[x[2],x[3]]:[x[0],x[1]])),MD=EN?MOODS_EN:MOODS,SG=EN?SONGS_EN:SONGS,HL=EN?HELLO_EN:HELLO;
 
 /* ---------- Deck ---------- */
 const Deck=(()=>{const d=document.querySelector('.deck'),S=[...d.children],dots=document.querySelector('.dots');let cur=0;
@@ -130,7 +130,7 @@ pad.onpointermove=e=>{if(!dr)return;const p=pt(e);ctx.strokeStyle=col;ctx.lineWi
 pad.onpointerup=pad.onpointercancel=()=>{if(dr){dr=false;autosave()}};
 
 /* ---------- Nhạc ---------- */
-const T=Music.tracks,TN={snow:'Snowfall',lofi:'Pink lo-fi',sun:'Morning sun'};$('tracks').innerHTML=Object.keys(T).map(k=>`<button data-k="${k}" aria-pressed="false">${EN&&TN[k]||T[k].name}</button>`).join('');
+const T=Music.tracks,TN={snow:'Snowfall',lofi:'Pink lo-fi',sun:'Morning sun',rain:'Soft rain',star:'Starry night'};$('tracks').innerHTML=Object.keys(T).map(k=>`<button data-k="${k}" aria-pressed="false">${EN&&TN[k]||T[k].name}</button>`).join('');
 const ui=()=>{[...$('tracks').children].forEach(b=>b.setAttribute('aria-pressed',Music.on&&Music.cur==b.dataset.k));$('m1').textContent=Music.on?L('Tắt nhạc','Music off'):L('Bật nhạc chill','Play chill music');$('mus').textContent=Music.on?L('Tắt','Off'):L('Nhạc','Music')};
 const fav=St.get('track','snow');
 $('tracks').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(Music.on&&Music.cur==b.dataset.k){Music.stop();St.set('music',false)}else{Music.stop();Music.play(b.dataset.k);St.set('track',b.dataset.k);St.set('music',true)}ui();haptic()};

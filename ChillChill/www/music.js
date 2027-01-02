@@ -11,7 +11,9 @@ const N=n=>440*2**((n-69)/12);
 const T={
  snow:{name:'Tuyết rơi',bpm:70,ch:[[65,69,72,76],[64,67,71,74],[62,65,69,72],[60,64,67,71]],kit:0},
  lofi:{name:'Lo-fi hồng',bpm:78,ch:[[62,65,69,72],[67,71,74,77],[60,64,67,71],[57,60,64,67]],kit:1},
- sun:{name:'Nắng mai',bpm:98,ch:[[60,64,67,72],[67,71,74,79],[69,72,76,81],[65,69,72,77]],kit:2}};
+ sun:{name:'Nắng mai',bpm:98,ch:[[60,64,67,72],[67,71,74,79],[69,72,76,81],[65,69,72,77]],kit:2},
+ rain:{name:'Mưa nhẹ',bpm:64,ch:[[57,60,64,67],[53,57,60,64],[60,64,67,71],[55,59,62,65]],kit:0},
+ star:{name:'Sao đêm',bpm:84,ch:[[64,67,71,74],[60,64,67,71],[62,65,69,72],[59,62,66,69]],kit:1}};
 function init(){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3400;master.connect(lp);lp.connect(ac.destination)}
 function env(g,t,a,v,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
 function bell(f,t,d,v){[1,2.01,3.97].forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*h;env(g,t,.008,v/(i*2+1),d/(i+1));o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.1)})}
