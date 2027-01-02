@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 import WebKit
 import UserNotifications
@@ -71,6 +72,12 @@ struct ChillView: UIViewRepresentable {
             let js = "try{var o=\(lit);for(var k in o)localStorage.setItem(k,o[k])}catch(e){}"
             ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        // Ngôn ngữ giao diện theo máy: máy để tiếng Việt thì dùng tiếng Việt, còn lại dùng tiếng Anh.
+        var lang = (Locale.preferredLanguages.first ?? "vi").lowercased().hasPrefix("vi") ? "vi" : "en"
+        #if DEBUG
+        if let l = ProcessInfo.processInfo.environment["CHILL_LANG"], !l.isEmpty { lang = l }
+        #endif
+        ucc.addUserScript(WKUserScript(source: "window.__lang='\(lang)';", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #if DEBUG
         // Chỉ dùng khi chụp màn hình tự động trên Simulator.
         if let demo = ProcessInfo.processInfo.environment["CHILL_DEMO"], !demo.isEmpty {
@@ -187,7 +194,12 @@ struct ChillView: UIViewRepresentable {
         // Không mở trang ngoài trong app: chỉ hiển thị nội dung đóng gói sẵn.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
+            if let u = action.request.url, u.scheme == "https", u.host == "claude.ai",
+           u.path.hasPrefix("/artifact/87zbrNEGATnQhzbYgBD5jK") {
+            // Trang nhà phát triển gaconlonton: mở bằng Safari, không tải trong app.
+            UIApplication.shared.open(u); decisionHandler(.cancel); return
+        }
+        decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
         }
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
     }
