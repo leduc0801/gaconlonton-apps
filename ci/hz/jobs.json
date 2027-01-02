@@ -1,79 +1,24 @@
 [
  {
-  "run": false,
+  "run": true,
   "submit": true,
-  "bundle": "com.leduc.nhaymay",
-  "version": "1.2",
-  "build": 13,
+  "bundle": "com.leduc.sovasao",
+  "version": "1.0.6",
+  "build": 22,
   "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" dành cho bố mẹ, có câu hỏi kiểm tra trước khi mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" for parents, with a check question before the website opens in Safari."
-  }
- },
- {
-  "run": false,
-  "submit": true,
-  "bundle": "com.leduc.bevuihoctoan",
-  "version": "1.2",
-  "build": 11,
-  "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" dành cho bố mẹ, có câu hỏi kiểm tra trước khi mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" for parents, with a check question before the website opens in Safari."
+   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" để xem các app khác của nhà phát triển. Mục này mở trang web bằng Safari.",
+   "en": "Added \"More apps by gaconlonton\" to see the developer's other apps. It opens the website in Safari."
   }
  },
  {
   "run": true,
   "submit": true,
-  "bundle": "com.leduc.thucuoikart",
-  "version": "1.0.2",
-  "build": 41,
+  "bundle": "com.leduc.phicongtoanhoc",
+  "version": "1.0.7",
+  "build": 10,
   "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" dành cho bố mẹ, có câu hỏi kiểm tra trước khi mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" for parents, with a check question before the website opens in Safari."
-  }
- },
- {
-  "run": false,
-  "submit": true,
-  "bundle": "com.leduc.birdup",
-  "version": "1.3",
-  "build": 12,
-  "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" dành cho bố mẹ, có câu hỏi kiểm tra trước khi mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" for parents, with a check question before the website opens in Safari."
-  }
- },
- {
-  "run": false,
-  "submit": true,
-  "bundle": "com.leduc.vutru",
-  "version": "1.0.1",
-  "build": 5,
-  "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" để xem các app khác của nhà phát triển. Mục này mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" to see the developer's other apps. It opens the website in Safari."
-  }
- },
- {
-  "run": false,
-  "submit": true,
-  "bundle": "com.leduc.lichgon",
-  "version": "1.0.1",
-  "build": 26,
-  "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" để xem các app khác của nhà phát triển. Mục này mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" to see the developer's other apps. It opens the website in Safari."
-  }
- },
- {
-  "run": false,
-  "submit": true,
-  "bundle": "com.leduc.chillchill",
-  "version": "1.0.2",
-  "build": 7,
-  "whatsNew": {
-   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" để xem các app khác của nhà phát triển. Mục này mở trang web bằng Safari.",
-   "en": "Added \"More apps by gaconlonton\" to see the developer's other apps. It opens the website in Safari."
+   "vi": "Thêm mục \"Ứng dụng khác của gaconlonton\" dành cho bố mẹ trong Cài đặt phụ huynh, có câu hỏi kiểm tra trước khi mở trang web bằng Safari.",
+   "en": "Added \"More apps by gaconlonton\" for parents in Parent Settings, with a check question before the website opens in Safari."
   }
  }
 ]
