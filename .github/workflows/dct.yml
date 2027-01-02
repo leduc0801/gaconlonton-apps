@@ -6,6 +6,7 @@
 #   names      : thử 5 tên trong dct/ci/names.json trên App Store Connect (tên nào đã có app khác dùng)
 #   store      : điền hồ sơ App Store (mô tả, ảnh, độ tuổi, miễn phí, quốc gia, ghi chú duyệt). Không gửi.
 #   submit     : gửi Apple duyệt (chỉ khi anh Đức đồng ý).  cancel : rút bản đang chờ duyệt.
+#   attach     : gắn video iPhone (dct/ci/review_video.enc, đã mã hoá) vào App Review bản đang chờ duyệt + ghi chú. Không rút, không gửi lại.
 #   testflight : chờ app record (tối đa ~11 giờ), archive không ký, ký lúc export, upload TestFlight. KHÔNG gửi Apple duyệt.
 name: DiaChinhTri
 on:
@@ -157,7 +158,7 @@ jobs:
 
   store:
     needs: mode
-    if: contains(fromJSON('["store","submit","cancel"]'), needs.mode.outputs.mode)
+    if: contains(fromJSON('["store","submit","cancel","attach"]'), needs.mode.outputs.mode)
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: dct } }
     steps:

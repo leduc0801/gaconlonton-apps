@@ -41,6 +41,8 @@ if STEP == "cancel":
         if stt in ("WAITING_FOR_REVIEW", "IN_REVIEW", "READY_FOR_REVIEW"):
             ok(*call("PATCH", f"/v1/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"canceled": True}}}), "cancel")
     sys.exit(0)
+if STEP == "attach":
+    exec(open(os.path.join(os.path.dirname(__file__), "asc_attach.py"), encoding="utf-8").read()); sys.exit(0)
 if STEP == "submit":
     exec(open(os.path.join(os.path.dirname(__file__), "asc_submit.py"), encoding="utf-8").read()); sys.exit(0)
 
