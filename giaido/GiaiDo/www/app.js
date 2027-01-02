@@ -161,6 +161,7 @@ function settings() {
   h += '<div class="card"><h3>' + LX('Tốc độ quay khối', 'Turn speed') + '</h3><div class="opts">' + [[1.6, LX('Chậm', 'Slow')], [1, LX('Vừa', 'Normal')], [0.55, LX('Nhanh', 'Fast')]].map(function (o) { return '<button class="opt' + (P.speed === o[0] ? ' on' : '') + '" onclick="P.speed=' + o[0] + ';save();settings()">' + o[1] + '</button>'; }).join('') + '</div></div>';
   h += '<div class="card row"><h3>' + LX('Âm thanh', 'Sound') + '</h3><button class="tg ' + (P.sound ? 'on' : '') + '" onclick="P.sound=!P.sound;save();settings()">' + (P.sound ? LX('Bật', 'On') : LX('Tắt', 'Off')) + '</button></div>';
   h += '<div class="card"><h3>' + LX('Dành cho bố mẹ', 'For parents') + '</h3><p>' + LX('Bé Giải Đố dạy trẻ cách giải khối lập phương 3x3 theo từng lớp, cùng các trò giải đố khác. App không có quảng cáo, không cần mạng và không thu thập dữ liệu. Tiến độ chỉ lưu trên máy này.', 'Puzzle Kids teaches children to solve the 3x3 cube layer by layer, plus other puzzles. No ads, works offline and collects no data. Progress stays on this device.') + '</p>' +
+    '<button class="sm" onclick="gaconDev(true, EN)">' + LX('Ứng dụng khác của gaconlonton', 'More apps by gaconlonton') + '</button> ' +
     '<button class="sm warn" onclick="resetAll()">' + LX('Xoá tiến độ', 'Reset progress') + '</button></div>';
   h += '<p class="foot">© 2026 gaconlonton</p>';
   show(h, 'set');

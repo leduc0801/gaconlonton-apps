@@ -3,6 +3,8 @@
 #   sim        : kiểm thử bộ giải + bấm thử toàn app (jsdom), build Simulator, chụp màn hình (artifact giaido-shots)
 #   check      : như sim + đăng ký Bundle ID, kiểm tra app record
 #   all        : sim + testflight cùng lúc
+#   store      : điền hồ sơ App Store (mô tả, ảnh, độ tuổi, miễn phí, quốc gia, ghi chú duyệt). Không gửi.
+#   submit     : gửi Apple duyệt (chỉ khi anh Đức đồng ý).  cancel : rút bản đang chờ duyệt.
 #   testflight : chờ app record (tối đa ~11 giờ), archive không ký, ký lúc export, upload TestFlight. KHÔNG gửi Apple duyệt.
 name: GiaiDo
 on:
@@ -126,7 +128,7 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath build/GiaiDo.xcarchive \
             CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} | tee archive.log | xcbeautify
+            CURRENT_PROJECT_VERSION=$(( ${{ github.run_number }} + 10 )) | tee archive.log | xcbeautify
       - name: Ký tạm (ad-hoc) với đúng định danh
         run: |
           APP=$(ls -d build/GiaiDo.xcarchive/Products/Applications/*.app)
@@ -151,3 +153,19 @@ jobs:
         with:
           name: giaido-testflight-log
           path: giaido/*.log
+
+  store:
+    needs: mode
+    if: contains(fromJSON('["store","submit","cancel"]'), needs.mode.outputs.mode)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: giaido } }
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          STEP: ${{ needs.mode.outputs.mode == 'store' && 'prep' || needs.mode.outputs.mode }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 ci/asc_store.py ci/store_shots

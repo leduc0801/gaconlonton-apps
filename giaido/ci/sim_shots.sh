@@ -35,4 +35,11 @@ shot 18_truot_so "practice('truot',1);setTimeout(function(){document.getElementB
 shot 19_tat_den "practice('den',1);setTimeout(function(){document.getElementById('hintb').click()},300)" vi 7
 shot 20_sudoku "practice('sudoku',1);setTimeout(function(){document.getElementById('hintb').click()},300)" vi 7
 shot 21_trang_chu_cuon "$STARS home();setTimeout(function(){scrollTo(0,400)},200)" vi 7
+shot 22_en_map "$STARS puzzle('khoi3')" en
+shot 23_en_thap "practice('thap',1);setTimeout(function(){document.getElementById('hintb').click()},300)" en 7
+shot 24_en_truot "practice('truot',1);setTimeout(function(){document.getElementById('hintb').click()},300)" en 7
+shot 25_en_den "practice('den',1);setTimeout(function(){document.getElementById('hintb').click()},300)" en 7
+shot 26_en_sudoku "practice('sudoku',1);setTimeout(function(){document.getElementById('hintb').click()},300)" en 7
+shot 27_en_chuc_mung "practice('khoi3',1);setTimeout(function(){celebrate('khoi3','daisy',3,null,function(){},function(){})},300)" en 7
+shot 28_cai_dat_cuon "settings();setTimeout(function(){scrollTo(0,2000)},200)" vi 7
 ls -la shots
