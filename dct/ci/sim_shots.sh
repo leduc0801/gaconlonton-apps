@@ -8,11 +8,16 @@ echo "Simulator $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" 
 xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
 xcrun simctl install "$DEV" "$APP"
 mkdir -p shots
+pip3 install --quiet --break-system-packages pillow 2>/dev/null || pip3 install --quiet pillow 2>/dev/null || true
 shot(){ # tên, js, ngôn ngữ, giây chờ
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
   xcrun simctl uninstall "$DEV" $BID >/dev/null 2>&1; xcrun simctl install "$DEV" "$APP"
   SIMCTL_CHILD_DCT_DEMO="$2" xcrun simctl launch "$DEV" $BID -AppleLanguages "(${3:-vi})" -AppleLocale "${3:-vi}" >/dev/null
-  sleep ${4:-6}; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"; }
+  sleep ${4:-6}; xcrun simctl io "$DEV" screenshot "shots/$1.png" >/dev/null && echo "ok $1"
+  # Ảnh trống (trang chưa kịp hiện) thì chụp lại một lần, chờ lâu hơn
+  if python3 -c "import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert('L').resize((50,100));sys.exit(0 if len(set(im.getdata()))<80 else 1)" "shots/$1.png" 2>/dev/null; then
+    [ "${5:-}" = again ] || { echo "trống, chụp lại $1"; shot "$1" "$2" "${3:-vi}" 12 again; }
+  fi; }
 SEED="P.read=ORDER.slice(0,11).map(function(b){return b.id});P.streak=4;P.best=6;P.last=key(new Date(Date.now()-864e5));P.dung=31;P.scores={'2026-12-28':4,'2026-12-29':5,'2026-12-30':3,'2026-12-31':4,'2027-01-01':5,'2027-01-02':4,'2027-01-03':5};P.tl=3;save();"
 NEXT="setTimeout(function(){document.querySelector('.cta').click()},250);"
 shot 01_hom_nay "$SEED home()"

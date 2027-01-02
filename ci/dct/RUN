@@ -1,2 +1,2 @@
-sim
-# sửa lỗi CSS (khối @font-face bị cắt)
+all
+# build Simulator + ảnh màn hình và TestFlight (chờ app record)
